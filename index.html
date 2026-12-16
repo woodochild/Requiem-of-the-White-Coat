@@ -385,8 +385,8 @@
       <!-- Top-Right: 8-Region 120-Room Organ Radar Minimap (Click or Press M to Expand) -->
       <button onclick="openWorldMapModal()" class="gothic-panel rounded-xl px-2 py-1.5 pointer-events-auto shrink-0 text-left hover:border-teal-300/80 transition-colors" title="點擊展開 8 大器官 120 房全圖與淋巴傳送 (M)">
         <div class="flex items-center justify-between text-[9px] text-slate-300 mb-1 gap-2">
-          <span class="font-bold text-teal-200">🗺️ 120房全圖 [M]</span>
-          <span class="text-cyan-300 font-bold" id="hud-lymph-cnt">🌿 1/8</span>
+          <span id="minimap-region-lbl" class="font-bold text-teal-200 truncate">🗺️ 表皮藥局 [M]</span>
+          <span class="text-cyan-300 font-bold shrink-0" id="hud-lymph-cnt">🌿 1/8</span>
         </div>
         <div id="minimap-grid" class="relative w-[144px] h-[54px]"></div>
       </button>
@@ -495,8 +495,8 @@
           </div>
           <div id="map-seals-status" class="font-bold text-rose-200">器官 Boss 淨化進度：0/9</div>
         </div>
-        <div class="relative w-full h-[56vh] min-h-[260px] max-h-[470px] bg-slate-950/90 overflow-auto p-3">
-          <div id="worldmap-canvas" class="relative w-[920px] h-[440px] mx-auto shrink-0 rounded-xl border border-slate-700/60 bg-[radial-gradient(circle_at_50%_45%,rgba(30,41,59,0.55),rgba(7,11,20,0.98))]"></div>
+        <div id="worldmap-scroll" class="relative w-full modal-scroll bg-slate-950/92 overflow-auto p-3 cursor-grab">
+          <div id="worldmap-canvas" class="relative w-[1560px] h-[640px] shrink-0 rounded-xl border border-slate-700/60 bg-[radial-gradient(circle_at_50%_45%,rgba(30,41,59,0.52),rgba(7,11,20,0.98))]"></div>
         </div>
         <div class="px-4 py-2 bg-slate-950/85 border-t border-slate-500/25 flex items-center justify-between text-[10px] text-slate-300">
           <span id="worldmap-hover-info">點擊發光的「🌿 淋巴節點」即可讓淋巴液流載送前往該器官區域</span>
@@ -1410,302 +1410,277 @@
 })(typeof window !== 'undefined' ? window : globalThis);
 
     }
-    if (!window.REQUIEM_WORLD) {
-      console.info('[Requiem] 啟用內建 data_world 完整備援資料');
+    if (!window.REQUIEM_WORLD || window.REQUIEM_WORLD.schemaVersion !== 2) {
+      console.info('[Requiem] 啟用內建 data_world v2（8大器官解剖分枝 120 房全圖）');
 // =============================================================================
-// 《白袍鎮魂曲：抗菌譜探險》 模組二：8 大器官 × 15 小區 (120 房) 無縫世界地圖 (data_world.js)
-// 包含：ORGAN_REGIONS (8區)、LYMPH_NODES (8座區域淋巴節點)、ROOMS (1~120房無縫直連)、
-//      MAP_CONNECTIONS、15 位精靈拾取點、23 種病原體／9 隻 Boss 配置與區域單房覆寫掛鉤
+// 《白袍鎮魂曲：抗菌譜探險》 模組二 v2：8 大器官解剖分枝 × 15 小區 (120 房) 無縫世界地圖
+// 完全比照 1560×640 器官解剖分枝大地圖：
+//   - 每區 15 小區含主線橫廊、上方密道 (4↑7) 與下方迴廊 (6↓10→11↑12)
+//   - 8 大器官依人體解剖方位立體連通（表皮→咽喉↑肺泡→血腦；咽喉→心臟↔血腦/腹腔/腎臟→ICU深淵）
+//   - 保留全 42 槽原圖與 8 區淋巴節點 key 100% 相容
 // =============================================================================
 (function (global) {
   'use strict';
 
-  const MAP_CANVAS_W = 920;
-  const MAP_CANVAS_H = 440;
+  const MAP_CANVAS_W = 1560;
+  const MAP_CANVAS_H = 640;
 
-  // ---------------------------------------------------------------------------
-  // 1. 8 大器官區域設定 (每區 15 小區，共 120 房)
-  // ---------------------------------------------------------------------------
   const ORGAN_REGIONS = [
     {
-      id: 1, key: 'skin', name: '1. 表皮與祈禱藥局', organ: '皮膚軟組織',
+      id: 1, key: 'skin', name: '1. 表皮與祈禱藥局', short: '表皮藥局', organ: '皮膚軟組織',
       lymphId: 'lymph_skin', lymphName: '表皮腋下淋巴結', lymphDesc: '祈禱藥局與表皮外廊樞紐',
-      color: '#38bdf8', tint: 0x162238, fog: 0x0b1322, rowY: 28,
-      baseLv: 1, bossType: 'ca_mrsa', bossRoomSub: 15,
+      color: '#38bdf8', tint: 0x162238, fog: 0x0b1322, labelPos: { x: 26, y: 204 },
+      baseLv: 1, lvRange: [1, 3], bossType: 'ca_mrsa', bossRoomSub: 15,
       mobsEarly: ['strep', 'pyogenes'],
       mobsLate:  ['strep', 'pyogenes', 'ecoli'],
       subNames: [
-        '祈禱藥局中庭', '表皮石橋外廊', '角質石階', '真皮長廊', '毛囊微霧徑',
-        '雙生聖殿小廳', '汗腺石拱', '表皮裂隙', '軟組織中庭', '皮下血管橋',
-        '琥珀獵人哨站', '紅腫石廊', '丹毒火徑', '膿瘍前廳', '膿瘍領主祭壇'
+        '祈禱藥局中庭', '藥草石橋', '角質外廊', '毛囊拱廊', '表皮岔道',
+        '真皮微血管廊', '皮脂鐘樓密室', '皮脂鐘樓中庭', '紅斑哨站', '抗藥膿瘍側室',
+        '創口石階', '膠原迴廊', '免疫前哨', '表皮審判前廊', '表皮膿瘍聖殿'
       ]
     },
     {
-      id: 2, key: 'uri', name: '2. 咽喉與支氣管石廊', organ: '上呼吸道',
+      id: 2, key: 'uri', name: '2. 咽喉與支氣管石廊', short: '咽喉氣管', organ: '上呼吸道',
       lymphId: 'lymph_uri', lymphName: '咽後頸上淋巴結', lymphDesc: '咽喉與支氣管石廊入口據點',
-      color: '#67e8f9', tint: 0x142c3d, fog: 0x091924, rowY: 80,
-      baseLv: 3, bossType: 'hib_boss', bossRoomSub: 15,
+      color: '#67e8f9', tint: 0x192a44, fog: 0x0d1729, labelPos: { x: 386, y: 204 },
+      baseLv: 2, lvRange: [2, 4], bossType: 'hib_boss', bossRoomSub: 15,
       mobsEarly: ['strep', 'haemo'],
       mobsLate:  ['haemo', 'myco', 'legion'],
       subNames: [
-        '咽喉十字石廊', '扁桃腺拱門', '聲門回音梯', '氣管軟骨道', '星塵弓靈聖龕',
-        '纖毛風廊', '支氣管岔路', '氣流升降台', '細支氣管廊', '霧氣迴旋階',
-        '疾風刺客祭壇', '飛沫長橋', '產酶前哨', '巨蛾繭室', '產酶巨蛾尖殿'
+        '咽喉十字石廊', '扁桃體外門', '軟顎拱橋', '聲帶風道', '纖毛氣流台',
+        '上氣道分岔口', '鼻竇暗室', '會厭高台', '氣管軟骨環廊', '黏液滑道',
+        '支氣管樹起點', '右主支氣管', '左主支氣管', '產酶霧氣前廊', '咽喉迷霧聖殿'
       ]
     },
     {
-      id: 3, key: 'lung', name: '3. 迷霧肺泡高塔', organ: '下呼吸道／肺 (Daptomycin失活)',
+      id: 3, key: 'lung', name: '3. 迷霧肺泡高塔', short: '肺泡高塔', organ: '下呼吸道／肺 (Daptomycin失活)',
       lymphId: 'lymph_lung', lymphName: '肺門支氣管淋巴結', lymphDesc: '迷霧肺泡高塔下層補給點',
-      color: '#2dd4bf', tint: 0x0f2f3c, fog: 0x071c24, rowY: 132,
-      baseLv: 4, bossType: 'pseudo', bossRoomSub: 15,
-      surfactantZone: true, // 肺泡表面張力素區：Daptomycin 無效
+      color: '#2dd4bf', tint: 0x102b38, fog: 0x071922, labelPos: { x: 460, y: 56 },
+      baseLv: 4, lvRange: [4, 6], bossType: 'pseudo', bossRoomSub: 15,
+      surfactantZone: true,
       mobsEarly: ['myco', 'legion', 'kleb'],
       mobsLate:  ['kleb', 'legion', 'tb'],
       subNames: [
-        '肺泡水霧下層', '表面張力素池', '肺葉螺旋階', '換氣微血管橋', '黏液迷霧廳',
-        '蒼藍長槍聖龕', '右肺中層廊', '乾酪空洞道', '蠟甲結核哨所', '氣胸斷橋',
-        '銀翼舞者中庭', '毒霧滲透廊', '生物膜石室', '肺塔觀星前廳', '毒霧肺泡聖殿'
+        '肺門下層玄關', '細支氣管階梯', '水霧換氣廊', '肺泡懸空橋', '表張力素迴廊',
+        '非典型霧廳', '間質高塔密室', '肺泡氣囊平台', '退伍軍人水塔', '雙塔連接天橋',
+        '高塔藏藥室', '胸膜觀景廊', '生物膜外牆', '青毒濃霧前廊', '毒霧肺泡聖殿'
       ]
     },
     {
-      id: 4, key: 'cns', name: '4. 血腦屏障尖塔', organ: '中樞神經系統 (BBB光膜減傷)',
+      id: 4, key: 'cns', name: '4. 血腦屏障尖塔 CNS', short: '血腦尖塔', organ: '中樞神經系統 (BBB光膜減傷)',
       lymphId: 'lymph_cns', lymphName: '頸深腦膜淋巴結', lymphDesc: '血腦屏障尖塔前哨據點',
-      color: '#a5b4fc', tint: 0x1e2247, fog: 0x0e1026, rowY: 184,
-      baseLv: 5, bossType: 'meningo_boss', bossRoomSub: 15,
-      bbbFromSub: 8, // 第 8~15 小區啟用血腦屏障光膜
-      mobsEarly: ['haemo', 'meningo', 'strep'],
+      color: '#a5b4fc', tint: 0x1e2247, fog: 0x0e1026, labelPos: { x: 960, y: 8 },
+      baseLv: 5, lvRange: [5, 7], bossType: 'meningo_boss', bossRoomSub: 15,
+      bbbFromSub: 8,
+      mobsEarly: ['haemo', 'meningo', 'kleb'],
       mobsLate:  ['meningo', 'kleb', 'esbl'],
       subNames: [
-        '血腦屏障前哨', '硬腦膜石廊', '蛛網膜水晶橋', '腦脊髓液河', '蒼穹光槍聖壇',
-        '星狀膠質長廊', '緊密連接閘門', 'BBB光膜初階', '顱壓迴廊', '海馬迴秘室',
-        '腦室星光梯', '脈絡叢石橋', '腦膜防線', '中樞聖殿前廳', '腦膜聖潔尖塔'
+        '血腦屏障前哨', '星狀膠質拱廊', '緊密連接光門', '腦脊液迴廊', '硬腦膜石階',
+        '蛛網膜下腔', '脈絡叢光橋', '蒼白聖潔迴廊', '腦室穹頂下層', '腦室穹頂上層',
+        '神經髓鞘秘室', '腦幹警戒台', '小腦迴廊', '大腦皮質前殿', '腦膜聖潔尖塔'
       ]
     },
     {
-      id: 5, key: 'heart', name: '5. 心臟與血流大迴廊', organ: '循環系統／心血中樞',
+      id: 5, key: 'heart', name: '5. 心臟與血流大迴廊', short: '心臟血流', organ: '循環系統／心血中樞',
       lymphId: 'lymph_heart', lymphName: '縱膈心血淋巴總幹', lymphDesc: '連接全器官的心臟血流中樞',
-      color: '#f43f5e', tint: 0x2d1726, fog: 0x180a14, rowY: 236,
-      baseLv: 6, bossType: 'mrsa', bossRoomSub: 15,
+      color: '#fb7185', tint: 0x2f1726, fog: 0x180a14, labelPos: { x: 750, y: 204 },
+      baseLv: 5, lvRange: [5, 8], bossType: 'mrsa', bossRoomSub: 15,
       mobsEarly: ['entero', 'pyogenes', 'ecoli'],
       mobsLate:  ['entero', 'kleb', 'esbl'],
       subNames: [
-        '心臟主動脈中庭', '冠狀動脈廊', '右心房紅廊', '三尖瓣石橋', '金珀戰錘聖座',
-        '心室內膜道', '瓣膜贅生物階', '主動脈弓高橋', '血流奔湧廳', '雷霆光鞭聖壇',
-        '菌血症長廊', '紅晶結晶室', '心肌裂縫橋', '審判心室前廊', '抗藥審判心室'
+        '主動脈大迴廊', '上腔靜脈入口', '右心房赤廊', '三尖瓣石階', '右心室鍛造廳',
+        '冠狀動脈側廊', '心包膜藏室', '肺靜脈匯流口', '左心房聖堂', '二尖瓣迴廊',
+        '心肌脈動橋', '血栓結晶廊', '菌血症警戒室', '紅晶審判前廊', '抗藥審判心室'
       ]
     },
     {
-      id: 6, key: 'gi', name: '6. 腹腔暗影地窖', organ: '腸胃道／厭氧腹腔',
+      id: 6, key: 'gi', name: '6. 腹腔暗影地窖 GI', short: '腹腔地窖', organ: '腸胃道／厭氧腹腔',
       lymphId: 'lymph_gi', lymphName: '腸繫膜深層淋巴結', lymphDesc: '腹腔暗影地窖入口節點',
-      color: '#c084fc', tint: 0x201833, fog: 0x110b1f, rowY: 288,
-      baseLv: 7, bossType: 'cdiff', bossRoomSub: 15,
+      color: '#c084fc', tint: 0x211738, fog: 0x110b1f, labelPos: { x: 640, y: 356 },
+      baseLv: 6, lvRange: [6, 8], bossType: 'cdiff', bossRoomSub: 15,
       mobsEarly: ['entero', 'ecoli', 'bact'],
       mobsLate:  ['bact', 'candida', 'esbl'],
       subNames: [
-        '腹腔暗影前廊', '胃酸石渠', '十二指腸暗道', '膽道分岔口', '幽紫提燈聖龕',
-        '腸繫膜迷宮', '潛行厭氧石廳', '迴盲瓣鐵門', '大腸微生態廊', '翡翠聖杯修道院',
-        '念珠菌孢子室', '失衡菌叢廊', '偽膜形成區', '深窖前哨', '偽膜深窖聖殿'
+        '食道幽暗下階', '胃酸腐蝕廊', '十二指腸彎道', '腸繫膜迷宮口', '空腸陰影廊',
+        '迴腸藏藥室', '盲腸無光窖', '結腸厭氧通道', '正常菌叢遺址', '念珠菌孢子窖',
+        '腹膜深水廊', '膽道暗影支線', '厭氧瘴氣橋', '偽膜崩壞前廊', '偽膜深窖聖殿'
       ]
     },
     {
-      id: 7, key: 'renal', name: '7. 腎臟濾清迴廊', organ: '泌尿道／腎臟瀑布',
+      id: 7, key: 'renal', name: '7. 腎臟濾清迴廊', short: '腎臟濾清', organ: '泌尿道／腎臟瀑布',
       lymphId: 'lymph_renal', lymphName: '腎門濾清淋巴結', lymphDesc: '腎臟濾清瀑布迴廊據點',
-      color: '#fbbf24', tint: 0x132b36, fog: 0x09181f, rowY: 340,
-      baseLv: 8, bossType: 'esbl_boss', bossRoomSub: 15,
+      color: '#fbbf24', tint: 0x142c38, fog: 0x091820, labelPos: { x: 1140, y: 204 },
+      baseLv: 7, lvRange: [7, 9], bossType: 'esbl_boss', bossRoomSub: 15,
       mobsEarly: ['ecoli', 'kleb', 'entero'],
       mobsLate:  ['esbl', 'candida', 'acineto'],
       subNames: [
-        '腎皮質瀑布廊', '腎絲球濾網橋', '近曲小管石階', '亨利氏環深井', '遠曲小管拱門',
-        '白金熾天使聖壇', '集尿管水簾', '腎盞晶石廊', '上行感染道', '水解酶毒池',
-        '輸尿管長橋', '抗藥濾網區', '腎盂前哨廳', '超廣效水晶室', '腎盂濾網聖殿'
+        '腎門瀑布玄關', '腎動脈高架橋', '腎皮質外廊', '腎絲球濾網廳', '近曲小管水道',
+        '亨利氏環下潛', '亨利氏環回升', '遠曲小管拱橋', '集尿管水簾', '腎錐體石廊',
+        '腎盞暗室', '輸尿管閘門', '產酶抗藥水路', '腎盂警戒前廊', '腎盂濾網聖殿'
       ]
     },
     {
-      id: 8, key: 'icu', name: '8. ICU 終焉深淵', organ: '骨髓與終局核心',
+      id: 8, key: 'icu', name: '8. ICU 終焉深淵', short: 'ICU 深淵', organ: '骨髓與終局核心',
       lymphId: 'lymph_icu', lymphName: '深淵骨髓淋巴聖匣', lymphDesc: 'ICU 終焉深淵最底層前哨',
-      color: '#fb7185', tint: 0x26101c, fog: 0x12060c, rowY: 392,
-      baseLv: 9, bossType: 'crab', bossRoomSub: 15, midBossType: 'vre', midBossRoomSub: 8,
+      color: '#f43f5e', tint: 0x290f1d, fog: 0x13060d, labelPos: { x: 920, y: 478 },
+      baseLv: 8, lvRange: [8, 11], bossType: 'crab', bossRoomSub: 15, midBossType: 'vre', midBossRoomSub: 6,
       mobsEarly: ['entero', 'esbl', 'acineto'],
       mobsLate:  ['acineto', 'tb', 'esbl', 'candida'],
       subNames: [
-        'ICU 深淵垂直井', '呼吸器長廊', '中央靜脈石橋', '赤紅星火聖殿', '多重抗藥哨所',
-        '萬古抗藥前廊', '鎖鏈鐵門廳', 'VRE 審判中繼殿', '骨髓深層裂谷', '禁忌黑荊棘祭壇',
-        '碳青黴烯廢墟', '不動桿菌巢穴', '終焉血池長橋', '超級菌封印門', 'ICU 終極審判殿'
+        '深淵垂直豎井', '中心靜脈導管廊', '呼吸器風洞', '骨髓外層迴廊', '多重抗藥煉獄',
+        '鐵壁 VRE 審判室', '蠟質苦行長廊', '廣效失衡遺跡', '超級細菌巢穴', '禁忌黑荊棘秘室',
+        '抗藥基因核心', '敗血性休克廊', '最後防線橋', '終焉審判前廊', 'ICU 終極審判殿'
       ]
     }
   ];
 
-  // ---------------------------------------------------------------------------
-  // 2. 15 位精靈拾取點配置 (Cefazolin 為初始擁有，其餘 14 位依臨床進度配置)
-  //    每隻 Boss 的臨床克制精靈皆位於該區 Boss 房之前！
-  // ---------------------------------------------------------------------------
+  // 14 位可拾取抗生素精靈（依解剖探索與支線密室配置，確保每隻 Boss 前都能拿到對應克制精靈）
   const PICKUP_TABLE = {
-    6:   { drugId: 'augmentin',     x: 28, y: 4.9 }, // 1-6 雙生聖殿小廳
-    11:  { drugId: 'doxycycline',   x: 29, y: 4.9 }, // 1-11 琥珀獵人哨站 (對抗 1-15 CA-MRSA)
-    20:  { drugId: 'azithromycin',  x: 29, y: 5.0 }, // 2-5 星塵弓靈聖龕 (對抗 黴漿菌/退伍軍人菌)
-    26:  { drugId: 'levofloxacin',  x: 30, y: 4.9 }, // 2-11 疾風刺客祭壇 (對抗 2-15 巨蛾 / 結核)
-    36:  { drugId: 'cefepime',      x: 30, y: 5.1 }, // 3-6 蒼藍長槍聖龕 (對抗 3-15 綠膿桿菌)
-    41:  { drugId: 'tazocin',       x: 30, y: 4.9 }, // 3-11 銀翼舞者中庭
-    50:  { drugId: 'ceftriaxone',   x: 31, y: 5.2 }, // 4-5 蒼穹光槍聖壇 (穿透 BBB 對抗 4-15 腦膜炎守衛)
-    65:  { drugId: 'vancomycin',    x: 30, y: 4.9 }, // 5-5 金珀戰錘聖座 (破紅晶盾對抗 5-15 MRSA)
-    70:  { drugId: 'daptomycin',    x: 30, y: 4.9 }, // 5-10 雷霆光鞭聖壇 (血流 MRSA/VRE 王牌)
-    80:  { drugId: 'metronidazole', x: 30, y: 4.9 }, // 6-5 幽紫提燈聖龕 (顯形脆弱擬桿菌 & 對抗 6-15 C.diff)
-    85:  { drugId: 'fluconazole',   x: 30, y: 5.0 }, // 6-10 翡翠聖杯修道院 (專克 6-11 起出現的白色念珠菌)
-    96:  { drugId: 'meropenem',     x: 31, y: 5.2 }, // 7-6 白金熾天使聖壇 (專克 7-15 ESBL 腎盂巨獸)
-    109: { drugId: 'linezolid',     x: 30, y: 5.0 }, // 8-4 赤紅星火聖殿 (專克 8-8 VRE 中繼Boss)
-    115: { drugId: 'colistin',      x: 31, y: 5.1 }  // 8-10 禁忌黑荊棘祭壇 (終局最後防線，專克 8-15 CRAB)
+    4:   { drugId: 'augmentin',     x: 27, y: 4.9 }, // 1-4 毛囊拱廊
+    10:  { drugId: 'doxycycline',   x: 29, y: 4.9 }, // 1-10 抗藥膿瘍側室 (下支線・克制 1-15 CA-MRSA)
+    20:  { drugId: 'azithromycin',  x: 28, y: 5.0 }, // 2-5 纖毛氣流台
+    26:  { drugId: 'levofloxacin',  x: 28, y: 4.9 }, // 2-11 支氣管樹起點 (下支線)
+    36:  { drugId: 'cefepime',      x: 29, y: 5.0 }, // 3-6 非典型霧廳
+    41:  { drugId: 'tazocin',       x: 28, y: 4.9 }, // 3-11 高塔藏藥室 (下支線)
+    48:  { drugId: 'ceftriaxone',   x: 28, y: 5.0 }, // 4-3 緊密連接光門 (穿透 BBB)
+    65:  { drugId: 'vancomycin',    x: 29, y: 4.9 }, // 5-5 右心室鍛造廳 (破 5-15 MRSA 紅晶盾)
+    67:  { drugId: 'daptomycin',    x: 28, y: 5.0 }, // 5-7 心包膜藏室 (上密室・血流王牌)
+    78:  { drugId: 'metronidazole', x: 28, y: 4.9 }, // 6-3 十二指腸彎道 (顯形脆弱擬桿菌 & 治 C.diff)
+    85:  { drugId: 'fluconazole',   x: 29, y: 5.0 }, // 6-10 念珠菌孢子窖 (下支線・專克白色念珠菌)
+    96:  { drugId: 'meropenem',     x: 29, y: 5.0 }, // 7-6 亨利氏環下潛 (專克 7-15 ESBL 腎盂巨獸)
+    109: { drugId: 'linezolid',     x: 28, y: 5.0 }, // 8-4 骨髓外層迴廊 (專克 8-6 VRE 中繼Boss)
+    115: { drugId: 'colistin',      x: 29, y: 5.0 }  // 8-10 禁忌黑荊棘秘室 (下支線・終局專克 8-15 CRAB)
   };
 
-  // ---------------------------------------------------------------------------
-  // 3. 8 座區域淋巴節點 (固定設於每大區第 1 小區：1, 16, 31, 46, 61, 76, 91, 106)
-  // ---------------------------------------------------------------------------
-  const MAP_START_X = 166;
-  const MAP_STEP_X = 49;
-  const MAP_BOX_W = 41;
-  const MAP_BOX_H = 24;
+  // 與參考檔完全一致的 8 區解剖座標與 15 房分枝拓撲
+  const REGION_ORIGINS = {
+    1: { ox: 26,   oy: 256 },
+    2: { ox: 386,  oy: 256 },
+    3: { ox: 460,  oy: 104 },
+    4: { ox: 960,  oy: 42  },
+    5: { ox: 750,  oy: 256 },
+    6: { ox: 640,  oy: 406 },
+    7: { ox: 1140, oy: 256 },
+    8: { ox: 920,  oy: 528 }
+  };
 
+  const LAYOUT_OFFSETS = {
+    1:  { dx: 0,   dy: 0   }, 2:  { dx: 34,  dy: 0   }, 3:  { dx: 68,  dy: 0   },
+    4:  { dx: 102, dy: 0   }, 5:  { dx: 136, dy: 0   }, 6:  { dx: 170, dy: 0   },
+    7:  { dx: 102, dy: -28 }, 8:  { dx: 204, dy: 0   }, 9:  { dx: 238, dy: 0   },
+    10: { dx: 170, dy: 28  }, 11: { dx: 204, dy: 28  }, 12: { dx: 272, dy: 0   },
+    13: { dx: 306, dy: 0   }, 14: { dx: 340, dy: 0   }, 15: { dx: 374, dy: 0   }
+  };
+
+  const ROOMS = {};
   const LYMPH_NODES = {};
-  ORGAN_REGIONS.forEach((reg, idx) => {
-    const firstRoomId = idx * 15 + 1;
-    LYMPH_NODES[reg.lymphId] = {
-      id: reg.lymphId,
-      regionId: reg.id,
-      roomId: firstRoomId,
-      x: 8.0,
-      name: reg.lymphName,
-      desc: reg.lymphDesc,
-      mapX: MAP_START_X + 10,
-      mapY: reg.rowY + Math.floor(MAP_BOX_H / 2)
-    };
-  });
+  const MAP_CONNECTIONS = [];
 
-  // ---------------------------------------------------------------------------
-  // 4. 平台樣板 (讓 120 房具備高低差與 Metroidvania 跳躍探索感)
-  // ---------------------------------------------------------------------------
-  function buildPlatforms(roomId, sub, width, isBossRoom, hasPickup) {
+  function addConn(a, b) {
+    if (!MAP_CONNECTIONS.some(p => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a))) {
+      MAP_CONNECTIONS.push([a, b]);
+    }
+  }
+
+  function buildPlatforms(roomId, sub, width, isBossRoom, pickup) {
     if (isBossRoom) {
       return [
-        { x: Math.round(width * 0.28), y: 2.8, w: 7 },
-        { x: Math.round(width * 0.50), y: 4.5, w: 8 },
-        { x: Math.round(width * 0.72), y: 2.8, w: 7 }
+        { x: Math.round(width * 0.28), y: 2.7, w: 7.5 },
+        { x: Math.round(width * 0.50), y: 4.3, w: 8.5 },
+        { x: Math.round(width * 0.72), y: 2.7, w: 7.5 }
       ];
     }
     if (roomId === 1) {
       return [
-        { x: 31, y: 2.6, w: 7 },
-        { x: 44, y: 4.0, w: 7 }
+        { x: 31, y: 2.6, w: 7.5 },
+        { x: 44, y: 4.0, w: 7.5 }
       ];
     }
-    if (hasPickup) {
+    if (pickup) {
       return [
-        { x: 17, y: 2.6, w: 8 },
-        { x: hasPickup.x, y: Number((hasPickup.y - 0.7).toFixed(1)), w: 9 },
-        { x: 44, y: 2.8, w: 8 }
+        { x: Math.round(width * 0.28), y: 2.5, w: 8 },
+        { x: pickup.x, y: Number((pickup.y - 0.7).toFixed(1)), w: 9 },
+        { x: Math.round(width * 0.76), y: 2.6, w: 8 }
       ];
     }
-    const tpl = (roomId * 3 + sub) % 5;
-    if (tpl === 0) return [{ x: 18, y: 2.5, w: 8 }, { x: 38, y: 3.6, w: 8 }];
-    if (tpl === 1) return [{ x: 16, y: 2.6, w: 7 }, { x: 29, y: 4.4, w: 8 }, { x: 43, y: 2.6, w: 7 }];
-    if (tpl === 2) return [{ x: 22, y: 3.0, w: 9 }, { x: 40, y: 4.3, w: 8 }];
-    if (tpl === 3) return [{ x: 17, y: 3.8, w: 7 }, { x: 30, y: 2.4, w: 9 }, { x: 44, y: 3.9, w: 7 }];
-    return [{ x: 19, y: 2.6, w: 8 }, { x: 33, y: 3.8, w: 8 }, { x: 46, y: 4.6, w: 7 }];
+    return (sub % 2 === 1)
+      ? [{ x: Math.round(width * 0.32), y: 2.5, w: 7.5 }, { x: Math.round(width * 0.68), y: 4.0, w: 7.5 }]
+      : [{ x: Math.round(width * 0.28), y: 2.4, w: 7.5 }, { x: Math.round(width * 0.50), y: 4.2, w: 8.5 }, { x: Math.round(width * 0.76), y: 2.6, w: 7.5 }];
   }
 
-  // ---------------------------------------------------------------------------
-  // 5. 建構 120 房資料 (ROOMS) 與連通線 (MAP_CONNECTIONS)
-  // ---------------------------------------------------------------------------
-  const ROOMS = {};
-  const MAP_CONNECTIONS = [];
+  ORGAN_REGIONS.forEach(reg => {
+    const baseId = (reg.id - 1) * 15;
+    const orig = REGION_ORIGINS[reg.id];
 
-  ORGAN_REGIONS.forEach((reg, rIdx) => {
     for (let sub = 1; sub <= 15; sub++) {
-      const roomId = rIdx * 15 + sub;
+      const roomId = baseId + sub;
       const isMainBoss = (sub === reg.bossRoomSub);
       const isMidBoss = !!(reg.midBossType && sub === reg.midBossRoomSub);
       const isBossRoom = isMainBoss || isMidBoss;
+      const pos = LAYOUT_OFFSETS[sub];
       const pickup = PICKUP_TABLE[roomId] || null;
-      const width = isBossRoom ? 60 : (sub === 1 ? 58 : 56);
+      const width = isBossRoom ? 60 : (sub === 1 ? 58 : (52 + (sub % 3) * 4));
       const subName = reg.subNames[sub - 1] || `第 ${sub} 小區`;
+      const lv = Math.min(reg.lvRange[1], reg.lvRange[0] + Math.floor((sub / 15) * (reg.lvRange[1] - reg.lvRange[0] + 0.9)));
 
-      // 左右無縫直連（1~120 一氣呵成，走到路燈柱邊界平滑切換）
-      const exits = [];
-      if (roomId > 1) {
-        const prevReg = ORGAN_REGIONS[Math.floor((roomId - 2) / 15)];
-        const prevSub = ((roomId - 2) % 15) + 1;
-        exits.push({
-          side: 'left',
-          x: 2,
-          target: roomId - 1,
-          spawnX: 52,
-          seamless: true,
-          label: `◀ ${prevReg.id}-${prevSub} ${prevReg.subNames[prevSub - 1]}`
-        });
-      }
-      if (roomId < 120) {
-        const nextReg = ORGAN_REGIONS[Math.floor(roomId / 15)];
-        const nextSub = (roomId % 15) + 1;
-        exits.push({
-          side: 'right',
-          x: width - 2,
-          target: roomId + 1,
-          spawnX: 4,
-          seamless: true,
-          label: `${nextReg.id}-${nextSub} ${nextReg.subNames[nextSub - 1]} ▶`
-        });
-        MAP_CONNECTIONS.push([roomId, roomId + 1]);
-      }
-
-      // 區域特色配置：休息椅、藥局商店、區域淋巴節點
       const lymphId = (sub === 1) ? reg.lymphId : null;
-      const benchX = (roomId === 1) ? 14.5 : (sub === 1 && (reg.id === 3 || reg.id === 5 || reg.id === 7 || reg.id === 8) ? 15.0 : null);
+      const benchX = (roomId === 1) ? 14.5 : (sub === 8 ? Math.round(width * 0.24) : null);
       const shopX = (roomId === 1 || roomId === 61) ? 22.0 : null;
 
-      // 敵人配置（第 1 小區留安全補給空間，第 15 小區為區域 Boss，8-8 為中繼 Boss）
       const enemies = [];
-      const lv = Math.max(1, reg.baseLv + Math.floor((sub - 1) / 5));
       if (isMainBoss) {
         const bFly = (reg.bossType === 'hib_boss' || reg.bossType === 'pseudo');
-        enemies.push({ type: reg.bossType, x: 38, y: bFly ? 3.2 : 0, lv: lv + 1 });
+        enemies.push({ type: reg.bossType, x: Math.round(width * 0.64), y: bFly ? 3.2 : 0, lv: reg.lvRange[1] });
       } else if (isMidBoss) {
-        enemies.push({ type: reg.midBossType, x: 37, y: 0, lv: lv + 1 });
+        enemies.push({ type: reg.midBossType, x: Math.round(width * 0.62), y: 0, lv: 10 });
       } else if (roomId === 1) {
         enemies.push({ type: 'strep', x: 40, y: 0, lv: 1 });
       } else if (sub === 1) {
-        // 每區起點淋巴節點旁僅配 1 隻巡邏怪於右側遠處
         const t0 = reg.mobsEarly[0];
         const fly0 = (t0 === 'haemo' || t0 === 'myco' || t0 === 'legion' || t0 === 'candida');
         enemies.push({ type: t0, x: 42, y: fly0 ? 3.4 : 0, lv });
       } else {
         const pool = sub <= 7 ? reg.mobsEarly : reg.mobsLate;
-        const count = (sub % 4 === 0 || sub >= 12) ? 3 : 2;
+        const count = (sub === 7 || sub === 10 || sub === 13) ? 3 : 2;
         for (let k = 0; k < count; k++) {
           let eType = pool[(roomId + k) % pool.length];
-          // 保護機制：白色念珠菌只在 6-11 之後（取得 Fluconazole 後）才出現
-          if (eType === 'candida' && roomId <= 85) eType = 'bact';
-          // 保護機制：脆弱擬桿菌在 6-5 取得 Metronidazole 前用大腸桿菌替代
-          if (eType === 'bact' && roomId < 80) eType = 'ecoli';
+          if (eType === 'candida' && roomId < 85) eType = 'bact';
+          if (eType === 'bact' && roomId < 78) eType = 'ecoli';
           const isFly = (eType === 'haemo' || eType === 'myco' || eType === 'legion' || eType === 'candida');
-          const ex = count === 2 ? (22 + k * 20) : (18 + k * 14);
-          enemies.push({ type: eType, x: ex, y: isFly ? 3.4 : 0, lv });
+          const ex = count === 2 ? Math.round(width * (0.42 + k * 0.30)) : Math.round(width * (0.34 + k * 0.21));
+          enemies.push({ type: eType, x: ex, y: isFly ? 3.4 : 0, lv: Math.min(11, lv + (sub > 9 && k === 1 ? 1 : 0)) });
         }
       }
 
-      // 區域說明文字
-      let desc = `無縫向右／向左推進探索【${reg.name}】`;
-      if (roomId === 1) desc = '休息椅補滿狀態・藥局商店買裝備・左側「表皮淋巴結」可跨區液流傳送';
+      let desc = `${reg.name}（第 ${sub}/15 小區）・直接走過左右邊界無縫銜接`;
+      if (roomId === 1) desc = '休息椅補滿狀態・藥局商店買裝備・左側「表皮淋巴結」可跨大區液流傳送';
       else if (lymphId) desc = `靠近點亮「🌿 ${reg.lymphName}」，開啟跨器官淋巴液流傳送！`;
-      else if (pickup) desc = `✨ 本區藏有抗生素精靈聖匣，跳上高台即可解鎖新精靈！`;
-      else if (isMainBoss) desc = `☠️ 區域 Boss 聖殿！淨化後可向右無縫邁入下一個器官區域`;
+      else if (pickup) desc = `✨ 此處藏有新抗生素精靈聖匣，跳上高台即可解鎖！`;
+      else if (isMainBoss) desc = `☠️ 區域 Boss 戰！淨化後推進至下一個器官區域`;
       else if (isMidBoss) desc = `☠️ ICU 中繼 Boss：VRE 萬古抗藥腸球菌！請用 Linezolid 或 Daptomycin 應戰`;
       else if (reg.surfactantZone) desc = '肺泡表面張力素霧氣瀰漫（Daptomycin 於本區無效・善用抗綠膿與非典型精靈）';
       else if (reg.bbbFromSub && sub >= reg.bbbFromSub) desc = '血腦屏障 (BBB) 光膜護場：請用 Ceftriaxone／Meropenem／Cefepime／Linezolid 穿透！';
+
+      const mapRect = { x: orig.ox + pos.dx, y: orig.oy + pos.dy, w: 28, h: 18 };
+      if (lymphId) {
+        LYMPH_NODES[lymphId] = {
+          id: lymphId,
+          regionId: reg.id,
+          roomId: roomId,
+          x: 7.5,
+          name: reg.lymphName,
+          desc: `${reg.name} (${reg.organ}) 傳送樞紐`,
+          mapX: mapRect.x + 14,
+          mapY: mapRect.y + 9
+        };
+      }
 
       ROOMS[roomId] = {
         id: roomId,
         regionId: reg.id,
         subId: sub,
         name: `${reg.id}-${sub}. ${subName}`,
-        short: `${reg.id}-${sub} ${subName}`,
+        short: `${reg.id}-${sub} ${subName.slice(0, 6)}`,
         desc,
         width,
         tint: reg.tint,
@@ -1718,50 +1693,68 @@
         shopX,
         lymphId,
         platforms: buildPlatforms(roomId, sub, width, isBossRoom, pickup),
-        exits,
+        exits: [],
         pickups: pickup ? [pickup] : [],
         enemies,
-        mapRect: {
-          x: MAP_START_X + (sub - 1) * MAP_STEP_X,
-          y: reg.rowY,
-          w: MAP_BOX_W,
-          h: MAP_BOX_H
-        }
+        mapRect
       };
     }
+
+    function linkLR(subA, subB) {
+      const rA = ROOMS[baseId + subA], rB = ROOMS[baseId + subB];
+      rA.exits.push({ side: 'right', x: rA.width - 1.8, target: rB.id, spawnX: 3.4, seamless: true, label: `${rB.short} ▶` });
+      rB.exits.push({ side: 'left',  x: 1.8,            target: rA.id, spawnX: rA.width - 3.4, seamless: true, label: `◀ ${rA.short}` });
+      addConn(rA.id, rB.id);
+    }
+    function linkUD(subLo, subHi) {
+      const rLo = ROOMS[baseId + subLo], rHi = ROOMS[baseId + subHi];
+      const midX = Math.round(rLo.width * 0.5);
+      const hiMidX = Math.round(rHi.width * 0.5);
+      rLo.exits.push({ side: 'up',   x: midX, y: 4.5, target: rHi.id, spawnX: hiMidX, seamless: false, label: `↑ ${rHi.short}` });
+      rHi.exits.push({ side: 'down', x: hiMidX, y: 1.2, target: rLo.id, spawnX: midX, seamless: false, label: `↓ ${rLo.short}` });
+      addConn(rLo.id, rHi.id);
+    }
+
+    // 區內分枝連通：主線 1→2→3→4→5→6→8→9→12→13→14→15 + 上密室 (4↑7) + 下迴廊 (6↓10→11↑12)
+    linkLR(1, 2); linkLR(2, 3); linkLR(3, 4); linkLR(4, 5); linkLR(5, 6);
+    linkLR(6, 8); linkLR(8, 9); linkLR(9, 12); linkLR(12, 13); linkLR(13, 14); linkLR(14, 15);
+    linkUD(4, 7); linkUD(10, 6); linkLR(10, 11); linkUD(11, 12);
   });
 
-  // ---------------------------------------------------------------------------
-  // 6. 解剖跨區捷徑（垂直門／電梯：讓 120 房世界具備類銀河戰士惡魔城立體連通感）
-  // ---------------------------------------------------------------------------
-  const SHORTCUTS = [
-    // 2-8 咽喉氣流升降台 ↓↔↑ 5-1 心臟主動脈中庭
-    { from: 23, fromSide: 'down', fromX: 30, fromY: 1.4, to: 61, toSide: 'up', toX: 36, toY: 4.6, toLabel: '↓ 捷徑：5-1 心臟中庭', backLabel: '↑ 捷徑：2-8 氣流升降台' },
-    // 6-15 偽膜深窖聖殿 ↓↔↑ 8-1 ICU 深淵垂直井
-    { from: 90, fromSide: 'down', fromX: 48, fromY: 1.4, to: 106, toSide: 'up', toX: 20, toY: 3.4, toLabel: '↓ 捷徑：8-1 ICU 深淵井', backLabel: '↑ 捷徑：6-15 偽膜深窖' }
-  ];
+  // 8 大器官解剖跨區直連（完全比照 (13).html 拓撲）
+  function linkRegLR(idA, idB) {
+    const rA = ROOMS[idA], rB = ROOMS[idB];
+    rA.exits.push({ side: 'right', x: rA.width - 1.8, target: rB.id, spawnX: 3.4, seamless: true, label: `${rB.short} ▶` });
+    rB.exits.push({ side: 'left',  x: 1.8,            target: rA.id, spawnX: rA.width - 3.4, seamless: true, label: `◀ ${rA.short}` });
+    addConn(rA.id, rB.id);
+  }
+  function linkRegUD(idLo, idHi) {
+    const rLo = ROOMS[idLo], rHi = ROOMS[idHi];
+    const loX = Math.round(rLo.width * 0.34);
+    const hiX = Math.round(rHi.width * 0.24);
+    rLo.exits.push({ side: 'up',   x: loX, y: 4.5, target: rHi.id, spawnX: hiX, seamless: false, label: `↑ ${rHi.short}` });
+    rHi.exits.push({ side: 'down', x: hiX, y: 1.2, target: rLo.id, spawnX: loX, seamless: false, label: `↓ ${rLo.short}` });
+    addConn(rLo.id, rHi.id);
+  }
 
-  SHORTCUTS.forEach(sc => {
-    const rA = ROOMS[sc.from], rB = ROOMS[sc.to];
-    if (!rA || !rB) return;
-    rA.exits.push({ side: sc.fromSide, x: sc.fromX, y: sc.fromY, target: sc.to, spawnX: sc.toX, seamless: false, label: sc.toLabel });
-    rB.exits.push({ side: sc.toSide, x: sc.toX, y: sc.toY, target: sc.from, spawnX: sc.fromX, seamless: false, label: sc.backLabel });
-    MAP_CONNECTIONS.push([sc.from, sc.to]);
-  });
+  linkRegLR(15, 16);   // 表皮Boss(1-15) → 咽喉(2-1)
+  linkRegLR(30, 61);   // 咽喉Boss(2-15) → 心臟(5-1)
+  linkRegUD(21, 31);   // 咽喉分岔(2-6) ↑ 肺泡高塔(3-1)
+  linkRegLR(45, 46);   // 肺泡Boss(3-15) → 血腦屏障(4-1)
+  linkRegUD(68, 60);   // 心臟(5-8) ↑ 血腦Boss(4-15)
+  linkRegUD(76, 65);   // 腹腔入口(6-1) ↑ 心臟(5-5)
+  linkRegLR(75, 91);   // 心臟Boss(5-15) → 腎臟(7-1)
+  linkRegUD(106, 90);  // ICU豎井(8-1) ↑ 腹腔Boss(6-15)
+  linkRegUD(113, 105); // ICU(8-8) ↑ 腎臟Boss(7-15)
 
-  // ---------------------------------------------------------------------------
-  // 7. 單房客製覆寫表 (之後逐區精雕細琢第 1~8 區時，可直接在此覆寫單房設計)
-  // ---------------------------------------------------------------------------
-  const ROOM_OVERRIDES = {
-    // 範例：之後精雕 1-1、1-2 時，可直接在這裡加上客製平台、劇情標語與特殊敵人配置
-  };
-
+  const ROOM_OVERRIDES = {};
   Object.keys(ROOM_OVERRIDES).forEach(idStr => {
     const id = Number(idStr);
     if (ROOMS[id]) Object.assign(ROOMS[id], ROOM_OVERRIDES[id]);
   });
 
   global.REQUIEM_WORLD = {
+    schemaVersion: 2,
     MAP_CANVAS_W,
     MAP_CANVAS_H,
     ORGAN_REGIONS,
@@ -1782,7 +1775,7 @@
     //    部署完 Apps Script 網頁應用程式後，把 /exec 網址貼進下方單引號內即可讓所有玩家自動讀取！
     //    範例：const DEFAULT_DRIVE_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
     // =========================================================================
-    const DEFAULT_DRIVE_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycbwB1-DRTbzy1XN4WplOuJtvN5hfbaUDxdLxd_kyBDUoOpyjdTXUD2tla_8aZuGAo7RQ/exec';
+    const DEFAULT_DRIVE_BRIDGE_URL = '';
 
     function getDriveBridgeUrl() {
       try {
@@ -2903,40 +2896,50 @@
       return grp;
     }
 
-    // Ordinary Corridor Stone Archway (NOT a fast-travel portal)
+    // Seamless Corridor Boundary Lantern (L/R) & Luminous Vertical Transit Shaft (Up/Down)
     function createCorridorArchway(ex) {
       const targetRoom = ROOMS[ex.target];
       const isBoss = !!(targetRoom && targetRoom.isBossRoom);
       const grp = new THREE.Group();
-      const baseY = ex.y ? (ex.y - 0.9) : 0;
-      const stoneMat = new THREE.MeshStandardMaterial({ color: isBoss ? 0x3f1d2b : 0x263348, roughness: 0.85, metalness: 0.15 });
-      const trimMat = new THREE.MeshStandardMaterial({ color: isBoss ? 0xbe123c : 0x475569, roughness: 0.5, metalness: 0.5 });
 
-      [-1.18, 1.18].forEach(lx => {
-        const col = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.5, 0.55), stoneMat);
-        col.position.set(lx, 1.25, 0); grp.add(col);
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.18, 0.68), trimMat);
-        cap.position.set(lx, 2.52, 0); grp.add(cap);
-      });
-      const arch = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.16, 8, 24, Math.PI), stoneMat);
-      arch.position.set(0, 2.5, 0); grp.add(arch);
+      if (ex.side === 'left' || ex.side === 'right') {
+        const ironMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.72 });
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 2.45, 8), ironMat);
+        post.position.set(0, 1.22, -1.45); grp.add(post);
+        const glow = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshBasicMaterial({ color: isBoss ? 0xf43f5e : 0x7dd3fc }));
+        glow.position.set(0, 2.55, -1.45); grp.add(glow);
+        grp.position.set(ex.x, 0, 0);
+        roomGroup.add(grp);
 
-      const doorway = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.1, 2.6),
-        new THREE.MeshBasicMaterial({ color: isBoss ? 0x4c0519 : 0x090f1d, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
-      );
-      doorway.position.set(0, 1.35, -0.1); grp.add(doorway);
+        const el = document.createElement('div');
+        el.className = 'portal-tag';
+        const label = ex.label || (targetRoom ? targetRoom.short : `房 ${ex.target}`);
+        el.innerHTML = `<div class="px-2 py-0.5 rounded-full text-[9px] font-bold border ${isBoss ? 'bg-rose-950/85 border-rose-500/70 text-rose-200' : 'bg-slate-900/80 border-sky-400/45 text-sky-100'}">${label}</div>`;
+        document.getElementById('world-overlay').appendChild(el);
+        activePortals.push({ ex, x: ex.x, labelY: 3.1, el });
+      } else {
+        const baseY = ex.side === 'up' ? Math.max(0.1, (ex.y || 4.2) - 1.6) : 0.06;
+        const shaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.85, 0.95, 3.2, 14, 1, true),
+          new THREE.MeshBasicMaterial({ color: isBoss ? 0xf43f5e : 0x38bdf8, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false })
+        );
+        shaft.position.set(0, 1.6, -0.45); grp.add(shaft);
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.88, 0.055, 8, 22),
+          new THREE.MeshBasicMaterial({ color: isBoss ? 0xfb7185 : 0x7dd3fc, transparent: true, opacity: 0.8 })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(0, ex.side === 'up' ? 2.8 : 0.15, -0.45); grp.add(ring);
+        grp.position.set(ex.x, baseY, 0);
+        roomGroup.add(grp);
 
-      grp.position.set(ex.x, baseY, -0.62);
-      roomGroup.add(grp);
-
-      const el = document.createElement('div');
-      el.className = 'portal-tag';
-      const label = ex.label || (targetRoom ? targetRoom.short : `房 ${ex.target}`);
-      el.innerHTML = `<div class="px-2 py-0.5 rounded-md text-[9px] font-bold border ${isBoss ? 'bg-rose-950/85 border-rose-500/65 text-rose-200' : 'bg-slate-900/80 border-slate-500/50 text-slate-200'}">${label}</div>`;
-      document.getElementById('world-overlay').appendChild(el);
-
-      activePortals.push({ ex, x: ex.x, labelY: baseY + 3.9, el });
+        const el = document.createElement('div');
+        el.className = 'portal-tag';
+        const label = ex.label || (targetRoom ? targetRoom.short : `房 ${ex.target}`);
+        el.innerHTML = `<div class="px-2 py-0.5 rounded-full text-[9px] font-bold border ${isBoss ? 'bg-rose-950/85 border-rose-500/70 text-rose-200' : 'bg-slate-900/85 border-sky-400/60 text-sky-100'}">${label} [E]</div>`;
+        document.getElementById('world-overlay').appendChild(el);
+        activePortals.push({ ex, x: ex.x, labelY: baseY + 3.4, el });
+      }
     }
 
     // Redesigned Regional "Lymphatic Vessel & Node Portal" (淋巴節點傳送門 — 每區一座！)
@@ -3667,32 +3670,75 @@
       const roomW = ROOMS[currentRoomId].width;
       const style = drug.attackStyle || 'sword_combo3';
 
+      // Helper: Draw a real multi-segment jagged 3D lightning bolt between two world points
+      const spawnLightningArc = (x1, y1, x2, y2, hex, life = 0.22, segs = 6, jitter = 0.42) => {
+        const grp = new THREE.Group();
+        let px = x1, py = y1;
+        for (let s = 1; s <= segs; s++) {
+          const u = s / segs;
+          const nx = x1 + (x2 - x1) * u + (s < segs ? (Math.random() - 0.5) * jitter : 0);
+          const ny = y1 + (y2 - y1) * u + (s < segs ? (Math.random() - 0.5) * jitter : 0);
+          const dx = nx - px, dy = ny - py;
+          const len = Math.max(0.05, Math.hypot(dx, dy));
+          const segMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(len + 0.08, s % 2 === 0 ? 0.14 : 0.09),
+            new THREE.MeshBasicMaterial({ color: s % 2 === 0 ? 0xffffff : hex, transparent: true, opacity: 0.96, side: THREE.DoubleSide })
+          );
+          segMesh.position.set((px + nx) * 0.5, (py + ny) * 0.5, 0.42);
+          segMesh.rotation.z = Math.atan2(dy, dx);
+          grp.add(segMesh);
+          px = nx; py = ny;
+        }
+        fxGroup.add(grp);
+        activeParticles.push({ mesh: grp, life, maxLife: life, vx: 0, vy: 0, fadeChildren: true });
+      };
+
+      // Helper: Find nearest enemy in front (or overall within range)
+      const findNearestEnemy = (maxDist = 13, preferFront = true) => {
+        let best = null, bestScore = maxDist;
+        activeEnemies.forEach(e => {
+          const dx = e.x - player.x, dy = (e.y + e.h * 0.5) - (player.y + 1.3);
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxDist) return;
+          const penalty = (preferFront && dx * dir < -0.5) ? 5.5 : 0;
+          if (dist + penalty < bestScore) { bestScore = dist + penalty; best = e; }
+        });
+        return best;
+      };
+
       if (style === 'sword_combo3') {
+        // 1. Cefazolin 銀白聖劍騎士：三連月輪斬（雙層光弧＋終結月輪震退）
         const step = (player.cezComboTimer > 0 ? (player.cezCombo % 3) + 1 : 1);
         player.cezCombo = step;
         player.cezComboTimer = 0.95;
         const isFinisher = step === 3;
         spawnAnimatedSpirit(drug.spiritKey, {
           x: player.x + dir * (isFinisher ? 2.1 : 1.35), y: player.y + 1.45,
-          life: isFinisher ? 0.44 : 0.34, size: isFinisher ? 3.2 : 2.8,
-          vx: dir * (isFinisher ? 8.5 : 4.2), vy: step === 1 ? 1.8 : (step === 2 ? -0.8 : 0.5),
+          life: isFinisher ? 0.46 : 0.34, size: isFinisher ? 3.25 : 2.8,
+          vx: dir * (isFinisher ? 8.8 : 4.2), vy: step === 1 ? 1.8 : (step === 2 ? -0.8 : 0.5),
           onUpdate: (sp, dt) => {
             if (isFinisher) sp.mesh.rotation.z -= dir * dt * 16;
             else sp.mesh.rotation.z += dir * (step === 1 ? 5 : -6) * dt;
           }
         });
         const arcColor = step === 2 ? 0xfda4af : (step === 3 ? 0x7dd3fc : 0xe0f2fe);
-        const arc = new THREE.Mesh(
-          new THREE.TorusGeometry(isFinisher ? 2.1 : 1.55, isFinisher ? 0.22 : 0.14, 8, 22, isFinisher ? Math.PI * 1.7 : Math.PI * 1.15),
-          new THREE.MeshBasicMaterial({ color: arcColor, transparent: true, opacity: 0.92 })
+        const arcGrp = new THREE.Group();
+        const outerArc = new THREE.Mesh(
+          new THREE.TorusGeometry(isFinisher ? 2.15 : 1.58, isFinisher ? 0.22 : 0.14, 8, 24, isFinisher ? Math.PI * 1.75 : Math.PI * 1.15),
+          new THREE.MeshBasicMaterial({ color: arcColor, transparent: true, opacity: 0.94 })
         );
-        arc.position.set(player.x + dir * (isFinisher ? 2.0 : 1.5), player.y + 1.3, 0.38);
-        arc.rotation.z = step === 1 ? -0.9 : (step === 2 ? 1.4 : 0);
-        if (dir < 0) arc.scale.x = -1;
-        fxGroup.add(arc);
-        activeParticles.push({ mesh: arc, life: isFinisher ? 0.32 : 0.22, maxLife: isFinisher ? 0.32 : 0.22, vx: dir * (isFinisher ? 7 : 3), vy: 0, grow: 1.8, spinZ: isFinisher ? -dir * 14 : dir * 4 });
-        if (isFinisher) { game.shake = 0.16; spawnFloat(player.x + dir * 1.6, player.y + 2.5, '✦ 月輪終結斬!', '#7dd3fc'); }
-        const hitRange = isFinisher ? 4.8 : 3.9;
+        const innerArc = new THREE.Mesh(
+          new THREE.TorusGeometry(isFinisher ? 1.75 : 1.25, 0.08, 6, 20, isFinisher ? Math.PI * 1.5 : Math.PI),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
+        );
+        arcGrp.add(outerArc); arcGrp.add(innerArc);
+        arcGrp.position.set(player.x + dir * (isFinisher ? 2.0 : 1.5), player.y + 1.3, 0.38);
+        arcGrp.rotation.z = step === 1 ? -0.9 : (step === 2 ? 1.4 : 0);
+        if (dir < 0) arcGrp.scale.x = -1;
+        fxGroup.add(arcGrp);
+        activeParticles.push({ mesh: arcGrp, life: isFinisher ? 0.34 : 0.22, maxLife: isFinisher ? 0.34 : 0.22, vx: dir * (isFinisher ? 7 : 3), vy: 0, grow: 1.8, spinZ: isFinisher ? -dir * 14 : dir * 4, fadeChildren: true });
+        if (isFinisher) { game.shake = 0.18; spawnFloat(player.x + dir * 1.6, player.y + 2.5, '✦ 月輪終結斬!', '#7dd3fc'); }
+        const hitRange = isFinisher ? 4.9 : 3.9;
         activeEnemies.slice().forEach(e => {
           const dx = e.x - player.x, dy = (e.y + e.h * 0.5) - (player.y + 1.1);
           if ((isFinisher || dx * dir >= -0.8) && Math.hypot(dx, dy) <= hitRange) {
@@ -3700,121 +3746,330 @@
           }
         });
       } else if (style === 'twin_shield_wave') {
+        // 2. Augmentin 雙生盾劍士【精緻重做】：六角破酶聖盾撞擊＋雙生十字斬＋2枚追蹤棒酸破酶晶刃
+        const sx0 = player.x + dir * 1.45, sy0 = player.y + 1.45;
         spawnAnimatedSpirit(drug.spiritKey, {
-          x: player.x + dir * 1.3, y: player.y + 1.5, life: 0.45, size: 2.9, vx: dir * 3.2, vy: 0.2
+          x: sx0, y: sy0, life: 0.56, size: 3.0, vx: dir * 5.2, vy: 0.15,
+          onUpdate: (sp, dt) => { sp.vx *= Math.pow(0.25, dt * 3); }
         });
-        [0, 120].forEach((delayMs, idx) => {
-          setTimeout(() => {
-            if (player.isDead || currentRoomId !== castRoomId) return;
-            const shieldWave = new THREE.Mesh(
-              new THREE.TorusGeometry(1.35 + idx * 0.25, 0.16, 8, 20, Math.PI),
-              new THREE.MeshBasicMaterial({ color: idx === 0 ? 0x6ee7b7 : 0xfde047, transparent: true, opacity: 0.92 })
+        // Stage 1 (0ms): 3D Hexagonal Emerald-Gold Aegis Shield Bash + Shock Dome
+        const aegis = new THREE.Group();
+        const hexPlate = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.18, 1.18, 0.14, 6),
+          new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.72 })
+        );
+        hexPlate.rotation.z = Math.PI / 2;
+        const goldRim = new THREE.Mesh(
+          new THREE.TorusGeometry(1.22, 0.085, 6, 6),
+          new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.95 })
+        );
+        goldRim.rotation.y = Math.PI / 2;
+        const innerRune = new THREE.Mesh(
+          new THREE.RingGeometry(0.42, 0.62, 6),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+        );
+        innerRune.rotation.y = Math.PI / 2;
+        aegis.add(hexPlate); aegis.add(goldRim); aegis.add(innerRune);
+        aegis.position.set(player.x + dir * 1.7, player.y + 1.38, 0.4);
+        fxGroup.add(aegis);
+        activeParticles.push({ mesh: aegis, life: 0.34, maxLife: 0.34, vx: dir * 9.5, vy: 0, spinX: dir * 11, grow: 1.4, fadeChildren: true });
+
+        const shockRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.95, 0.12, 8, 22),
+          new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.88 })
+        );
+        shockRing.rotation.y = Math.PI / 2;
+        shockRing.position.set(player.x + dir * 1.9, player.y + 1.38, 0.38);
+        fxGroup.add(shockRing);
+        activeParticles.push({ mesh: shockRing, life: 0.3, maxLife: 0.3, vx: dir * 6, vy: 0, grow: 4.2 });
+        game.shake = 0.14;
+        activeEnemies.slice().forEach(e => {
+          const dx = (e.x - player.x) * dir;
+          if (dx >= -0.6 && dx <= 4.8 && Math.abs((e.y + e.h * 0.5) - (player.y + 1.35)) <= 2.7) {
+            if (applyAntibioticHit(drug, e, 0.65)) e.vx = dir * 8.2;
+          }
+        });
+
+        // Stage 2 (+130ms): Dual Crossing Emerald-Gold Crescent Slashes + 2 Homing Clavulanate Rune Shards
+        setTimeout(() => {
+          if (player.isDead || currentRoomId !== castRoomId) return;
+          [0.72, -0.72].forEach((ang, idx) => {
+            const xArc = new THREE.Mesh(
+              new THREE.TorusGeometry(1.75, 0.15, 8, 22, Math.PI * 1.15),
+              new THREE.MeshBasicMaterial({ color: idx === 0 ? 0x6ee7b7 : 0xfde047, transparent: true, opacity: 0.94 })
             );
-            shieldWave.rotation.z = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
-            const wx = player.x + dir * (1.2 + idx * 0.4);
-            shieldWave.position.set(wx, player.y + 1.35, 0.38);
-            fxGroup.add(shieldWave);
+            xArc.position.set(player.x + dir * 2.35, player.y + 1.4, 0.42);
+            xArc.rotation.z = ang + (dir < 0 ? Math.PI : 0);
+            fxGroup.add(xArc);
+            activeParticles.push({ mesh: xArc, life: 0.28, maxLife: 0.28, vx: dir * 6.5, vy: 0, grow: 2.0, spinZ: (idx === 0 ? 1 : -1) * 9 });
+          });
+          [-0.32, 0.32].forEach((ang, idx) => {
+            const shard = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.28, 0),
+              new THREE.MeshBasicMaterial({ color: idx === 0 ? 0xfde047 : 0x34d399 })
+            );
+            shard.scale.set(1.6, 0.75, 0.75);
+            const bx = player.x + dir * 1.6, by = player.y + 1.5 + idx * 0.35;
+            shard.position.set(bx, by, 0.4);
+            fxGroup.add(shard);
             activePlayerProj.push({
-              drug, mesh: shieldWave, x: wx, y: player.y + 1.35,
-              vx: dir * (14.5 + idx * 2.5), vy: 0,
-              homing: false, pierce: true, dmgMult: 0.62, life: 0.42, hitIds: new Set(), pushDir: dir
+              drug, mesh: shard, x: bx, y: by,
+              vx: dir * 16.5, vy: Math.sin(ang) * 9.5,
+              homing: true, homingAccel: 34, pierce: false, dmgMult: 0.48, life: 0.85,
+              hitIds: new Set(), trailHex: 0xfde047, pushDir: dir, showImmune: false
             });
-          }, delayMs);
-        });
+          });
+        }, 130);
       } else if (style === 'homing_arrows3') {
+        // 3. Azithromycin 銀青星塵弓靈：星環開弓陣＋三連追蹤星塵箭
         spawnAnimatedSpirit(drug.spiritKey, {
-          x: player.x - dir * 0.7, y: player.y + 2.45, life: 0.52, size: 2.75,
+          x: player.x - dir * 0.7, y: player.y + 2.45, life: 0.54, size: 2.8,
           vx: -dir * 0.8, vy: 0.6,
           onUpdate: (sp) => { sp.mesh.rotation.z = -dir * 0.18; }
         });
+        const bowRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.65, 0.85, 24),
+          new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+        );
+        bowRing.position.set(player.x + dir * 0.65, player.y + 2.15, 0.35);
+        fxGroup.add(bowRing);
+        activeParticles.push({ mesh: bowRing, life: 0.3, maxLife: 0.3, vx: 0, vy: 0, grow: 2.4, spinZ: 6 });
+
         [-0.26, 0, 0.26].forEach((ang, idx) => {
           const bolt = new THREE.Group();
-          const shaft = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.05, 6), new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
+          const shaft = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.15, 6), new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
           shaft.rotation.z = -Math.PI / 2;
-          const halo = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.26, 12), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide }));
+          const halo = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.28, 12), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide }));
           bolt.add(shaft); bolt.add(halo);
           const bx = player.x + dir * 0.8, by = player.y + 2.1 + idx * 0.15;
           bolt.position.set(bx, by, 0.36);
           fxGroup.add(bolt);
           activePlayerProj.push({
             drug, mesh: bolt, x: bx, y: by,
-            vx: dir * Math.cos(ang) * 18.5, vy: Math.sin(ang) * 12,
-            homing: true, pierce: false, dmgMult: 0.55, life: 1.4, hitIds: new Set()
+            vx: dir * Math.cos(ang) * 19.0, vy: Math.sin(ang) * 12.5,
+            homing: true, pierce: false, dmgMult: 0.56, life: 1.4, hitIds: new Set()
           });
         });
       } else if (style === 'amber_snipe_arrow') {
+        // 4. Doxycycline 琥珀狩獵者【精緻重做】：準星鎖定雷射＋螺旋琥珀穿甲箭＋命中綻放「琥珀毒藤縛陣」
+        const locked = findNearestEnemy(13, true);
+        const startX = player.x + dir * 1.0, startY = player.y + 1.75;
+        const aimX = locked ? locked.x : Math.max(2, Math.min(roomW - 2, player.x + dir * 9.2));
+        const aimY = locked ? (locked.y + locked.h * 0.5) : (player.y + 1.55);
+        const adx = aimX - startX, ady = aimY - startY;
+        const aimLen = Math.max(0.5, Math.hypot(adx, ady));
+        const aimAng = Math.atan2(ady, adx);
+
         spawnAnimatedSpirit(drug.spiritKey, {
-          x: player.x - dir * 0.6, y: player.y + 1.85, life: 0.48, size: 2.85, vx: -dir * 1.2, vy: 0.3
+          x: player.x - dir * 0.65, y: player.y + 2.0, life: 0.55, size: 2.9, vx: -dir * 1.4, vy: 0.35
         });
+
+        // Golden Aiming Sightline + Rotating Target Crosshair
+        const sight = new THREE.Mesh(
+          new THREE.PlaneGeometry(aimLen, 0.065),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+        );
+        sight.position.set((startX + aimX) * 0.5, (startY + aimY) * 0.5, 0.35);
+        sight.rotation.z = aimAng;
+        fxGroup.add(sight);
+        activeParticles.push({ mesh: sight, life: 0.24, maxLife: 0.24, vx: 0, vy: 0 });
+
+        const reticle = new THREE.Group();
+        const rOut = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 20), new THREE.MeshBasicMaterial({ color: 0xfcd34d, transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
+        const rIn = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.34, 4), new THREE.MeshBasicMaterial({ color: 0x84cc16, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+        reticle.add(rOut); reticle.add(rIn);
+        reticle.position.set(aimX, aimY, 0.42);
+        fxGroup.add(reticle);
+        activeParticles.push({ mesh: reticle, life: 0.42, maxLife: 0.42, vx: 0, vy: 0, spinZ: 9, grow: -1.1, fadeChildren: true });
+
+        // Helper: Bloom 3D Amber-Emerald Vine Snare Field at impact point
+        let vineSpawned = false;
+        const bloomAmberVineTrap = (tx) => {
+          if (vineSpawned || currentRoomId !== castRoomId) return;
+          vineSpawned = true;
+          const fx = Math.max(2, Math.min(roomW - 2, tx));
+          const vineGrp = new THREE.Group();
+          const gRing = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.05, 24), new THREE.MeshBasicMaterial({ color: 0xfcd34d, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+          gRing.rotation.x = -Math.PI / 2;
+          const innerRing = new THREE.Mesh(new THREE.RingGeometry(0.65, 0.95, 6), new THREE.MeshBasicMaterial({ color: 0x84cc16, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+          innerRing.rotation.x = -Math.PI / 2;
+          vineGrp.add(gRing); vineGrp.add(innerRing);
+          for (let v = 0; v < 4; v++) {
+            const va = (v / 4) * Math.PI * 2;
+            const tendril = new THREE.Mesh(
+              new THREE.ConeGeometry(0.22, 1.85, 5),
+              new THREE.MeshBasicMaterial({ color: v % 2 === 0 ? 0xf59e0b : 0x65a30d, transparent: true, opacity: 0.88 })
+            );
+            tendril.position.set(Math.cos(va) * 1.15, 0.82, Math.sin(va) * 0.7);
+            tendril.rotation.z = Math.cos(va) * -0.32;
+            vineGrp.add(tendril);
+          }
+          vineGrp.position.set(fx, 0.08, 0.2);
+          fxGroup.add(vineGrp);
+          spawnBurst(fx, 0.9, 0xfcd34d, 10);
+          activeDotFields.push({
+            drug, mesh: vineGrp, x: fx, radius: 2.35, life: 2.1, maxLife: 2.1,
+            tickTimer: 0.15, tickInterval: 0.38, dmgMult: 0.26, slowFactor: 0.42, moteHex: 0xfcd34d, spinSpeed: 2.6
+          });
+        };
+
+        // Spiral-Fletched Amber Piercing Arrow
         const arrow = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8), new THREE.MeshBasicMaterial({ color: 0xfcd34d }));
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 3.0, 8), new THREE.MeshBasicMaterial({ color: 0xfcd34d }));
         body.rotation.z = Math.PI / 2;
-        const head = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.75, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-        head.rotation.z = -dir * Math.PI / 2; head.position.x = dir * 1.7;
-        arrow.add(body); arrow.add(head);
-        const ax = player.x + dir * 1.1, ay = player.y + 1.5;
-        arrow.position.set(ax, ay, 0.38);
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        head.rotation.z = -Math.PI / 2; head.position.x = 1.65;
+        const orbRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.055, 6, 16), new THREE.MeshBasicMaterial({ color: 0x84cc16 }));
+        orbRing.rotation.y = Math.PI / 2;
+        arrow.add(body); arrow.add(head); arrow.add(orbRing);
+        arrow.position.set(startX, startY, 0.38);
         fxGroup.add(arrow);
+
         activePlayerProj.push({
-          drug, mesh: arrow, x: ax, y: ay,
-          vx: dir * 24.0, vy: 0,
-          homing: false, pierce: true, dmgMult: 1.12, life: 0.55, hitIds: new Set(), slowSec: 1.2
+          drug, mesh: arrow, x: startX, y: startY,
+          vx: (adx / aimLen) * 26.5, vy: (ady / aimLen) * 26.5,
+          homing: false, pierce: true, dmgMult: 0.92, life: 0.48,
+          hitIds: new Set(), slowSec: 1.4, trailHex: 0xfcd34d, trailRate: 0.7,
+          onUpdate: (pr, dt) => { orbRing.rotation.z += dt * 18; },
+          onHit: (pr, e) => { bloomAmberVineTrap(e.x); },
+          onExpire: (pr) => { bloomAmberVineTrap(pr.x); }
         });
       } else if (style === 'piercing_rail_spear') {
+        // 5. Ceftriaxone 穿障蒼穹槍【精緻重做】：三連星軌加速光環＋蒼穹光束電漿軌道＋破障菱晶炸裂
+        const sy0 = player.y + 1.5;
         spawnAnimatedSpirit(drug.spiritKey, {
-          x: player.x + dir * 1.1, y: player.y + 1.85, life: 0.48, size: 3.0, vx: dir * 2.5, vy: 0.2
+          x: player.x + dir * 1.1, y: player.y + 1.95, life: 0.55, size: 3.1, vx: dir * 2.2, vy: 0.22
         });
+        [1.1, 2.4, 3.7].forEach((off, idx) => {
+          const accRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.92 - idx * 0.14, 0.065, 8, 22),
+            new THREE.MeshBasicMaterial({ color: idx === 1 ? 0xffffff : 0xa5b4fc, transparent: true, opacity: 0.92 })
+          );
+          accRing.rotation.y = Math.PI / 2;
+          accRing.position.set(player.x + dir * off, sy0, 0.38);
+          fxGroup.add(accRing);
+          activeParticles.push({ mesh: accRing, life: 0.36, maxLife: 0.36, vx: dir * 1.2, vy: 0, grow: 2.2 });
+        });
+
+        // Full-length Plasma Rail After-Beam
+        const railLen = 13.5;
+        const railBeam = new THREE.Mesh(
+          new THREE.PlaneGeometry(railLen, 0.42),
+          new THREE.MeshBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
+        );
+        const railCore = new THREE.Mesh(
+          new THREE.PlaneGeometry(railLen, 0.14),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.96, side: THREE.DoubleSide })
+        );
+        const railGrp = new THREE.Group();
+        railGrp.add(railBeam); railGrp.add(railCore);
+        railGrp.position.set(player.x + dir * (1.2 + railLen * 0.5), sy0, 0.36);
+        fxGroup.add(railGrp);
+        activeParticles.push({ mesh: railGrp, life: 0.32, maxLife: 0.32, vx: 0, vy: 0, fadeChildren: true });
+        game.shake = 0.2;
+
+        // Blazing Celestial Javelin
         const spear = new THREE.Group();
-        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 4.6, 10), new THREE.MeshBasicMaterial({ color: 0xa5b4fc }));
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 4.8, 10), new THREE.MeshBasicMaterial({ color: 0xa5b4fc }));
         shaft.rotation.z = Math.PI / 2;
-        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.9, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-        tip.rotation.z = -dir * Math.PI / 2; tip.position.x = dir * 2.4;
-        spear.add(shaft); spear.add(tip);
-        const sx = player.x + dir * 1.4, sy = player.y + 1.45;
-        spear.position.set(sx, sy, 0.38);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.05, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        tip.rotation.z = -Math.PI / 2; tip.position.x = 2.55;
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.07, 6, 16), new THREE.MeshBasicMaterial({ color: 0xc7d2fe }));
+        collar.rotation.y = Math.PI / 2; collar.position.x = 1.6;
+        spear.add(shaft); spear.add(tip); spear.add(collar);
+        const sx = player.x + dir * 1.4;
+        spear.position.set(sx, sy0, 0.4);
         fxGroup.add(spear);
         activePlayerProj.push({
-          drug, mesh: spear, x: sx, y: sy,
-          vx: dir * 26.0, vy: 0,
-          homing: false, pierce: true, dmgMult: 1.15, life: 0.65, hitIds: new Set()
+          drug, mesh: spear, x: sx, y: sy0,
+          vx: dir * 30.0, vy: 0,
+          homing: false, pierce: true, dmgMult: 1.18, life: 0.54, hitIds: new Set(), trailHex: 0xc7d2fe, trailRate: 0.8,
+          onHit: (pr, e, eff) => {
+            if (!eff) return;
+            for (let k = 0; k < 6; k++) {
+              const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), new THREE.MeshBasicMaterial({ color: k % 2 === 0 ? 0xffffff : 0x818cf8, transparent: true, opacity: 0.95 }));
+              shard.position.set(e.x, e.y + e.h * 0.5, 0.44);
+              fxGroup.add(shard);
+              const ka = (k / 6) * Math.PI * 2;
+              activeParticles.push({ mesh: shard, life: 0.42, maxLife: 0.42, vx: Math.cos(ka) * 8 + dir * 4, vy: Math.sin(ka) * 7, spinZ: 12 });
+            }
+          }
         });
       } else if (style === 'gale_twin_dash') {
-        const startX = player.x + dir * 0.9, startY = player.y + 1.35;
+        // 6. Levofloxacin 疾風雙刃刺客【精緻重做】：瞬閃殘影疾馳＋三連翠風彎刃＋延遲「劍氣十字斬爆」
+        const startX = player.x + dir * 0.8, startY = player.y + 1.4;
+        const markedEnemies = new Set();
+        const hitSlice = (centerX, mult, showImm) => {
+          activeEnemies.slice().forEach(e => {
+            if (Math.abs(e.x - centerX) <= 3.0 && Math.abs((e.y + e.h * 0.5) - startY) <= 2.9) {
+              if (applyAntibioticHit(drug, e, mult, showImm)) markedEnemies.add(e);
+            }
+          });
+        };
+
         spawnAnimatedSpirit(drug.spiritKey, {
-          x: startX, y: startY, life: 0.44, size: 2.9, vx: dir * 18.5, vy: 0,
-          data: { gT: 0 },
+          x: startX, y: startY, life: 0.48, size: 3.0, vx: dir * 21.0, vy: 0,
+          data: { gT: 0, slashStep: 0, sT: 0 },
           onUpdate: (s, dt) => {
             s.data.gT -= dt;
             if (s.data.gT <= 0) {
-              s.data.gT = 0.065;
+              s.data.gT = 0.055;
               const gh = new THREE.Mesh(
-                new THREE.PlaneGeometry(2.5, 2.5),
-                new THREE.MeshBasicMaterial({ map: spriteTextures[drug.spiritKey], color: 0x34d399, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })
+                new THREE.PlaneGeometry(2.65, 2.65),
+                new THREE.MeshBasicMaterial({ map: spriteTextures[drug.spiritKey], color: 0x34d399, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false })
               );
               gh.position.set(s.mesh.position.x, s.mesh.position.y, 0.3);
               gh.scale.set(dir, 1, 1);
               fxGroup.add(gh);
-              activeParticles.push({ mesh: gh, life: 0.2, maxLife: 0.2, vx: 0, vy: 0 });
+              activeParticles.push({ mesh: gh, life: 0.24, maxLife: 0.24, vx: -dir * 1.5, vy: 0 });
+            }
+            s.data.sT -= dt;
+            if (s.data.sT <= 0 && s.data.slashStep < 3) {
+              s.data.sT = 0.095;
+              const stp = s.data.slashStep++;
+              const cx = s.mesh.position.x;
+              const arc = new THREE.Mesh(
+                new THREE.TorusGeometry(1.65 + stp * 0.22, 0.14, 8, 22, Math.PI * 1.25),
+                new THREE.MeshBasicMaterial({ color: stp === 2 ? 0xa7f3d0 : 0x34d399, transparent: true, opacity: 0.94 })
+              );
+              arc.position.set(cx, startY, 0.42);
+              arc.rotation.z = stp === 0 ? 0.6 : (stp === 1 ? -1.4 : 0.1);
+              fxGroup.add(arc);
+              activeParticles.push({ mesh: arc, life: 0.26, maxLife: 0.26, vx: dir * 3, vy: 0, grow: 2.2, spinZ: (stp % 2 === 0 ? 1 : -1) * 14 });
+              for (let w = 0; w < 3; w++) {
+                const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.1), new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+                leaf.position.set(cx + (Math.random() - 0.5) * 1.8, startY + (Math.random() - 0.5) * 1.6, 0.4);
+                fxGroup.add(leaf);
+                activeParticles.push({ mesh: leaf, life: 0.36, maxLife: 0.36, vx: dir * (6 + Math.random() * 6), vy: (Math.random() - 0.5) * 3, spinZ: 10 });
+              }
+              hitSlice(cx, 0.34, stp === 0);
             }
           }
         });
-        [0.65, -0.65].forEach((rot, idx) => {
-          const slash = new THREE.Mesh(
-            new THREE.PlaneGeometry(3.4, 0.24),
-            new THREE.MeshBasicMaterial({ color: idx === 0 ? 0x34d399 : 0xa7f3d0, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
-          );
-          slash.position.set(player.x + dir * 2.8, player.y + 1.35, 0.4);
-          slash.rotation.z = rot;
-          fxGroup.add(slash);
-          activeParticles.push({ mesh: slash, life: 0.28, maxLife: 0.28, vx: dir * 9.0, vy: 0, grow: 1.5 });
-        });
-        activeEnemies.slice().forEach(e => {
-          const dx = (e.x - player.x) * dir;
-          if (dx >= -0.6 && dx <= 6.6 && Math.abs((e.y + e.h * 0.5) - (player.y + 1.3)) <= 2.6) {
-            applyAntibioticHit(drug, e, 1.08);
-          }
-        });
+
+        // Delayed Sword-Intent Cross Detonation (+280ms) on every sliced enemy!
+        setTimeout(() => {
+          if (player.isDead || currentRoomId !== castRoomId) return;
+          markedEnemies.forEach(e => {
+            if (!activeEnemies.includes(e)) return;
+            const ex = e.x, ey = e.y + e.h * 0.5;
+            game.shake = 0.16;
+            [0.78, -0.78].forEach((rot, idx) => {
+              const xBlade = new THREE.Mesh(
+                new THREE.PlaneGeometry(3.4, 0.24),
+                new THREE.MeshBasicMaterial({ color: idx === 0 ? 0xffffff : 0x34d399, transparent: true, opacity: 0.96, side: THREE.DoubleSide })
+              );
+              xBlade.position.set(ex, ey, 0.44);
+              xBlade.rotation.z = rot;
+              fxGroup.add(xBlade);
+              activeParticles.push({ mesh: xBlade, life: 0.24, maxLife: 0.24, vx: 0, vy: 0, grow: 2.4 });
+            });
+            spawnBurst(ex, ey, 0x6ee7b7, 10);
+            applyAntibioticHit(drug, e, 0.48, false);
+          });
+        }, 280);
       } else if (style === 'lantern_dot_field') {
+        // 7. Metronidazole 幽紫提燈賢者：3D 旋轉幽紫淨化陣（顯形潛行厭氧菌＋提燈魂火）
         const fx = Math.max(2, Math.min(roomW - 2, player.x + dir * 3.2));
         spawnAnimatedSpirit(drug.spiritKey, { x: fx, y: player.y + 1.85, life: 0.72, size: 2.85, vx: dir * 0.6, vy: 0.35 });
         const fieldGrp = new THREE.Group();
@@ -3827,8 +4082,9 @@
         fieldGrp.add(outer); fieldGrp.add(inner); fieldGrp.add(aura);
         fieldGrp.position.set(fx, 0.08, 0.15);
         fxGroup.add(fieldGrp);
-        activeDotFields.push({ drug, mesh: fieldGrp, x: fx, radius: 3.1, life: 2.4, maxLife: 2.4, tickTimer: 0.02 });
+        activeDotFields.push({ drug, mesh: fieldGrp, x: fx, radius: 3.1, life: 2.4, maxLife: 2.4, tickTimer: 0.02, moteHex: 0xc084fc });
       } else if (style === 'sky_hammer_slam') {
+        // 8. Vancomycin 金珀戰錘巨靈：蓄力天降重錘＋碎石震波＋破紅晶盾
         const targetX = Math.max(2.5, Math.min(roomW - 2.5, player.x + dir * 3.1));
         const chargeLight = new THREE.Mesh(new THREE.RingGeometry(0.4, 1.8, 24), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
         chargeLight.position.set(targetX, 4.6, 0.35);
@@ -3868,6 +4124,7 @@
           }
         });
       } else if (style === 'comet_drill_lance') {
+        // 9. Cefepime 蒼藍長槍騎士：殘影彗星螺旋長槍貫穿
         const startX = player.x + dir * 1.0, startY = player.y + 1.45;
         const drillGrp = new THREE.Group();
         const cone = new THREE.Mesh(new THREE.ConeGeometry(0.65, 3.4, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false }));
@@ -3911,25 +4168,79 @@
         });
         sp.onRemove = () => fxGroup.remove(drillGrp);
       } else if (style === 'silver_wing_vortex') {
-        spawnAnimatedSpirit(drug.spiritKey, {
-          x: player.x + dir * 1.4, y: player.y + 1.85, life: 0.56, size: 3.1, vx: dir * 4.5, vy: 0.4,
-          onUpdate: (sp, dt) => { sp.mesh.rotation.y += dt * 14; }
-        });
-        [1.6, 2.5].forEach((rad, i) => {
-          const vortex = new THREE.Mesh(
-            new THREE.RingGeometry(rad - 0.22, rad, 28),
-            new THREE.MeshBasicMaterial({ color: i === 0 ? 0x93c5fd : 0xe0f2fe, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
-          );
-          vortex.position.set(player.x + dir * 1.3, player.y + 1.45, 0.38);
-          fxGroup.add(vortex);
-          activeParticles.push({ mesh: vortex, life: 0.38, maxLife: 0.38, vx: dir * 4.0, vy: 0, grow: 3.8, spinZ: (i === 0 ? 1 : -1) * 12 });
-        });
-        activeEnemies.slice().forEach(e => {
-          if (Math.hypot(e.x - (player.x + dir * 1.3), (e.y + e.h * 0.5) - (player.y + 1.45)) <= 5.4) {
-            applyAntibioticHit(drug, e, 1.12);
+        // 10. Tazocin 銀翼雙劍舞者【精緻重做】：四把旋浮靈劍龍捲風多段連斬＋終結「雙向銀翼劍波」
+        const cx = player.x + dir * 1.6, cy = player.y + 1.6;
+        const swordRingGrp = new THREE.Group();
+        const cyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.4, 1.4, 2.6, 16, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
+        );
+        swordRingGrp.add(cyl);
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2;
+          const sw = new THREE.Group();
+          const blade = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.85, 4), new THREE.MeshBasicMaterial({ color: k % 2 === 0 ? 0xffffff : 0x7dd3fc, transparent: true, opacity: 0.94 }));
+          blade.rotation.z = -Math.PI / 2;
+          sw.add(blade);
+          sw.position.set(Math.cos(a) * 2.1, (k % 2 === 0 ? 0.45 : -0.45), Math.sin(a) * 1.1);
+          sw.rotation.y = -a;
+          swordRingGrp.add(sw);
+        }
+        swordRingGrp.position.set(cx, cy, 0.36);
+        fxGroup.add(swordRingGrp);
+
+        let spinTicks = 0;
+        const sp = spawnAnimatedSpirit(drug.spiritKey, {
+          x: cx, y: cy + 0.35, life: 0.72, size: 3.15, vx: dir * 2.2, vy: 0.15,
+          data: { tickT: 0.02 },
+          onUpdate: (s, dt) => {
+            s.mesh.rotation.y += dt * 11;
+            swordRingGrp.position.set(s.mesh.position.x, s.mesh.position.y - 0.2, 0.36);
+            swordRingGrp.rotation.y += dt * 16;
+            if (Math.random() < 0.5) spawnBurst(s.mesh.position.x + (Math.random() - 0.5) * 3.4, cy + (Math.random() - 0.5) * 1.8, 0x93c5fd, 1);
+            s.data.tickT -= dt;
+            if (s.data.tickT <= 0 && spinTicks < 3) {
+              s.data.tickT = 0.17;
+              spinTicks++;
+              const slashRing = new THREE.Mesh(
+                new THREE.TorusGeometry(2.1 + spinTicks * 0.25, 0.11, 6, 26),
+                new THREE.MeshBasicMaterial({ color: spinTicks === 3 ? 0xffffff : 0x7dd3fc, transparent: true, opacity: 0.88 })
+              );
+              slashRing.rotation.x = Math.PI / 2.2;
+              slashRing.position.set(s.mesh.position.x, cy, 0.38);
+              fxGroup.add(slashRing);
+              activeParticles.push({ mesh: slashRing, life: 0.24, maxLife: 0.24, vx: 0, vy: 0.5, grow: 2.2 });
+              activeEnemies.slice().forEach(e => {
+                if (Math.hypot(e.x - s.mesh.position.x, (e.y + e.h * 0.5) - cy) <= 4.6) {
+                  applyAntibioticHit(drug, e, 0.38, spinTicks === 1);
+                }
+              });
+            }
           }
         });
+        sp.onRemove = () => fxGroup.remove(swordRingGrp);
+
+        // Dual Wing Cross-Waves shooting out BOTH Left & Right (+340ms)
+        setTimeout(() => {
+          if (player.isDead || currentRoomId !== castRoomId) return;
+          const ox = sp.mesh.position.x;
+          [-1, 1].forEach(wDir => {
+            const wingWave = new THREE.Mesh(
+              new THREE.TorusGeometry(1.45, 0.16, 8, 20, Math.PI * 1.05),
+              new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.94 })
+            );
+            wingWave.rotation.z = wDir > 0 ? -Math.PI / 2 : Math.PI / 2;
+            wingWave.position.set(ox + wDir * 1.0, cy, 0.4);
+            fxGroup.add(wingWave);
+            activePlayerProj.push({
+              drug, mesh: wingWave, x: ox + wDir * 1.0, y: cy,
+              vx: wDir * 19.5, vy: 0, noRotate: true,
+              homing: false, pierce: true, dmgMult: 0.52, life: 0.36, hitIds: new Set(), trailHex: 0x93c5fd, showImmune: false
+            });
+          });
+        }, 340);
       } else if (style === 'seraph_triple_pillars') {
+        // 11. Meropenem 白金審判熾天使：熾天使降臨＋三連審判光柱＋白金落羽
         spawnAnimatedSpirit(drug.spiritKey, {
           x: player.x + dir * 1.2, y: player.y + 4.4, life: 0.95, size: 3.6, vx: dir * 1.2, vy: 0.35
         });
@@ -3963,99 +4274,289 @@
           }, idx * 140);
         });
       } else if (style === 'thunder_whip_lash') {
+        // 12. Daptomycin 雷霆光鞭使【精緻重做】：二連高壓鋸齒雷鞭＋天降落雷＋敵間點對點連鎖電弧（肺部彩蛋氣泡中和演出）
+        const whipOriginX = player.x + dir * 1.35, whipOriginY = player.y + 1.85;
         spawnAnimatedSpirit(drug.spiritKey, {
-          x: player.x + dir * 1.4, y: player.y + 1.65, life: 0.46, size: 2.95, vx: dir * 3.0, vy: 0.3
+          x: whipOriginX, y: whipOriginY, life: 0.58, size: 3.05, vx: dir * 2.2, vy: 0.55
         });
-        game.shake = 0.2;
-        const whipArc = new THREE.Mesh(
-          new THREE.TorusGeometry(2.6, 0.14, 8, 28, Math.PI * 1.25),
-          new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.95 })
-        );
-        whipArc.position.set(player.x + dir * 2.2, player.y + 1.4, 0.4);
-        whipArc.rotation.z = dir > 0 ? -0.45 : Math.PI + 0.45;
-        fxGroup.add(whipArc);
-        activeParticles.push({ mesh: whipArc, life: 0.3, maxLife: 0.3, vx: dir * 5.0, vy: 0, grow: 1.6, spinZ: -dir * 8 });
-        for (let b = 0; b < 5; b++) {
-          const bolt = new THREE.Mesh(
-            new THREE.PlaneGeometry(1.8, 0.1),
-            new THREE.MeshBasicMaterial({ color: b % 2 === 0 ? 0xfef08a : 0xfb923c, transparent: true, opacity: 0.95, side: THREE.DoubleSide })
-          );
-          bolt.position.set(player.x + dir * (1.8 + b * 0.9), player.y + 0.8 + (b % 3) * 0.55, 0.42);
-          bolt.rotation.z = (Math.random() - 0.5) * 1.2;
-          fxGroup.add(bolt);
-          activeParticles.push({ mesh: bolt, life: 0.24, maxLife: 0.24, vx: dir * 6, vy: 0 });
+
+        // Lung Surfactant Easter Egg VFX in Region 3
+        if (ROOMS[currentRoomId]?.surfactantZone) {
+          for (let b = 0; b < 10; b++) {
+            const bub = new THREE.Mesh(
+              new THREE.RingGeometry(0.18, 0.28, 16),
+              new THREE.MeshBasicMaterial({ color: 0x99f6e4, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+            );
+            bub.position.set(whipOriginX + dir * (1 + Math.random() * 4), player.y + 0.8 + Math.random() * 1.8, 0.42);
+            fxGroup.add(bub);
+            activeParticles.push({ mesh: bub, life: 0.55, maxLife: 0.55, vx: (Math.random() - 0.5) * 1.5, vy: 2.2 + Math.random() * 1.5, grow: 1.2 });
+          }
         }
-        activeEnemies.slice().forEach(e => {
+
+        // Lash 1 (0ms): Sweeping Multi-Segment Jagged 3D Lightning Whip
+        const lashEndX = Math.max(2, Math.min(roomW - 2, whipOriginX + dir * 6.4));
+        spawnLightningArc(whipOriginX, whipOriginY, lashEndX, player.y + 1.25, 0xfb923c, 0.24, 8, 0.55);
+        spawnLightningArc(whipOriginX, whipOriginY, lashEndX, player.y + 1.65, 0xfef08a, 0.2, 7, 0.45);
+        game.shake = 0.2;
+
+        const inRange = activeEnemies.slice().filter(e => {
           const dx = (e.x - player.x) * dir;
-          if (dx >= -0.8 && dx <= 6.8 && Math.abs((e.y + e.h * 0.5) - (player.y + 1.4)) <= 3.0) {
-            if (applyAntibioticHit(drug, e, 1.15)) {
-              spawnBurst(e.x, e.y + e.h * 0.6, 0xfb923c, 8);
-            }
+          return dx >= -0.8 && dx <= 7.4 && Math.abs((e.y + e.h * 0.5) - (player.y + 1.5)) <= 3.4;
+        });
+        inRange.forEach(e => {
+          if (applyAntibioticHit(drug, e, 0.62)) {
+            spawnBurst(e.x, e.y + e.h * 0.55, 0xfb923c, 7);
           }
         });
+
+        // Lash 2 (+145ms): Overhead Thunder Crack + Sky Thunderbolts + Chain Lightning Arcs between targets!
+        setTimeout(() => {
+          if (player.isDead || currentRoomId !== castRoomId) return;
+          const targets = activeEnemies.slice().filter(e => {
+            const dx = (e.x - player.x) * dir;
+            return dx >= -0.8 && dx <= 7.8 && Math.abs((e.y + e.h * 0.5) - (player.y + 1.5)) <= 3.6;
+          }).sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x)).slice(0, 3);
+
+          const strikeSpots = targets.length
+            ? targets.map(e => ({ x: e.x, y: e.y + e.h * 0.5, e }))
+            : [{ x: Math.max(2, Math.min(roomW - 2, player.x + dir * 5.2)), y: 1.0, e: null }];
+
+          game.shake = 0.26;
+          let prevPt = { x: player.x + dir * 1.4, y: player.y + 2.2 };
+          strikeSpots.forEach((sp, idx) => {
+            // Sky-to-target thunderbolt + point-to-point chain arc
+            spawnLightningArc(sp.x + (Math.random() - 0.5) * 0.6, sp.y + 7.5, sp.x, sp.y, 0xfef08a, 0.26, 7, 0.5);
+            spawnLightningArc(prevPt.x, prevPt.y, sp.x, sp.y, 0xfb923c, 0.24, 6, 0.42);
+            const eRing = new THREE.Mesh(
+              new THREE.TorusGeometry(0.85, 0.12, 8, 22),
+              new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.92 })
+            );
+            eRing.rotation.x = Math.PI / 2;
+            eRing.position.set(sp.x, Math.max(0.18, sp.y - 0.5), 0.36);
+            fxGroup.add(eRing);
+            activeParticles.push({ mesh: eRing, life: 0.34, maxLife: 0.34, vx: 0, vy: 0, grow: 4.5 });
+            spawnBurst(sp.x, sp.y, 0xfef08a, 9);
+            if (sp.e && activeEnemies.includes(sp.e)) {
+              if (applyAntibioticHit(drug, sp.e, 0.68, false) && idx === 0) game.hitstop = 0.035;
+            }
+            prevPt = sp;
+          });
+        }, 145);
       } else if (style === 'crimson_starfire_nova') {
-        const tx = Math.max(2.5, Math.min(roomW - 2.5, player.x + dir * 3.4));
-        spawnAnimatedSpirit(drug.spiritKey, { x: tx, y: player.y + 2.1, life: 0.62, size: 3.2, vx: 0, vy: 0.5 });
-        game.shake = 0.28;
-        const nova = new THREE.Mesh(new THREE.RingGeometry(0.5, 2.8, 24), new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
-        nova.position.set(tx, player.y + 1.4, 0.38);
-        fxGroup.add(nova);
-        activeParticles.push({ mesh: nova, life: 0.4, maxLife: 0.4, vx: 0, vy: 0, grow: 4.5 });
-        spawnBurst(tx, player.y + 1.4, 0xfda4af, 16);
-        activeEnemies.slice().forEach(e => {
-          if (Math.abs(e.x - tx) <= 4.2 && Math.abs((e.y + e.h * 0.5) - (player.y + 1.4)) <= 3.6) {
-            applyAntibioticHit(drug, e, 1.25);
-          }
+        // 13. Linezolid 赤紅星火法師【精緻重做】：旋轉六芒星法陣＋三連追蹤緋紅星隕爆破
+        const spiritX = player.x + dir * 1.1, spiritY = player.y + 2.85;
+        spawnAnimatedSpirit(drug.spiritKey, { x: spiritX, y: spiritY, life: 0.85, size: 3.15, vx: dir * 0.5, vy: 0.3 });
+
+        // 3D Rotating Crimson Hexagram Seal in the air
+        const hexGrp = new THREE.Group();
+        const t1 = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.32, 3), new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+        const t2 = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.32, 3), new THREE.MeshBasicMaterial({ color: 0xfda4af, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+        t2.rotation.z = Math.PI;
+        const cRim = new THREE.Mesh(new THREE.RingGeometry(1.38, 1.52, 28), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.82, side: THREE.DoubleSide }));
+        hexGrp.add(t1); hexGrp.add(t2); hexGrp.add(cRim);
+        hexGrp.position.set(spiritX, spiritY, 0.32);
+        fxGroup.add(hexGrp);
+        activeParticles.push({ mesh: hexGrp, life: 0.72, maxLife: 0.72, vx: 0, vy: 0.25, spinZ: 4.5, fadeChildren: true });
+
+        // 3 Staggered Crimson Starfire Meteors streaking down & erupting into multi-layer novas!
+        const nearest = findNearestEnemy(11, true);
+        const baseTargetX = nearest ? nearest.x : Math.max(3, Math.min(roomW - 3, player.x + dir * 4.4));
+        [-1.8, 0, 1.8].forEach((off, idx) => {
+          setTimeout(() => {
+            if (player.isDead || currentRoomId !== castRoomId) return;
+            const tx = Math.max(2.2, Math.min(roomW - 2.2, baseTargetX + off * dir));
+            const startMX = tx - dir * 2.8, startMY = player.y + 8.5;
+            const meteor = new THREE.Group();
+            const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+            const halo = new THREE.Mesh(new THREE.SphereGeometry(0.68, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.75 }));
+            meteor.add(core); meteor.add(halo);
+            meteor.position.set(startMX, startMY, 0.42);
+            fxGroup.add(meteor);
+
+            const fallDur = 0.22;
+            activeParticles.push({
+              mesh: meteor, life: fallDur, maxLife: fallDur,
+              vx: (tx - startMX) / fallDur, vy: (0.9 - startMY) / fallDur,
+              spinZ: 14, fadeChildren: false,
+              onUpdate: (pt) => { if (Math.random() < 0.85) spawnBurst(pt.mesh.position.x, pt.mesh.position.y, 0xfb7185, 1); }
+            });
+
+            setTimeout(() => {
+              if (player.isDead || currentRoomId !== castRoomId) return;
+              game.shake = idx === 2 ? 0.3 : 0.18;
+              const novaGrp = new THREE.Group();
+              const flash = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 }));
+              const shock = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.2, 8, 24), new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.95 }));
+              shock.rotation.x = Math.PI / 2;
+              const starRing = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.85, 6), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.88, side: THREE.DoubleSide }));
+              novaGrp.add(flash); novaGrp.add(shock); novaGrp.add(starRing);
+              novaGrp.position.set(tx, 0.85, 0.38);
+              fxGroup.add(novaGrp);
+              activeParticles.push({ mesh: novaGrp, life: 0.36, maxLife: 0.36, vx: 0, vy: 0.6, grow: 4.2, spinZ: 8, fadeChildren: true });
+              spawnBurst(tx, 1.0, 0xfda4af, 11);
+              activeEnemies.slice().forEach(e => {
+                if (Math.abs(e.x - tx) <= 3.0 && e.y <= 3.8) {
+                  applyAntibioticHit(drug, e, 0.52, idx === 0);
+                }
+              });
+            }, fallDur * 1000);
+          }, idx * 125);
         });
       } else if (style === 'abyss_thorn_eruption') {
+        // 14. Colistin 禁忌黑荊棘魔女【精緻重做】：深淵魔印展開＋五連三叉黑荊棘破土＋終結巨型深淵棘花炸裂
         spawnAnimatedSpirit(drug.spiritKey, {
-          x: player.x + dir * 1.1, y: player.y + 2.0, life: 0.68, size: 3.1, vx: dir * 1.2, vy: 0.3
+          x: player.x + dir * 1.1, y: player.y + 2.15, life: 0.85, size: 3.15, vx: dir * 0.9, vy: 0.28
         });
-        [2.0, 3.8, 5.6, 7.4].forEach((off, idx) => {
+        const sealX = Math.max(3, Math.min(roomW - 3, player.x + dir * 5.0));
+        const abyssSeal = new THREE.Mesh(
+          new THREE.RingGeometry(2.6, 3.3, 18),
+          new THREE.MeshBasicMaterial({ color: 0x7e22ce, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+        );
+        abyssSeal.rotation.x = -Math.PI / 2;
+        abyssSeal.position.set(sealX, 0.08, 0.25);
+        fxGroup.add(abyssSeal);
+        activeParticles.push({ mesh: abyssSeal, life: 0.78, maxLife: 0.78, vx: 0, vy: 0, spinZ: -4 });
+
+        const offsets = [1.8, 3.4, 5.0, 6.6, 8.2];
+        offsets.forEach((off, idx) => {
           setTimeout(() => {
             if (player.isDead || currentRoomId !== castRoomId) return;
             const sx = Math.max(2, Math.min(roomW - 2, player.x + dir * off));
-            game.shake = 0.2;
-            const spike = new THREE.Mesh(
-              new THREE.ConeGeometry(0.55, 3.6, 6),
-              new THREE.MeshBasicMaterial({ color: idx % 2 === 0 ? 0xa855f7 : 0x3b0764, transparent: true, opacity: 0.92 })
+            const isFinal = idx === offsets.length - 1;
+            game.shake = isFinal ? 0.34 : 0.16;
+
+            // Multi-pronged Obsidian-Violet Thorn Cluster
+            const cluster = new THREE.Group();
+            const mainH = isFinal ? 5.2 : (3.3 + idx * 0.22);
+            const mainSpire = new THREE.Mesh(
+              new THREE.ConeGeometry(isFinal ? 0.72 : 0.46, mainH, 6),
+              new THREE.MeshBasicMaterial({ color: isFinal ? 0x581c87 : 0x3b0764, transparent: true, opacity: 0.96 })
             );
-            spike.position.set(sx, 1.65, 0.36);
-            spike.rotation.z = -dir * 0.16;
-            fxGroup.add(spike);
-            activeParticles.push({ mesh: spike, life: 0.42, maxLife: 0.42, vx: 0, vy: 1.5 });
-            spawnBurst(sx, 0.8, 0xd8b4fe, 6);
+            mainSpire.position.y = mainH * 0.5;
+            mainSpire.rotation.z = -dir * 0.12;
+            const leftThorn = new THREE.Mesh(
+              new THREE.ConeGeometry(0.28, mainH * 0.72, 5),
+              new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.9 })
+            );
+            leftThorn.position.set(-0.45, mainH * 0.34, 0.05);
+            leftThorn.rotation.z = 0.42;
+            const rightThorn = new THREE.Mesh(
+              new THREE.ConeGeometry(0.28, mainH * 0.72, 5),
+              new THREE.MeshBasicMaterial({ color: 0xd8b4fe, transparent: true, opacity: 0.9 })
+            );
+            rightThorn.position.set(0.45, mainH * 0.34, -0.05);
+            rightThorn.rotation.z = -0.42;
+            const crackRing = new THREE.Mesh(
+              new THREE.RingGeometry(0.55, isFinal ? 1.9 : 1.15, 16),
+              new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
+            );
+            crackRing.rotation.x = -Math.PI / 2;
+            crackRing.position.y = 0.08;
+            cluster.add(mainSpire); cluster.add(leftThorn); cluster.add(rightThorn); cluster.add(crackRing);
+            cluster.position.set(sx, -0.35, 0.36);
+            fxGroup.add(cluster);
+
+            activeParticles.push({
+              mesh: cluster, life: isFinal ? 0.58 : 0.44, maxLife: isFinal ? 0.58 : 0.44,
+              vx: 0, vy: 0, fadeChildren: true,
+              onUpdate: (pt, dt) => {
+                if (pt.mesh.position.y < 0.05) pt.mesh.position.y = Math.min(0.05, pt.mesh.position.y + 8.5 * dt);
+              }
+            });
+
+            if (isFinal) {
+              const bloom = new THREE.Mesh(
+                new THREE.TorusGeometry(1.3, 0.2, 8, 22),
+                new THREE.MeshBasicMaterial({ color: 0xd8b4fe, transparent: true, opacity: 0.95 })
+              );
+              bloom.position.set(sx, 2.2, 0.4);
+              fxGroup.add(bloom);
+              activeParticles.push({ mesh: bloom, life: 0.42, maxLife: 0.42, vx: 0, vy: 0, grow: 4.8, spinZ: 10 });
+            }
+            spawnBurst(sx, 1.2, 0xd8b4fe, isFinal ? 14 : 6);
             activeEnemies.slice().forEach(e => {
-              if (Math.abs(e.x - sx) <= 1.85 && e.y <= 3.6) {
-                applyAntibioticHit(drug, e, 0.55, idx === 0);
+              if (Math.abs(e.x - sx) <= (isFinal ? 2.6 : 1.85) && e.y <= (isFinal ? 4.8 : 3.6)) {
+                if (applyAntibioticHit(drug, e, isFinal ? 0.72 : 0.36, idx === 0) && isFinal) game.hitstop = 0.04;
               }
             });
           }, idx * 85);
         });
       } else if (style === 'emerald_chalice_rain') {
-        const cx = Math.max(2.5, Math.min(roomW - 2.5, player.x + dir * 3.4));
-        spawnAnimatedSpirit(drug.spiritKey, { x: cx, y: player.y + 3.4, life: 0.78, size: 3.1, vx: 0, vy: 0.25 });
-        const halo = new THREE.Mesh(
-          new THREE.RingGeometry(0.8, 3.2, 28),
-          new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.82, side: THREE.DoubleSide })
-        );
-        halo.rotation.x = -Math.PI / 2;
-        halo.position.set(cx, 0.12, 0.3);
-        fxGroup.add(halo);
-        activeParticles.push({ mesh: halo, life: 0.65, maxLife: 0.65, vx: 0, vy: 0, grow: 1.6 });
-        for (let d = 0; d < 12; d++) {
-          const drop = new THREE.Mesh(
-            new THREE.SphereGeometry(0.14, 8, 8),
-            new THREE.MeshBasicMaterial({ color: d % 2 === 0 ? 0x5eead4 : 0xa7f3d0, transparent: true, opacity: 0.92 })
-          );
-          drop.scale.set(0.7, 1.5, 0.7);
-          drop.position.set(cx + (Math.random() - 0.5) * 4.8, 2.8 + Math.random() * 2.2, 0.36);
-          fxGroup.add(drop);
-          activeParticles.push({ mesh: drop, life: 0.55, maxLife: 0.55, vx: 0, vy: -7.5 });
-        }
-        activeEnemies.slice().forEach(e => {
-          if (Math.abs(e.x - cx) <= 3.6) {
-            applyAntibioticHit(drug, e, 1.25);
+        // 15. Fluconazole 翡翠聖杯修女【精緻重做】：天空彩窗聖輪＋三波翡翠聖露光矛雨＋2.2秒淨化聖域＋回流治癒光靈
+        const nearest = findNearestEnemy(10, true);
+        const cx = nearest ? nearest.x : Math.max(2.8, Math.min(roomW - 2.8, player.x + dir * 3.8));
+        spawnAnimatedSpirit(drug.spiritKey, { x: cx, y: player.y + 4.1, life: 0.95, size: 3.2, vx: 0, vy: 0.2 });
+
+        // Cathedral Rose-Window Sky Halo
+        const skyHalo = new THREE.Group();
+        const sOuter = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.09, 8, 28), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.9 }));
+        sOuter.rotation.x = Math.PI / 2;
+        const sInner = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+        sInner.rotation.x = -Math.PI / 2;
+        skyHalo.add(sOuter); skyHalo.add(sInner);
+        skyHalo.position.set(cx, 5.4, 0.34);
+        fxGroup.add(skyHalo);
+        activeParticles.push({ mesh: skyHalo, life: 0.95, maxLife: 0.95, vx: 0, vy: 0, spinY: 3.5, fadeChildren: true });
+
+        // 3 Waves of Shimmering Dewdrop Light-Spears
+        [0, 150, 300].forEach((delayMs, wIdx) => {
+          setTimeout(() => {
+            if (player.isDead || currentRoomId !== castRoomId) return;
+            for (let d = 0; d < 7; d++) {
+              const dx = cx + (Math.random() - 0.5) * 4.8;
+              const spear = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.04, 0.13, 1.35, 6),
+                new THREE.MeshBasicMaterial({ color: d % 2 === 0 ? 0x5eead4 : 0xfef08a, transparent: true, opacity: 0.92 })
+              );
+              spear.position.set(dx, 5.2 + Math.random() * 1.4, 0.36);
+              fxGroup.add(spear);
+              activeParticles.push({ mesh: spear, life: 0.42, maxLife: 0.42, vx: 0, vy: -12.5 });
+            }
+            const ripple = new THREE.Mesh(
+              new THREE.RingGeometry(0.6, 2.8, 28),
+              new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.82, side: THREE.DoubleSide })
+            );
+            ripple.rotation.x = -Math.PI / 2;
+            ripple.position.set(cx, 0.12, 0.3);
+            fxGroup.add(ripple);
+            activeParticles.push({ mesh: ripple, life: 0.4, maxLife: 0.4, vx: 0, vy: 0, grow: 2.2 });
+            activeEnemies.slice().forEach(e => {
+              if (Math.abs(e.x - cx) <= 3.6) applyAntibioticHit(drug, e, 0.45, wIdx === 0);
+            });
+          }, delayMs);
+        });
+
+        // 2.2s Lingering Sanctified Purification Sanctuary + Homing Healing Wisps back to Player!
+        const sanctGrp = new THREE.Group();
+        const gRim = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.85, 32), new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+        gRim.rotation.x = -Math.PI / 2;
+        const gStar = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 8), new THREE.MeshBasicMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+        gStar.rotation.x = -Math.PI / 2;
+        const gMist = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 2.6, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false }));
+        gMist.position.y = 1.3;
+        sanctGrp.add(gRim); sanctGrp.add(gStar); sanctGrp.add(gMist);
+        sanctGrp.position.set(cx, 0.08, 0.18);
+        fxGroup.add(sanctGrp);
+
+        activeDotFields.push({
+          drug, mesh: sanctGrp, x: cx, radius: 3.1, life: 2.2, maxLife: 2.2,
+          tickTimer: 0.35, tickInterval: 0.42, dmgMult: 0.32, slowFactor: 0.72, moteHex: 0x5eead4, spinSpeed: 1.8,
+          onTick: (f, hitEff) => {
+            if (!hitEff || player.isDead) return;
+            const wisp = new THREE.Mesh(
+              new THREE.SphereGeometry(0.2, 8, 8),
+              new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.95 })
+            );
+            wisp.position.set(f.x, 1.1, 0.4);
+            fxGroup.add(wisp);
+            activeParticles.push({
+              mesh: wisp, life: 0.55, maxLife: 0.55, vx: 0, vy: 2.2,
+              onUpdate: (pt, dt) => {
+                const tx = player.x - pt.mesh.position.x, ty = (player.y + 1.2) - pt.mesh.position.y;
+                pt.vx += tx * 16 * dt; pt.vy += ty * 16 * dt;
+                pt.vx *= 0.88; pt.vy *= 0.88;
+              }
+            });
           }
         });
       }
@@ -4524,6 +5025,24 @@
       });
       window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
+      // Drag-to-pan for 1560x640 World Map Scroll Container
+      const wmScroll = document.getElementById('worldmap-scroll');
+      if (wmScroll) {
+        let mapPan = null;
+        wmScroll.addEventListener('pointerdown', (e) => {
+          if (e.target && e.target.closest('button')) return;
+          mapPan = { id: e.pointerId, sx: e.clientX, sy: e.clientY, sl: wmScroll.scrollLeft, st: wmScroll.scrollTop };
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!mapPan || e.pointerId !== mapPan.id) return;
+          wmScroll.scrollLeft = mapPan.sl - (e.clientX - mapPan.sx);
+          wmScroll.scrollTop = mapPan.st - (e.clientY - mapPan.sy);
+        });
+        const stopPan = (e) => { if (mapPan && e.pointerId === mapPan.id) mapPan = null; };
+        window.addEventListener('pointerup', stopPan);
+        window.addEventListener('pointercancel', stopPan);
+      }
+
       window.addEventListener('dragover', (e) => e.preventDefault());
       window.addEventListener('drop', (e) => {
         e.preventDefault();
@@ -4599,7 +5118,7 @@
         }
         return;
       }
-      const vertEx = room.exits.find(ex => (ex.side === 'up' || ex.side === 'down') && Math.hypot(player.x - ex.x, player.y - (ex.y || 0)) < 3.5);
+      const vertEx = room.exits.find(ex => (ex.side === 'up' || ex.side === 'down') && Math.abs(player.x - ex.x) < 3.2 && Math.abs(player.y - (ex.y || 0)) < 4.8);
       if (vertEx) loadRoom(vertEx.target, vertEx.spawnX);
     }
 
@@ -4847,7 +5366,7 @@
         const nearBench = !!(room.benchX && Math.abs(player.x - room.benchX) < 3.4);
         const nearShop = !!(room.shopX && !nearBench && Math.abs(player.x - room.shopX) < 3.2);
         const nearLymph = !!(activeLymphNodeObj && !nearBench && !nearShop && Math.abs(player.x - activeLymphNodeObj.x) < 3.2);
-        const vertEx = (!nearBench && !nearShop && !nearLymph) ? room.exits.find(ex => (ex.side === 'up' || ex.side === 'down') && Math.hypot(player.x - ex.x, player.y - (ex.y || 0)) < 3.5) : null;
+        const vertEx = (!nearBench && !nearShop && !nearLymph) ? room.exits.find(ex => (ex.side === 'up' || ex.side === 'down') && Math.abs(player.x - ex.x) < 3.2 && Math.abs(player.y - (ex.y || 0)) < 4.8) : null;
 
         const promptEl = document.getElementById('world-action-prompt');
         const btnInt = document.getElementById('btn-interact');
@@ -5053,7 +5572,7 @@
         const p = activePlayerProj[i];
         p.life -= dt;
         if (p.homing && activeEnemies.length) {
-          let best = null, bestD = 14;
+          let best = null, bestD = 15;
           activeEnemies.forEach(e => {
             const d = Math.hypot(e.x - p.x, (e.y + e.h * 0.5) - p.y);
             if (d < bestD) { bestD = d; best = e; }
@@ -5061,40 +5580,63 @@
           if (best) {
             const tx = best.x - p.x, ty = (best.y + best.h * 0.5) - p.y;
             const len = Math.hypot(tx, ty) || 1;
-            p.vx += (tx / len) * 26 * dt; p.vy += (ty / len) * 26 * dt;
+            const homingAccel = p.homingAccel || 28;
+            p.vx += (tx / len) * homingAccel * dt;
+            p.vy += (ty / len) * homingAccel * dt;
           }
         }
+        if (p.onUpdate) p.onUpdate(p, dt);
         p.x += p.vx * dt; p.y += p.vy * dt;
         p.mesh.position.set(p.x, p.y, 0.36);
-        p.mesh.rotation.z = Math.atan2(p.vy, p.vx);
-        if (Math.random() < 0.45) spawnBurst(p.x, p.y, p.drug.hex, 1);
+        if (p.spinZ) p.mesh.rotation.z += p.spinZ * dt;
+        else if (!p.noRotate) p.mesh.rotation.z = Math.atan2(p.vy, p.vx);
+        if (Math.random() < (p.trailRate != null ? p.trailRate : 0.45)) {
+          spawnBurst(p.x, p.y, p.trailHex || p.drug.hex, 1);
+        }
 
         activeEnemies.slice().forEach(e => {
-          if (p.life > 0 && !p.hitIds.has(e) && Math.hypot(e.x - p.x, (e.y + e.h * 0.5) - p.y) < e.w * 0.55 + 0.5) {
+          if (p.life > 0 && !p.hitIds.has(e) && Math.hypot(e.x - p.x, (e.y + e.h * 0.5) - p.y) < e.w * 0.55 + (p.hitPad || 0.52)) {
             p.hitIds.add(e);
-            if (applyAntibioticHit(p.drug, e, p.dmgMult)) {
+            const effHit = applyAntibioticHit(p.drug, e, p.dmgMult, p.showImmune !== false);
+            if (effHit) {
               if (p.pushDir) e.vx = p.pushDir * 7.5;
               if (p.slowSec) e.stunTimer = Math.max(e.stunTimer, p.slowSec * 0.55);
             }
+            if (p.onHit) p.onHit(p, e, effHit);
             if (!p.pierce) p.life = 0;
           }
         });
-        if (p.life <= 0) { fxGroup.remove(p.mesh); activePlayerProj.splice(i, 1); }
+        if (p.life <= 0) {
+          if (p.onExpire) p.onExpire(p);
+          fxGroup.remove(p.mesh);
+          activePlayerProj.splice(i, 1);
+        }
       }
 
       for (let i = activeDotFields.length - 1; i >= 0; i--) {
         const f = activeDotFields[i];
         f.life -= dt; f.tickTimer -= dt;
-        f.mesh.rotation.y += dt * 2.2;
-        if (Math.random() < 0.3) spawnBurst(f.x + (Math.random() - 0.5) * 4, 0.3, 0xc084fc, 1);
+        f.mesh.rotation.y += dt * (f.spinSpeed || 2.2);
+        if (f.onUpdate) f.onUpdate(f, dt);
+        if (Math.random() < 0.38) {
+          const mote = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.14, 0.14),
+            new THREE.MeshBasicMaterial({ color: f.moteHex || 0xc084fc, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
+          );
+          mote.position.set(f.x + (Math.random() - 0.5) * f.radius * 1.6, 0.2 + Math.random() * 0.4, 0.32);
+          fxGroup.add(mote);
+          activeParticles.push({ mesh: mote, life: 0.65, maxLife: 0.65, vx: (Math.random() - 0.5) * 0.8, vy: 2.1 + Math.random() * 1.2, spinZ: 4 });
+        }
         if (f.tickTimer <= 0) {
-          f.tickTimer = 0.25;
+          f.tickTimer = f.tickInterval || 0.28;
+          let hitAnyEff = false;
           activeEnemies.slice().forEach(e => {
             if (Math.abs(e.x - f.x) <= f.radius) {
-              e.vx *= 0.55;
-              applyAntibioticHit(f.drug, e, 0.28, false);
+              e.vx *= (f.slowFactor != null ? f.slowFactor : 0.55);
+              if (applyAntibioticHit(f.drug, e, f.dmgMult || 0.28, false)) hitAnyEff = true;
             }
           });
+          if (f.onTick) f.onTick(f, hitAnyEff);
         }
         if (f.life <= 0) { fxGroup.remove(f.mesh); activeDotFields.splice(i, 1); }
       }
@@ -5142,11 +5684,24 @@
     function updateParticlesAndSpirits(dt) {
       for (let i = activeParticles.length - 1; i >= 0; i--) {
         const pt = activeParticles[i]; pt.life -= dt;
+        if (pt.onUpdate) pt.onUpdate(pt, dt);
         pt.mesh.position.x += pt.vx * dt; pt.mesh.position.y += pt.vy * dt;
         if (pt.grav) pt.vy -= pt.grav * dt;
+        if (pt.spinX) pt.mesh.rotation.x += pt.spinX * dt;
+        if (pt.spinY) pt.mesh.rotation.y += pt.spinY * dt;
         if (pt.spinZ) pt.mesh.rotation.z += pt.spinZ * dt;
         if (pt.grow) pt.mesh.scale.multiplyScalar(Math.max(0.05, 1 + pt.grow * dt));
-        if (pt.mesh.material) pt.mesh.material.opacity = Math.max(0, pt.life / pt.maxLife);
+        const alpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+        if (pt.mesh.material) {
+          pt.mesh.material.opacity = alpha * (pt.baseOpacity != null ? pt.baseOpacity : 1);
+        } else if (pt.fadeChildren && pt.mesh.traverse) {
+          pt.mesh.traverse(ch => {
+            if (ch.material && ch.material.transparent) {
+              if (ch.userData._bo == null) ch.userData._bo = ch.material.opacity;
+              ch.material.opacity = alpha * ch.userData._bo;
+            }
+          });
+        }
         if (pt.life <= 0) { fxGroup.remove(pt.mesh); activeParticles.splice(i, 1); }
       }
       for (let i = activeSpirits.length - 1; i >= 0; i--) {
@@ -5315,7 +5870,7 @@
       bar.innerHTML = DRUGS.map(d => `
         <button id="slot-btn-${d.id}" data-drug="${d.id}" type="button"
           class="skill-slot gothic-btn flex flex-col items-center justify-center opacity-45">
-          <span class="text-[8px] text-slate-300 leading-none pointer-events-none">${d.key}</span>
+          <span class="text-[8px] text-slate-300 leading-none pointer-events-none">${d.key || d.slot}</span>
           <span id="slot-lbl-${d.id}" class="text-[9px] sm:text-[10px] font-black leading-tight pointer-events-none">🔒</span>
           <span id="slot-chg-${d.id}" class="hidden absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-400 text-slate-950 border border-white text-[9px] font-black flex items-center justify-center shadow-[0_0_8px_rgba(251,191,36,0.9)] leading-none pointer-events-none">3</span>
         </button>`).join('');
@@ -5369,36 +5924,57 @@
       updateAttackBtnLabel();
     }
 
-    // Top-right Compact 8-Region 120-Room Radar Minimap
+    // Top-right Local Organ Region Radar Minimap (Shows current organ's 15-room branching layout)
     function renderMinimap() {
       const grid = document.getElementById('minimap-grid');
       if (!grid) return;
-      const sx = 144 / MAP_CANVAS_W, sy = 54 / MAP_CANVAS_H;
+      const curRoom = ROOMS[currentRoomId];
+      const curReg = ORGAN_REGIONS.find(r => r.id === curRoom.regionId);
+      const lbl = document.getElementById('minimap-region-lbl');
+      if (lbl && curReg) lbl.textContent = `🗺️ ${curReg.short || curReg.name} [M]`;
+
+      const regRooms = Object.values(ROOMS).filter(r => r.regionId === curRoom.regionId);
+      const minX = Math.min(...regRooms.map(r => r.mapRect.x)) - 8;
+      const maxX = Math.max(...regRooms.map(r => r.mapRect.x + r.mapRect.w)) + 8;
+      const minY = Math.min(...regRooms.map(r => r.mapRect.y)) - 8;
+      const maxY = Math.max(...regRooms.map(r => r.mapRect.y + r.mapRect.h)) + 8;
+      const sx = 144 / Math.max(1, maxX - minX);
+      const sy = 54 / Math.max(1, maxY - minY);
+      const regIds = new Set(regRooms.map(r => r.id));
+
       const linesSvg = `<svg class="absolute inset-0 w-full h-full pointer-events-none">${MAP_CONNECTIONS.map(([a, b]) => {
+        if (!regIds.has(a) || !regIds.has(b)) return '';
         const ra = ROOMS[a].mapRect, rb = ROOMS[b].mapRect;
-        if (!game.visitedRooms.has(a) && !game.visitedRooms.has(b)) return '';
-        return `<line x1="${(ra.x + ra.w / 2) * sx}" y1="${(ra.y + ra.h / 2) * sy}" x2="${(rb.x + rb.w / 2) * sx}" y2="${(rb.y + rb.h / 2) * sy}" stroke="rgba(148,163,184,0.42)" stroke-width="0.9"/>`;
+        return `<line x1="${(ra.x + ra.w / 2 - minX) * sx}" y1="${(ra.y + ra.h / 2 - minY) * sy}" x2="${(rb.x + rb.w / 2 - minX) * sx}" y2="${(rb.y + rb.h / 2 - minY) * sy}" stroke="rgba(148,163,184,0.52)" stroke-width="1.1"/>`;
       }).join('')}</svg>`;
 
-      const nodesHtml = Object.values(ROOMS).map(r => {
+      const nodesHtml = regRooms.map(r => {
         const visited = game.visitedRooms.has(r.id);
         const cur = currentRoomId === r.id;
         const cleared = game.clearedRooms.has(r.id);
         const litLymph = r.lymphId && game.litLymphNodes.has(r.lymphId);
-        const x = r.mapRect.x * sx, y = r.mapRect.y * sy;
-        const w = Math.max(4.5, r.mapRect.w * sx), h = Math.max(3.2, r.mapRect.h * sy);
-        const bg = cur ? 'bg-sky-400 ring-1 ring-white' : (cleared ? 'bg-amber-400/85' : (visited ? 'bg-slate-600' : 'bg-slate-900/70 border border-slate-700/50'));
-        const dot = litLymph ? `<span class="w-1.5 h-1.5 rounded-full bg-teal-300 shadow-[0_0_4px_#2dd4bf] absolute -top-0.5 -left-0.5"></span>` : '';
-        return `<div style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;" class="absolute rounded-[1px] ${bg}">${dot}</div>`;
+        const x = (r.mapRect.x - minX) * sx, y = (r.mapRect.y - minY) * sy;
+        const w = Math.max(6, r.mapRect.w * sx), h = Math.max(5.5, r.mapRect.h * sy);
+        const bg = cur ? 'bg-sky-400 ring-1 ring-white' : (cleared ? 'bg-amber-400/85' : (visited ? 'bg-slate-500' : 'bg-slate-800/75 border border-slate-700/60'));
+        const dot = litLymph ? `<span class="w-1.5 h-1.5 rounded-full bg-teal-300 shadow-[0_0_4px_#2dd4bf] absolute -top-0.5 -right-0.5"></span>` : '';
+        return `<div style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;" class="absolute rounded-[2px] ${bg}">${dot}</div>`;
       }).join('');
       grid.innerHTML = linesSvg + nodesHtml;
       updateHUD();
     }
 
-    // Full 120-Room Organ World Map Modal
+    // Full 1560x640 Anatomical 120-Room Organ World Map Modal (auto-centers on current room)
     function openWorldMapModal() {
       renderWorldMap();
       document.getElementById('worldmap-modal').classList.remove('hidden');
+      const sc = document.getElementById('worldmap-scroll');
+      const curR = ROOMS[currentRoomId];
+      if (sc && curR) {
+        setTimeout(() => {
+          sc.scrollLeft = Math.max(0, curR.mapRect.x - sc.clientWidth / 2 + 14);
+          sc.scrollTop = Math.max(0, curR.mapRect.y - sc.clientHeight / 2 + 9);
+        }, 20);
+      }
     }
     function closeWorldMapModal() {
       document.getElementById('worldmap-modal').classList.add('hidden');
@@ -5407,17 +5983,18 @@
       const canvas = document.getElementById('worldmap-canvas');
       if (!canvas) return;
       const sealEl = document.getElementById('map-seals-status');
-      if (sealEl) sealEl.textContent = `區域 Boss 淨化進度：${game.defeatedBosses.size}/9 ${game.defeatedBosses.has('crab') ? '・👑 ICU 終局已淨化' : ''}`;
+      if (sealEl) sealEl.textContent = `已探索：${game.visitedRooms.size}/120 房・區域 Boss 淨化：${game.defeatedBosses.size}/9 ${game.defeatedBosses.has('crab') ? '・👑 ICU 終局已淨化' : ''}`;
 
       const linesSvg = `<svg class="absolute inset-0 w-full h-full pointer-events-none">${MAP_CONNECTIONS.map(([a, b]) => {
         const ra = ROOMS[a].mapRect, rb = ROOMS[b].mapRect;
         const vis = game.visitedRooms.has(a) || game.visitedRooms.has(b);
-        return `<line x1="${ra.x + ra.w / 2}" y1="${ra.y + ra.h / 2}" x2="${rb.x + rb.w / 2}" y2="${rb.y + rb.h / 2}" stroke="${vis ? 'rgba(226,232,240,0.62)' : 'rgba(71,85,105,0.3)'}" stroke-width="1.8" ${vis ? '' : 'stroke-dasharray="4 3"'}/>`;
+        return `<line x1="${ra.x + ra.w / 2}" y1="${ra.y + ra.h / 2}" x2="${rb.x + rb.w / 2}" y2="${rb.y + rb.h / 2}" stroke="${vis ? 'rgba(226,232,240,0.68)' : 'rgba(71,85,105,0.36)'}" stroke-width="1.8" ${vis ? '' : 'stroke-dasharray="3 2"'}/>`;
       }).join('')}</svg>`;
 
-      const labelsHtml = ORGAN_REGIONS.map(reg =>
-        `<div style="left:10px;top:${reg.rowY + 4}px;color:${reg.color};" class="w-[146px] absolute text-[10px] font-black tracking-wide truncate drop-shadow pointer-events-none">${reg.name}</div>`
-      ).join('');
+      const labelsHtml = ORGAN_REGIONS.map(reg => {
+        const lp = reg.labelPos || { x: 16, y: (reg.rowY || 28) };
+        return `<div style="left:${lp.x}px;top:${lp.y}px;color:${reg.color};" class="absolute text-[10px] font-black tracking-wide drop-shadow pointer-events-none">${reg.name} (15房)</div>`;
+      }).join('');
 
       const roomsHtml = Object.values(ROOMS).map(r => {
         const visited = game.visitedRooms.has(r.id);
@@ -5425,16 +6002,17 @@
         const cleared = game.clearedRooms.has(r.id);
         const hasPickup = r.pickups.some(pk => !game.unlocked.has(pk.drugId));
         const hasBoss = r.enemies.some(en => PATHOGENS[en.type]?.isBoss && !game.defeatedBosses.has(en.type));
-        let cls = 'bg-slate-900/75 border-slate-700/70 text-slate-500';
-        if (cur) cls = 'bg-sky-600/85 border-white text-white shadow-[0_0_12px_rgba(56,189,248,0.85)]';
+        let cls = 'bg-slate-900/75 border-slate-700/70 text-slate-600';
+        if (cur) cls = 'bg-sky-500/85 border-white text-white shadow-[0_0_12px_rgba(56,189,248,0.9)]';
         else if (cleared) cls = 'bg-amber-500/45 border-amber-300/90 text-amber-100';
         else if (visited) cls = 'bg-slate-800/90 border-slate-400/75 text-slate-200';
 
-        const badges = `${hasPickup ? '<span class="text-amber-300 ml-0.5">●</span>' : ''}${hasBoss ? '<span class="text-rose-400 ml-0.5">★</span>' : ''}`;
+        const badges = `${hasPickup ? '<span class="text-amber-300">●</span>' : ''}${hasBoss ? '<span class="text-rose-400">★</span>' : ''}`;
         return `
           <div title="${r.name}" style="left:${r.mapRect.x}px;top:${r.mapRect.y}px;width:${r.mapRect.w}px;height:${r.mapRect.h}px;"
-            class="absolute rounded border px-0.5 flex items-center justify-center text-[8px] font-bold truncate select-none ${cls}">
-            ${visited ? (r.regionId + '-' + r.subId) : '?'}${badges}
+            onmouseenter="document.getElementById('worldmap-hover-info').textContent='${(r.name + ' — ' + r.desc).split(String.fromCharCode(39)).join('')}'"
+            class="absolute rounded-[3px] border flex items-center justify-center text-[8px] font-bold select-none ${cls}">
+            ${visited ? r.subId : ''}${badges}
           </div>`;
       }).join('');
 
@@ -5444,8 +6022,8 @@
         return `
           <button onclick="startLymphaticWarp('${ln.id}')"
             onmouseenter="document.getElementById('worldmap-hover-info').textContent='${isLit ? ('🌿 ' + ln.name + '（已點亮・點擊搭乘淋巴液流傳送）：' + ln.desc) : ('🌑 ' + ln.name + '（尚未點亮・需先徒步探索抵達）')}'"
-            style="left:${ln.mapX - 13}px;top:${ln.mapY - 13}px;"
-            class="absolute w-[26px] h-[26px] rounded-full flex items-center justify-center text-[11px] border-2 transition-transform hover:scale-125 active:scale-95 z-10
+            style="left:${ln.mapX - 12}px;top:${ln.mapY - 12}px;"
+            class="absolute w-[24px] h-[24px] rounded-full flex items-center justify-center text-[10px] border-2 transition-transform hover:scale-125 active:scale-95 z-10
             ${isLit ? 'bg-teal-950/95 border-teal-300 text-teal-200 shadow-[0_0_14px_rgba(45,212,191,0.95)] cursor-pointer' : 'bg-slate-950/90 border-slate-600 text-slate-500 opacity-75 cursor-not-allowed'}
             ${isHere ? 'ring-2 ring-amber-300' : ''}"
             title="${ln.name} (${isLit ? '點擊淋巴傳送' : '未點亮'})">
