@@ -705,12 +705,16 @@
   <!-- THREE.JS CLASSIC UMD LOADER WITH TRIPLE-CDN FALLBACK -->
   <script>
     (function setupErrorOverlayAndLoadThree() {
+      window.__requiemErrors = [];
       function showRuntimeErr(msg) {
         try {
+          var s = String(msg || 'Unknown error');
+          if (window.__requiemErrors.indexOf(s) === -1) window.__requiemErrors.push(s);
           var box = document.getElementById('runtime-error-box');
           var el = document.getElementById('runtime-error-msg');
           if (box && el) {
-            el.textContent = String(msg || 'Unknown error');
+            el.style.whiteSpace = 'pre-wrap';
+            el.textContent = window.__requiemErrors.join('\n');
             box.classList.remove('hidden');
           }
         } catch (e) {}
@@ -718,7 +722,8 @@
       window.__showRequiemError = showRuntimeErr;
       window.addEventListener('error', function (ev) {
         if (!ev) return;
-        showRuntimeErr((ev.message || 'Script error') + (ev.lineno ? (' (Line ' + ev.lineno + ')') : ''));
+        var src = ev.filename ? ev.filename.split('/').pop() : '';
+        showRuntimeErr((src ? '[' + src + '] ' : '') + (ev.message || 'Script error') + (ev.lineno ? (' (Line ' + ev.lineno + ')') : ''));
       });
       window.addEventListener('unhandledrejection', function (ev) {
         if (!ev) return;
@@ -773,8 +778,8 @@
   </script>
 
   <!-- MODULAR DATA FILES (MUST BE IN SAME FOLDER AS index.html) -->
-  <script src="./data_entities.js"></script>
-  <script src="./data_world.js"></script>
+  <script src="./data_entities.js" onerror="window.__showRequiemError && window.__showRequiemError('[載入失敗 404] 無法讀取 ./data_entities.js')"></script>
+  <script src="./data_world.js" onerror="window.__showRequiemError && window.__showRequiemError('[載入失敗 404] 無法讀取 ./data_world.js')"></script>
 
   <script>
     (function () {
@@ -838,7 +843,10 @@
     // =========================================================================
     if (!window.REQUIEM_ENTITIES || !window.REQUIEM_WORLD) {
       if (window.__showRequiemError) {
-        window.__showRequiemError('找不到 data_entities.js 或 data_world.js！請確認三個檔案（index.html、data_entities.js、data_world.js）位於同一個資料夾內。');
+        var missing = [];
+        if (!window.REQUIEM_ENTITIES) missing.push('data_entities.js (未載入或檔案內有語法錯誤)');
+        if (!window.REQUIEM_WORLD) missing.push('data_world.js (未載入或檔案內有語法錯誤)');
+        window.__showRequiemError('缺少模組：' + missing.join('、') + '\n目前網址：' + window.location.href);
       }
       return;
     }
