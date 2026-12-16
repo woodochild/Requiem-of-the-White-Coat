@@ -220,7 +220,19 @@
       50% { transform: scale(1.08); }
     }
 
-    .modal-scroll { max-height: 58vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .modal-backdrop-safe {
+      padding-top: max(28px, var(--sat));
+      padding-bottom: max(12px, var(--sab));
+      padding-left: max(14px, var(--sal));
+      padding-right: max(48px, var(--sar));
+    }
+    .modal-shell {
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
     .modal-scroll::-webkit-scrollbar { width: 6px; }
     .modal-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.4); border-radius: 99px; }
 
@@ -461,8 +473,8 @@
     </div>
 
     <!-- 120-ROOM ORGAN WORLD MAP & LYMPHATIC FAST-TRAVEL MODAL -->
-    <div id="worldmap-modal" class="hidden absolute inset-0 z-40 bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4">
-      <div class="gothic-panel rounded-2xl w-full max-w-5xl overflow-hidden flex flex-col border-teal-400/50 shadow-[0_0_40px_rgba(20,184,166,0.22)]">
+    <div id="worldmap-modal" class="hidden absolute inset-0 z-40 bg-slate-950/88 backdrop-blur-md flex items-center justify-center modal-backdrop-safe">
+      <div class="gothic-panel modal-shell rounded-2xl w-full max-w-5xl border-teal-400/50 shadow-[0_0_40px_rgba(20,184,166,0.22)]">
         <div class="px-4 py-2.5 border-b border-slate-500/30 flex items-center justify-between gap-2">
           <div>
             <h2 class="text-sm sm:text-base font-black text-teal-200">🗺️ 生命聖殿・8 大器官 120 房連通全圖（淋巴傳送網）</h2>
@@ -540,61 +552,62 @@
     </div>
 
     <!-- 42-SLOT SPRITE IMPORTER MODAL -->
-    <div id="sprite-modal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
-      <div class="gothic-panel rounded-2xl w-full max-w-4xl overflow-hidden flex flex-col border-amber-300/40">
-        <div class="px-4 py-2.5 border-b border-slate-500/30 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-black text-white">🖼️ 原圖管理 & Google 雲端硬碟圖庫自動讀取 (共 42 槽)</h2>
-            <p class="text-[10px] text-slate-300">連結 GAS 橋接網址後，將圖片放進 Google 雲端硬碟資料夾即可自動同步（支援 .png/.jpg/.webp，不限大小寫；若未設定則改讀 GitHub <span class="text-teal-300 font-mono">sprites/</span>）</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            <button onclick="exportRenamedSpritesZip()" class="gothic-btn px-2.5 py-1 rounded-lg font-bold text-emerald-200 border-emerald-400/65 text-[10px]">📦 匯出改名PNG (.zip)</button>
-            <button onclick="reloadHostedSprites()" class="gothic-btn px-2.5 py-1 rounded-lg font-bold text-sky-200 border-sky-400/55 text-[10px]">🔄 重掃雲端圖</button>
-            <button onclick="exportAssetPack()" class="gothic-btn px-2.5 py-1 rounded-lg font-bold text-teal-200 border-teal-400/50 text-[10px]">💾 匯出素材包</button>
-            <label class="gothic-btn px-2.5 py-1 rounded-lg font-bold text-amber-200 border-amber-400/50 text-[10px] cursor-pointer">
-              📂 匯入素材包
+    <div id="sprite-modal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center modal-backdrop-safe">
+      <div class="gothic-panel modal-shell rounded-2xl w-full max-w-4xl border-amber-300/40">
+        <div class="px-3 py-2 border-b border-slate-500/30 flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+          <h2 class="text-xs sm:text-sm font-black text-white truncate">🖼️ 原圖管理 & 雲端圖庫 (42 槽)</h2>
+          <div class="flex flex-wrap items-center gap-1 shrink-0">
+            <button onclick="exportRenamedSpritesZip()" class="gothic-btn px-2 py-1 rounded-lg font-bold text-emerald-200 border-emerald-400/65 text-[10px]">📦 匯出改名PNG (.zip)</button>
+            <button onclick="reloadHostedSprites()" class="gothic-btn px-2 py-1 rounded-lg font-bold text-sky-200 border-sky-400/55 text-[10px]">🔄 重掃雲端圖</button>
+            <button onclick="exportAssetPack()" class="gothic-btn px-2 py-1 rounded-lg font-bold text-teal-200 border-teal-400/50 text-[10px]">💾 備份包</button>
+            <label class="gothic-btn px-2 py-1 rounded-lg font-bold text-amber-200 border-amber-400/50 text-[10px] cursor-pointer">
+              📂 還原
               <input type="file" accept=".json,application/json" class="hidden" onchange="importAssetPack(this)" />
             </label>
-            <button id="btn-reset-all-sprites" onclick="resetAllSprites()" class="gothic-btn px-2.5 py-1 rounded-lg text-rose-200 border-rose-400/55 text-[10px] font-bold">↺ 全部還原</button>
-            <button onclick="closeSpriteModal()" class="gothic-btn w-7 h-7 rounded-full text-xs font-bold">✕</button>
+            <button id="btn-reset-all-sprites" onclick="resetAllSprites()" class="gothic-btn px-2 py-1 rounded-lg text-rose-200 border-rose-400/55 text-[10px] font-bold">↺ 還原全部</button>
+            <button onclick="closeSpriteModal()" class="gothic-btn w-6 h-6 rounded-full text-xs font-bold">✕</button>
           </div>
         </div>
-        <div class="px-3.5 py-2 bg-slate-950/85 border-b border-slate-500/25 flex flex-wrap items-center gap-1.5 text-[10px]">
-          <span class="text-teal-200 font-bold shrink-0">☁️ 雲端硬碟橋接網址 (GAS)：</span>
-          <input id="drive-bridge-url-input" type="url" placeholder="貼上 https://script.google.com/macros/s/.../exec（要讓全部玩家共用請同步填入 index.html）" class="flex-1 min-w-[200px] bg-slate-900 border border-teal-500/45 rounded-lg px-2 py-1 text-sky-100 text-[10px] font-mono focus:outline-none focus:border-teal-300" />
-          <button onclick="saveDriveBridgeUrl()" class="gothic-btn px-2.5 py-1 rounded-lg font-bold text-teal-200 border-teal-400/60 shrink-0">套用並同步</button>
-          <button onclick="clearDriveBridgeUrl()" class="gothic-btn px-2 py-1 rounded-lg text-slate-300 border-slate-500/50 shrink-0" title="清除本機測試網址，回復 index.html 預設設定">重設</button>
+        <div class="modal-scroll p-2.5 space-y-2.5">
+          <div class="bg-slate-950/85 border border-teal-500/35 rounded-xl p-2 space-y-1.5 text-[10px]">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-teal-200 font-bold shrink-0">☁️ Google 雲端硬碟橋接 (GAS)：</span>
+              <input id="drive-bridge-url-input" type="url" placeholder="貼上 https://script.google.com/macros/s/.../exec" class="flex-1 min-w-[170px] bg-slate-900 border border-teal-500/45 rounded-lg px-2 py-1 text-sky-100 text-[10px] font-mono focus:outline-none focus:border-teal-300" />
+              <button onclick="saveDriveBridgeUrl()" class="gothic-btn px-2.5 py-1 rounded-lg font-bold text-teal-200 border-teal-400/60 shrink-0">套用並同步</button>
+              <button onclick="clearDriveBridgeUrl()" class="gothic-btn px-2 py-1 rounded-lg text-slate-300 border-slate-500/50 shrink-0">重設</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-700/50 text-[10px]">
+              <div class="flex items-center gap-1.5">
+                <span class="text-slate-300 font-bold">去背：</span>
+                <select id="cutout-mode" class="bg-slate-900 border border-slate-500/50 rounded-lg px-1.5 py-0.5 text-sky-100 text-[10px]">
+                  <option value="white" selected>自動去白底 (洪泛填色)</option>
+                  <option value="keep">保留原始透明 PNG</option>
+                  <option value="dark">自動去暗底 (洪泛填色)</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-slate-300">容差：</span>
+                <input type="range" id="cutout-tol" min="10" max="100" value="44" class="accent-amber-400 w-16" oninput="document.getElementById('cutout-tol-val').textContent=this.value" />
+                <span id="cutout-tol-val" class="text-amber-200 font-bold w-5">44</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-slate-300">3D法線光：</span>
+                <input type="range" id="normal-strength" min="0" max="100" value="45" class="accent-sky-400 w-14" oninput="updateNormalStrength(this.value)" />
+              </div>
+            </div>
+          </div>
+          <div id="sprite-slots-container" class="space-y-3"></div>
         </div>
-        <div class="px-3.5 py-2 bg-slate-900/80 border-b border-slate-500/25 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <div class="flex items-center gap-1.5">
-            <span class="text-slate-300 font-bold">去背：</span>
-            <select id="cutout-mode" class="bg-slate-950 border border-slate-500/50 rounded-lg px-2 py-1 text-sky-100 text-[11px]">
-              <option value="white" selected>自動去白底 (洪泛填色)</option>
-              <option value="keep">保留原始透明 PNG</option>
-              <option value="dark">自動去暗底 (洪泛填色)</option>
-            </select>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span class="text-slate-300">容差：</span>
-            <input type="range" id="cutout-tol" min="10" max="100" value="44" class="accent-amber-400 w-20" oninput="document.getElementById('cutout-tol-val').textContent=this.value" />
-            <span id="cutout-tol-val" class="text-amber-200 font-bold w-6">44</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span class="text-slate-300">3D法線光：</span>
-            <input type="range" id="normal-strength" min="0" max="100" value="45" class="accent-sky-400 w-16" oninput="updateNormalStrength(this.value)" />
-          </div>
-        </div>
-        <div id="sprite-slots-container" class="p-3 space-y-3 modal-scroll"></div>
-        <div class="px-4 py-2 bg-slate-950/80 border-t border-slate-500/20 flex items-center justify-between gap-2 text-[10px] text-slate-400">
-          <span id="sprite-status-text">已啟用 RequiemSpriteDB 安全儲存</span>
-          <button onclick="closeSpriteModal()" class="gothic-btn px-4 py-1 rounded-lg font-bold text-white">完成</button>
+        <div class="px-3 py-1.5 bg-slate-950/90 border-t border-slate-500/25 flex items-center justify-between gap-2 text-[10px] text-slate-300 shrink-0">
+          <span id="sprite-status-text" class="truncate">已啟用 RequiemSpriteDB 安全儲存</span>
+          <button onclick="closeSpriteModal()" class="gothic-btn px-3.5 py-1 rounded-lg font-bold text-white shrink-0">完成</button>
         </div>
       </div>
     </div>
 
     <!-- AUDIO & BGM WORKSHOP MODAL -->
-    <div id="audio-modal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
-      <div class="gothic-panel rounded-2xl w-full max-w-3xl overflow-hidden flex flex-col border-sky-300/40">
+    <div id="audio-modal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center modal-backdrop-safe">
+      <div class="gothic-panel modal-shell rounded-2xl w-full max-w-3xl border-sky-300/40">
         <div class="px-4 py-2.5 border-b border-slate-500/30 flex items-center justify-between">
           <div>
             <h2 class="text-sm font-black text-white">🎵 音效與配樂工坊</h2>
@@ -632,8 +645,8 @@
     </div>
 
     <!-- ANTIBIOTIC CODEX MODAL -->
-    <div id="codex-modal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
-      <div class="gothic-panel rounded-2xl w-full max-w-2xl overflow-hidden flex flex-col border-emerald-300/40">
+    <div id="codex-modal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center modal-backdrop-safe">
+      <div class="gothic-panel modal-shell rounded-2xl w-full max-w-2xl border-emerald-300/40">
         <div class="px-4 py-2.5 border-b border-slate-500/30 flex items-center justify-between">
           <h2 class="text-sm font-black text-emerald-200">📖 15 位抗生素精靈與 8 大器官操作圖鑑</h2>
           <button onclick="document.getElementById('codex-modal').classList.add('hidden')" class="gothic-btn w-7 h-7 rounded-full text-xs font-bold">✕</button>
@@ -643,8 +656,8 @@
     </div>
 
     <!-- APOTHECARY SHOP & EQUIPMENT MODAL -->
-    <div id="shop-modal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
-      <div class="gothic-panel rounded-2xl w-full max-w-3xl overflow-hidden flex flex-col border-emerald-300/45">
+    <div id="shop-modal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center modal-backdrop-safe">
+      <div class="gothic-panel modal-shell rounded-2xl w-full max-w-3xl border-emerald-300/45">
         <div class="px-4 py-2.5 border-b border-slate-500/30 flex items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-black text-emerald-200">🏪 白袍藥局商店與裝備工坊</h2>
@@ -1769,7 +1782,7 @@
     //    部署完 Apps Script 網頁應用程式後，把 /exec 網址貼進下方單引號內即可讓所有玩家自動讀取！
     //    範例：const DEFAULT_DRIVE_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
     // =========================================================================
-    const DEFAULT_DRIVE_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycbwB1-DRTbzy1XN4WplOuJtvN5hfbaUDxdLxd_kyBDUoOpyjdTXUD2tla_8aZuGAo7RQ/exec';
+    const DEFAULT_DRIVE_BRIDGE_URL = '';
 
     function getDriveBridgeUrl() {
       try {
