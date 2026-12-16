@@ -72,6 +72,20 @@
     }
     #lymph-vignette.active { opacity: 1; }
 
+    #room-fade-curtain {
+      position: absolute; inset: 0; pointer-events: none; z-index: 22;
+      background: #070b14; opacity: 0; transition: opacity 0.14s ease;
+    }
+    #room-fade-curtain.active { opacity: 0.92; }
+
+    #loading-screen {
+      position: absolute; inset: 0; z-index: 80;
+      background: radial-gradient(circle at 50% 42%, rgba(15, 23, 42, 0.96), rgba(5, 8, 16, 0.99));
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.45s ease;
+    }
+    #loading-screen.fade-out { opacity: 0; pointer-events: none; }
+
     .gothic-panel {
       background: linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(7, 11, 20, 0.94));
       border: 1px solid rgba(148, 163, 184, 0.36);
@@ -288,7 +302,25 @@
     <canvas id="three-canvas"></canvas>
     <div id="rest-vignette"></div>
     <div id="lymph-vignette"></div>
+    <div id="room-fade-curtain"></div>
     <div id="death-vignette"></div>
+
+    <!-- INITIAL ASSET LOADING PAGE -->
+    <div id="loading-screen" class="p-4">
+      <div class="gothic-panel rounded-2xl max-w-sm w-full p-5 text-center border-teal-400/45 shadow-[0_0_40px_rgba(20,184,166,0.22)] space-y-3">
+        <div class="text-2xl animate-pulse">🕯️</div>
+        <div>
+          <h1 class="serif-title text-lg sm:text-xl font-black tracking-[0.14em] text-sky-100">白袍鎮魂曲</h1>
+          <div class="text-[10px] text-teal-300 font-bold tracking-widest mt-0.5">抗菌譜探險・資源載入中</div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-teal-400/40">
+          <div id="loading-bar" class="h-full bg-gradient-to-r from-teal-400 via-sky-300 to-amber-200 transition-all duration-200" style="width:8%"></div>
+        </div>
+        <div id="loading-text" class="text-[11px] text-slate-300 font-bold">正在初始化 3D 聖殿與原圖快取...</div>
+        <div class="text-[9px] text-slate-400">首次開啟會自動從雲端快取原圖，之後開啟將秒速載入</div>
+        <button type="button" onclick="dismissLoadingScreen()" class="gothic-btn px-3.5 py-1.5 rounded-xl text-[10px] font-bold text-slate-300 hover:text-white">先進入遊戲（背景繼續載入）</button>
+      </div>
+    </div>
     <div id="world-overlay" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
 
     <!-- UNIFIED INTERACTION PROMPT (BENCH / SHOP / LYMPH NODE / STAIR PASSAGE) -->
@@ -1775,7 +1807,7 @@
     //    部署完 Apps Script 網頁應用程式後，把 /exec 網址貼進下方單引號內即可讓所有玩家自動讀取！
     //    範例：const DEFAULT_DRIVE_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
     // =========================================================================
-    const DEFAULT_DRIVE_BRIDGE_URL = '';
+    const DEFAULT_DRIVE_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycbwB1-DRTbzy1XN4WplOuJtvN5hfbaUDxdLxd_kyBDUoOpyjdTXUD2tla_8aZuGAo7RQ/exec';
 
     function getDriveBridgeUrl() {
       try {
@@ -2517,11 +2549,28 @@
       }
     }
 
+    let loadingDismissed = false;
+    function setLoadingProgress(pct, msg) {
+      const bar = document.getElementById('loading-bar');
+      const txt = document.getElementById('loading-text');
+      if (bar) bar.style.width = `${Math.max(4, Math.min(100, Math.round(pct)))}%`;
+      if (txt && msg) txt.textContent = msg;
+    }
+    function dismissLoadingScreen() {
+      if (loadingDismissed) return;
+      loadingDismissed = true;
+      const el = document.getElementById('loading-screen');
+      if (!el) return;
+      el.classList.add('fade-out');
+      setTimeout(() => el.classList.add('hidden'), 460);
+    }
+
     async function loadGoogleDriveSprites(forceRefresh = false) {
       const bridgeUrl = getDriveBridgeUrl();
       if (!bridgeUrl) return { ok: false, count: 0 };
       const st = document.getElementById('sprite-status-text');
       if (st) st.textContent = '☁️ 正在連線 Google 雲端硬碟讀取原圖清單...';
+      setLoadingProgress(15, '☁️ 正在核對雲端原圖清單...');
       try {
         const sep = bridgeUrl.includes('?') ? '&' : '?';
         const listRes = await fetch(`${bridgeUrl}${sep}action=list${forceRefresh ? ('&t=' + Date.now()) : ''}`, { cache: 'no-cache' });
@@ -2596,7 +2645,9 @@
 
         // Run up to 2 batches concurrently for smooth, fast loading
         for (let i = 0; i < batches.length; i += 2) {
+          const pct = matchedEntries.length ? (25 + (loadedCount / matchedEntries.length) * 70) : 85;
           if (st) st.textContent = `☁️ 正在下載 Google 雲端硬碟原圖 (${loadedCount}/${matchedEntries.length})...`;
+          setLoadingProgress(pct, `☁️ 正在載入原圖素材 (${loadedCount}/${matchedEntries.length})...`);
           const pair = batches.slice(i, i + 2);
           const counts = await Promise.all(pair.map(b => fetchBatch(b).catch(() => 0)));
           loadedCount += counts.reduce((a, b) => a + b, 0);
@@ -2610,6 +2661,7 @@
         }
         const modal = document.getElementById('sprite-modal');
         if (modal && !modal.classList.contains('hidden')) renderSpriteModal();
+        setLoadingProgress(100, `✨ 原圖載入完成 (${loadedCount}/${ALL_SPRITE_KEYS.length})`);
         return { ok: true, count: loadedCount, folderName: manifest.folderName || 'Google 雲端硬碟' };
       } catch (err) {
         console.warn('[Requiem Drive Bridge]', err);
@@ -2903,20 +2955,8 @@
       const grp = new THREE.Group();
 
       if (ex.side === 'left' || ex.side === 'right') {
-        const ironMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.72 });
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 2.45, 8), ironMat);
-        post.position.set(0, 1.22, -1.45); grp.add(post);
-        const glow = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshBasicMaterial({ color: isBoss ? 0xf43f5e : 0x7dd3fc }));
-        glow.position.set(0, 2.55, -1.45); grp.add(glow);
-        grp.position.set(ex.x, 0, 0);
-        roomGroup.add(grp);
-
-        const el = document.createElement('div');
-        el.className = 'portal-tag';
-        const label = ex.label || (targetRoom ? targetRoom.short : `房 ${ex.target}`);
-        el.innerHTML = `<div class="px-2 py-0.5 rounded-full text-[9px] font-bold border ${isBoss ? 'bg-rose-950/85 border-rose-500/70 text-rose-200' : 'bg-slate-900/80 border-sky-400/45 text-sky-100'}">${label}</div>`;
-        document.getElementById('world-overlay').appendChild(el);
-        activePortals.push({ ex, x: ex.x, labelY: 3.1, el });
+        // Pure open corridor edge — no teleport pole or floating tag; walk naturally into the next area
+        return;
       } else {
         const baseY = ex.side === 'up' ? Math.max(0.1, (ex.y || 4.2) - 1.6) : 0.06;
         const shaft = new THREE.Mesh(
@@ -3290,6 +3330,21 @@
       if (!hasUncollected && !hasAliveEnemies) {
         game.clearedRooms.add(roomId);
       }
+    }
+
+    let isRoomFading = false;
+    function glideToRoom(targetId, spawnX) {
+      if (isRoomFading || lymphWarp.active || player.isDead) return;
+      isRoomFading = true;
+      const curtain = document.getElementById('room-fade-curtain');
+      if (curtain) curtain.classList.add('active');
+      setTimeout(() => {
+        loadRoom(targetId, spawnX);
+        setTimeout(() => {
+          if (curtain) curtain.classList.remove('active');
+          isRoomFading = false;
+        }, 55);
+      }, 95);
     }
 
     function loadRoom(roomId, spawnX = 8, startSeated = false, silentBanner = false) {
@@ -5357,8 +5412,8 @@
         }
 
         for (const ex of room.exits) {
-          if (ex.side === 'right' && player.x >= ex.x) { loadRoom(ex.target, ex.spawnX); return; }
-          if (ex.side === 'left' && player.x <= ex.x) { loadRoom(ex.target, ex.spawnX); return; }
+          if (ex.side === 'right' && player.x >= ex.x) { glideToRoom(ex.target, ex.spawnX); return; }
+          if (ex.side === 'left' && player.x <= ex.x) { glideToRoom(ex.target, ex.spawnX); return; }
         }
         player.x = Math.max(1.5, Math.min(room.width - 1.5, player.x));
 
@@ -6691,7 +6746,7 @@
       toggleCameraMode, cycleButtonSize, openCodexModal, unlockAllDrugs, summonTestCdiff, triggerTestDeath,
       enterFullscreenLandscape, enableForcedLandscape, toggleForcedLandscape, dismissPortraitPrompt,
       resetGame, respawnAtBench, resetGameFromDeath, exportRenamedSpritesZip, exportAssetPack, importAssetPack,
-      triggerInteract, triggerTakePill, triggerDash, triggerParry, triggerJump, triggerAttack, selectDrug
+      triggerInteract, triggerTakePill, triggerDash, triggerParry, triggerJump, triggerAttack, selectDrug, dismissLoadingScreen
     });
 
     let hasBooted = false;
@@ -6739,7 +6794,10 @@
         const hasDriveBridge = !!getDriveBridgeUrl();
         const isHttpHost = !!(window.location && /^https?:/.test(window.location.protocol));
         if (hasDriveBridge || isHttpHost) {
+          setTimeout(() => dismissLoadingScreen(), 18000);
           loadHostedSpritesFolder(false).then(() => {
+            setLoadingProgress(100, '✨ 準備完成，進入生命聖殿...');
+            setTimeout(() => dismissLoadingScreen(), 220);
             if (!isHttpHost) return;
             // Optional fallback: also support hosted requiem_assets_pack.json (e.g. for custom BGM/SFX or missing sprites)
             fetch('./requiem_assets_pack.json')
@@ -6752,7 +6810,10 @@
                 applyParsedAssetPack(pack, false);
               })
               .catch(() => {});
-          });
+          }).catch(() => dismissLoadingScreen());
+        } else {
+          setLoadingProgress(100, '✨ 載入完成！');
+          setTimeout(() => dismissLoadingScreen(), 180);
         }
       } catch (err) {
         console.error(err);
