@@ -361,7 +361,8 @@
             <button onclick="toggleForcedLandscape(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-slate-200 truncate">🔄 強制橫向 90°</button>
             <button onclick="resetGame(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-slate-300 border-slate-500/40 truncate">↺ 重置遊戲</button>
             <button onclick="exportAssetPack(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-teal-200 border-teal-400/50 truncate">💾 備份圖檔與音效</button>
-            <label class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-200 border-amber-400/50 truncate cursor-pointer flex items-center col-span-2">
+            <button onclick="exportRenamedSpritesZip(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-emerald-200 border-emerald-400/55 truncate">📦 匯出改名PNG (.zip)</button>
+            <label class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-200 border-amber-400/50 truncate cursor-pointer flex items-center">
               📂 還原素材包 (.json)
               <input type="file" accept=".json,application/json" class="hidden" onchange="importAssetPack(this); toggleMenuDrawer(false);" />
             </label>
@@ -543,10 +544,12 @@
       <div class="gothic-panel rounded-2xl w-full max-w-4xl overflow-hidden flex flex-col border-amber-300/40">
         <div class="px-4 py-2.5 border-b border-slate-500/30 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-black text-white">🖼️ 匯入可愛 AI 原圖 (共 42 槽)</h2>
-            <p class="text-[10px] text-slate-300">包含主角 4 姿態、15 位抗生素精靈、14 種小怪與 9 隻 Boss・自動去背並永久儲存於瀏覽器</p>
+            <h2 class="text-sm font-black text-white">🖼️ 原圖管理 & Google 雲端硬碟圖庫自動讀取 (共 42 槽)</h2>
+            <p class="text-[10px] text-slate-300">連結 GAS 橋接網址後，將圖片放進 Google 雲端硬碟資料夾即可自動同步（支援 .png/.jpg/.webp，不限大小寫；若未設定則改讀 GitHub <span class="text-teal-300 font-mono">sprites/</span>）</p>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button onclick="exportRenamedSpritesZip()" class="gothic-btn px-2.5 py-1 rounded-lg font-bold text-emerald-200 border-emerald-400/65 text-[10px]">📦 匯出改名PNG (.zip)</button>
+            <button onclick="reloadHostedSprites()" class="gothic-btn px-2.5 py-1 rounded-lg font-bold text-sky-200 border-sky-400/55 text-[10px]">🔄 重掃雲端圖</button>
             <button onclick="exportAssetPack()" class="gothic-btn px-2.5 py-1 rounded-lg font-bold text-teal-200 border-teal-400/50 text-[10px]">💾 匯出素材包</button>
             <label class="gothic-btn px-2.5 py-1 rounded-lg font-bold text-amber-200 border-amber-400/50 text-[10px] cursor-pointer">
               📂 匯入素材包
@@ -555,6 +558,12 @@
             <button id="btn-reset-all-sprites" onclick="resetAllSprites()" class="gothic-btn px-2.5 py-1 rounded-lg text-rose-200 border-rose-400/55 text-[10px] font-bold">↺ 全部還原</button>
             <button onclick="closeSpriteModal()" class="gothic-btn w-7 h-7 rounded-full text-xs font-bold">✕</button>
           </div>
+        </div>
+        <div class="px-3.5 py-2 bg-slate-950/85 border-b border-slate-500/25 flex flex-wrap items-center gap-1.5 text-[10px]">
+          <span class="text-teal-200 font-bold shrink-0">☁️ 雲端硬碟橋接網址 (GAS)：</span>
+          <input id="drive-bridge-url-input" type="url" placeholder="貼上 https://script.google.com/macros/s/.../exec（要讓全部玩家共用請同步填入 index.html）" class="flex-1 min-w-[200px] bg-slate-900 border border-teal-500/45 rounded-lg px-2 py-1 text-sky-100 text-[10px] font-mono focus:outline-none focus:border-teal-300" />
+          <button onclick="saveDriveBridgeUrl()" class="gothic-btn px-2.5 py-1 rounded-lg font-bold text-teal-200 border-teal-400/60 shrink-0">套用並同步</button>
+          <button onclick="clearDriveBridgeUrl()" class="gothic-btn px-2 py-1 rounded-lg text-slate-300 border-slate-500/50 shrink-0" title="清除本機測試網址，回復 index.html 預設設定">重設</button>
         </div>
         <div class="px-3.5 py-2 bg-slate-900/80 border-b border-slate-500/25 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div class="flex items-center gap-1.5">
@@ -1756,6 +1765,21 @@
   <script>
     (function () {
     // =========================================================================
+    // 0. GOOGLE 雲端硬碟圖庫橋接網址設定
+    //    部署完 Apps Script 網頁應用程式後，把 /exec 網址貼進下方單引號內即可讓所有玩家自動讀取！
+    //    範例：const DEFAULT_DRIVE_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
+    // =========================================================================
+    const DEFAULT_DRIVE_BRIDGE_URL = '';
+
+    function getDriveBridgeUrl() {
+      try {
+        const localOverride = (localStorage.getItem('requiem_drive_bridge_url') || '').trim();
+        if (localOverride) return localOverride;
+      } catch (e) {}
+      return (DEFAULT_DRIVE_BRIDGE_URL || '').trim();
+    }
+
+    // =========================================================================
     // 1. DEFENSIVE STORAGE & INDEXEDDB WRAPPERS
     // =========================================================================
     function createSafeIDB(dbName, storeName) {
@@ -2011,6 +2035,10 @@
     const spriteNormalMaps = {};
     const spritePreviewUrls = {};
     const customSpriteKeys = new Set();
+    const hostedSpriteKeys = new Set();
+    const hostedSpriteBlobs = {};
+    const hostedSpriteDataUrls = {};
+    const driveCacheMap = {};
     let normalStrength = 0.45;
 
     function buildNormalMapFromCanvas(srcCanvas) {
@@ -2334,19 +2362,36 @@
 
     function processImportedImage(img, mode, tol) {
       const c = document.createElement('canvas');
-      const maxDim = 512;
-      const sc = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const workMax = 1536;
+      const sc = Math.min(1, workMax / Math.max(img.width, img.height));
       const w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
       c.width = w; c.height = h;
       const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
       const id = ctx.getImageData(0, 0, w, h), d = id.data;
 
-      if (mode === 'white' || mode === 'dark') {
+      let effMode = mode;
+      if (effMode === 'auto') {
+        const cornerIdx = [
+          0,
+          (w - 1) * 4,
+          ((h - 1) * w) * 4,
+          ((h - 1) * w + (w - 1)) * 4
+        ];
+        const hasTransparentCorner = cornerIdx.some(ci => d[ci + 3] < 20);
+        if (hasTransparentCorner) {
+          effMode = 'keep';
+        } else {
+          const whiteCorners = cornerIdx.filter(ci => (255 - d[ci]) <= tol && (255 - d[ci + 1]) <= tol && (255 - d[ci + 2]) <= tol).length;
+          effMode = whiteCorners >= 2 ? 'white' : 'keep';
+        }
+      }
+
+      if (effMode === 'white' || effMode === 'dark') {
         const visited = new Uint8Array(w * h), q = [];
         const isBg = (i) => {
           const r = d[i], g = d[i+1], b = d[i+2], a = d[i+3];
           if (a < 15) return true;
-          if (mode === 'white') return (255 - r) <= tol && (255 - g) <= tol && (255 - b) <= tol;
+          if (effMode === 'white') return (255 - r) <= tol && (255 - g) <= tol && (255 - b) <= tol;
           return r <= tol && g <= tol && b <= tol;
         };
         for (let x = 0; x < w; x++) q.push(x, (h - 1) * w + x);
@@ -2375,31 +2420,256 @@
         }
       }
       if (maxX <= minX || maxY <= minY) return c;
-      const cw = maxX - minX + 1, ch = maxY - minY + 1, sz = Math.max(cw, ch);
-      const out = document.createElement('canvas'); out.width = sz; out.height = sz;
-      out.getContext('2d').drawImage(c, minX, minY, cw, ch, Math.floor((sz - cw) / 2), sz - ch, cw, ch);
+      const cw = maxX - minX + 1, ch = maxY - minY + 1;
+      const rawSz = Math.max(cw, ch);
+      const targetMax = 768;
+      const outSz = Math.min(rawSz, targetMax);
+      const ratio = outSz / rawSz;
+      const dw = Math.max(1, Math.round(cw * ratio));
+      const dh = Math.max(1, Math.round(ch * ratio));
+      const out = document.createElement('canvas'); out.width = outSz; out.height = outSz;
+      const octx = out.getContext('2d');
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      octx.drawImage(c, minX, minY, cw, ch, Math.floor((outSz - dw) / 2), outSz - dh, dw, dh);
       return out;
     }
 
-    function applyTextureToSlot(key, dataUrl, persist = true) {
+    function applyTextureToSlot(key, dataUrl, persist = true, opts = {}) {
+      const source = opts.source || (persist ? 'local' : 'local');
+      if (source === 'local') customSpriteKeys.add(key);
+      else if (source === 'hosted') hostedSpriteKeys.add(key);
       const img = new Image();
+      img.crossOrigin = 'anonymous';
       img.onload = () => {
-        const mode = document.getElementById('cutout-mode')?.value || 'white';
-        const tol = parseInt(document.getElementById('cutout-tol')?.value || '44', 10);
-        const processed = processImportedImage(img, mode, tol);
-        const tex = new THREE.CanvasTexture(processed);
-        tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
-        spriteTextures[key] = tex;
-        spriteNormalMaps[key] = buildNormalMapFromCanvas(processed);
-        spritePreviewUrls[key] = processed.toDataURL('image/png');
-        syncLiveMaterials(key);
-        customSpriteKeys.add(key);
-        if (persist) imgDB.put({ key, dataUrl });
-        const st = document.getElementById('sprite-status-text');
-        if (st) st.textContent = `已套用並儲存：${key}`;
-        renderSpriteModal();
+        try {
+          const mode = opts.modeOverride || document.getElementById('cutout-mode')?.value || 'white';
+          const tol = parseInt(document.getElementById('cutout-tol')?.value || '44', 10);
+          const processed = processImportedImage(img, mode, tol);
+          const tex = new THREE.CanvasTexture(processed);
+          tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+          spriteTextures[key] = tex;
+          spriteNormalMaps[key] = buildNormalMapFromCanvas(processed);
+          spritePreviewUrls[key] = processed.toDataURL('image/png');
+          syncLiveMaterials(key);
+          if (persist) imgDB.put({ key, dataUrl });
+          const st = document.getElementById('sprite-status-text');
+          if (st && !opts.silentStatus) {
+            st.textContent = source === 'hosted'
+              ? `☁️ 已自動載入 sprites/${key}.png`
+              : `✨ 已套用並儲存本機圖：${key}`;
+          }
+          const modal = document.getElementById('sprite-modal');
+          if (modal && !modal.classList.contains('hidden') && !opts.skipModalRender) {
+            renderSpriteModal();
+          }
+        } catch (err) {
+          console.warn('[Requiem] 套用貼圖失敗:', key, err);
+        } finally {
+          if (opts.revokeAfter && typeof dataUrl === 'string' && dataUrl.startsWith('blob:')) {
+            try { URL.revokeObjectURL(dataUrl); } catch (e) {}
+          }
+          if (typeof opts.onDone === 'function') opts.onDone(true);
+        }
+      };
+      img.onerror = () => {
+        if (opts.revokeAfter && typeof dataUrl === 'string' && dataUrl.startsWith('blob:')) {
+          try { URL.revokeObjectURL(dataUrl); } catch (e) {}
+        }
+        if (typeof opts.onDone === 'function') opts.onDone(false);
       };
       img.src = dataUrl;
+    }
+
+    async function fetchHostedSprite(key, forceRefresh = false) {
+      const url = `./sprites/${key}.png${forceRefresh ? ('?t=' + Date.now()) : ''}`;
+      try {
+        const res = await fetch(url, { cache: forceRefresh ? 'reload' : 'no-cache' });
+        if (!res.ok) return false;
+        const ctype = (res.headers.get('content-type') || '').toLowerCase();
+        if (ctype && !ctype.includes('image') && !ctype.includes('octet-stream')) return false;
+        const blob = await res.blob();
+        if (!blob || blob.size < 64) return false;
+        hostedSpriteKeys.add(key);
+        hostedSpriteBlobs[key] = blob;
+        if (!customSpriteKeys.has(key)) {
+          const objUrl = URL.createObjectURL(blob);
+          await new Promise((resolve) => {
+            applyTextureToSlot(key, objUrl, false, {
+              source: 'hosted',
+              modeOverride: 'auto',
+              revokeAfter: true,
+              silentStatus: true,
+              skipModalRender: true,
+              onDone: resolve
+            });
+          });
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function loadGoogleDriveSprites(forceRefresh = false) {
+      const bridgeUrl = getDriveBridgeUrl();
+      if (!bridgeUrl) return { ok: false, count: 0 };
+      const st = document.getElementById('sprite-status-text');
+      if (st) st.textContent = '☁️ 正在連線 Google 雲端硬碟讀取原圖清單...';
+      try {
+        const sep = bridgeUrl.includes('?') ? '&' : '?';
+        const listRes = await fetch(`${bridgeUrl}${sep}action=list${forceRefresh ? ('&t=' + Date.now()) : ''}`, { cache: 'no-cache' });
+        if (!listRes.ok) throw new Error('HTTP ' + listRes.status);
+        const manifest = await listRes.json();
+        if (!manifest || !manifest.ok || !manifest.files) {
+          throw new Error((manifest && manifest.error) || '回傳格式錯誤，請確認 Apps Script 部署權限為「所有人」');
+        }
+
+        const validKeySet = new Set(ALL_SPRITE_KEYS);
+        const matchedEntries = Object.entries(manifest.files).filter(([k]) => validKeySet.has(k));
+        let loadedCount = 0;
+        const toDownload = [];
+
+        // Step 1: Apply unchanged sprites immediately from local IndexedDB cache
+        for (const [key, meta] of matchedEntries) {
+          const cached = driveCacheMap[key];
+          if (!forceRefresh && cached && cached.id === meta.id && cached.updated === meta.updated && cached.dataUrl) {
+            hostedSpriteKeys.add(key);
+            hostedSpriteDataUrls[key] = cached.dataUrl;
+            loadedCount++;
+            if (!customSpriteKeys.has(key)) {
+              await new Promise((resolve) => {
+                applyTextureToSlot(key, cached.dataUrl, false, {
+                  source: 'hosted', modeOverride: 'auto', silentStatus: true, skipModalRender: true, onDone: resolve
+                });
+              });
+            }
+          } else {
+            toDownload.push({ key, id: meta.id, size: meta.size || 200000, updated: meta.updated });
+          }
+        }
+
+        // Step 2: Group uncached / updated sprites into smart batches (<= 4 images or <= 2.2 MB per batch)
+        const batches = [];
+        let curBatch = [], curBytes = 0;
+        for (const item of toDownload) {
+          if (curBatch.length >= 4 || (curBatch.length > 0 && curBytes + item.size > 2200000)) {
+            batches.push(curBatch);
+            curBatch = [];
+            curBytes = 0;
+          }
+          curBatch.push(item);
+          curBytes += item.size;
+        }
+        if (curBatch.length) batches.push(curBatch);
+
+        const fetchBatch = async (batch) => {
+          const idsParam = batch.map(x => encodeURIComponent(x.id)).join(',');
+          const r = await fetch(`${bridgeUrl}${sep}action=get&ids=${idsParam}`, { cache: 'no-cache' });
+          if (!r.ok) return 0;
+          const payload = await r.json();
+          if (!payload || !payload.ok || !Array.isArray(payload.items)) return 0;
+          let got = 0;
+          for (const it of payload.items) {
+            if (!it.key || !validKeySet.has(it.key) || !it.dataUrl) continue;
+            hostedSpriteKeys.add(it.key);
+            hostedSpriteDataUrls[it.key] = it.dataUrl;
+            driveCacheMap[it.key] = { id: it.id, updated: it.updated, dataUrl: it.dataUrl };
+            imgDB.put({ key: '__drive_cache__' + it.key, id: it.id, updated: it.updated, dataUrl: it.dataUrl });
+            got++;
+            if (!customSpriteKeys.has(it.key)) {
+              await new Promise((resolve) => {
+                applyTextureToSlot(it.key, it.dataUrl, false, {
+                  source: 'hosted', modeOverride: 'auto', silentStatus: true, skipModalRender: true, onDone: resolve
+                });
+              });
+            }
+          }
+          return got;
+        };
+
+        // Run up to 2 batches concurrently for smooth, fast loading
+        for (let i = 0; i < batches.length; i += 2) {
+          if (st) st.textContent = `☁️ 正在下載 Google 雲端硬碟原圖 (${loadedCount}/${matchedEntries.length})...`;
+          const pair = batches.slice(i, i + 2);
+          const counts = await Promise.all(pair.map(b => fetchBatch(b).catch(() => 0)));
+          loadedCount += counts.reduce((a, b) => a + b, 0);
+        }
+
+        const folderLabel = manifest.folderName ? `【${manifest.folderName}】` : 'Google 雲端硬碟';
+        if (st) {
+          st.textContent = loadedCount > 0
+            ? `☁️ 已從 ${folderLabel} 自動載入 ${loadedCount}/${ALL_SPRITE_KEYS.length} 張原圖（本機自訂 ${customSpriteKeys.size} 張）`
+            : `☁️ 已連線 ${folderLabel}，資料夾內尚未偵測到對應檔名的圖片`;
+        }
+        const modal = document.getElementById('sprite-modal');
+        if (modal && !modal.classList.contains('hidden')) renderSpriteModal();
+        return { ok: true, count: loadedCount, folderName: manifest.folderName || 'Google 雲端硬碟' };
+      } catch (err) {
+        console.warn('[Requiem Drive Bridge]', err);
+        if (st) st.textContent = `⚠ Google 雲端硬碟連線失敗：${err.message || err}`;
+        return { ok: false, count: 0, error: err.message || String(err) };
+      }
+    }
+
+    async function loadHostedSpritesFolder(forceRefresh = false) {
+      const bridgeUrl = getDriveBridgeUrl();
+      if (bridgeUrl) {
+        const res = await loadGoogleDriveSprites(forceRefresh);
+        if (res.ok) return res.count;
+      }
+      if (!window.location || !/^https?:/.test(window.location.protocol)) return 0;
+      const keysToCheck = ALL_SPRITE_KEYS.slice();
+      let loadedCount = 0;
+      const batchSize = 6;
+      for (let i = 0; i < keysToCheck.length; i += batchSize) {
+        const batch = keysToCheck.slice(i, i + batchSize);
+        const results = await Promise.all(batch.map(k => fetchHostedSprite(k, forceRefresh)));
+        loadedCount += results.filter(Boolean).length;
+      }
+      const st = document.getElementById('sprite-status-text');
+      if (st) {
+        st.textContent = loadedCount > 0
+          ? `☁️ 已從 sprites/ 自動載入 ${loadedCount}/${ALL_SPRITE_KEYS.length} 張原圖（本機自訂 ${customSpriteKeys.size} 張）`
+          : `尚未設定 Google 雲端硬碟橋接網址，目前使用內建預設圖卡（本機自訂 ${customSpriteKeys.size} 張）`;
+      }
+      const modal = document.getElementById('sprite-modal');
+      if (modal && !modal.classList.contains('hidden')) renderSpriteModal();
+      return loadedCount;
+    }
+
+    async function reloadHostedSprites() {
+      const bridgeUrl = getDriveBridgeUrl();
+      const st = document.getElementById('sprite-status-text');
+      if (st) st.textContent = bridgeUrl ? '🔄 正在重新同步 Google 雲端硬碟圖庫...' : '🔄 正在重新掃描 GitHub sprites/ 資料夾...';
+      const cnt = await loadHostedSpritesFolder(true);
+      showBanner(
+        bridgeUrl ? '☁️ Google 雲端硬碟同步完成' : '🔄 sprites/ 掃描完成',
+        `共讀取到 ${cnt}/${ALL_SPRITE_KEYS.length} 張雲端原圖`
+      );
+    }
+
+    async function saveDriveBridgeUrl() {
+      const inp = document.getElementById('drive-bridge-url-input');
+      const raw = (inp?.value || '').trim();
+      if (!raw) {
+        clearDriveBridgeUrl();
+        return;
+      }
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(raw)) {
+        showBanner('⚠ 網址格式有誤', '請貼上結尾為 /exec 的 Google Apps Script 網頁應用程式網址');
+        return;
+      }
+      try { localStorage.setItem('requiem_drive_bridge_url', raw); } catch (e) {}
+      await reloadHostedSprites();
+    }
+
+    async function clearDriveBridgeUrl() {
+      try { localStorage.removeItem('requiem_drive_bridge_url'); } catch (e) {}
+      const inp = document.getElementById('drive-bridge-url-input');
+      if (inp) inp.value = DEFAULT_DRIVE_BRIDGE_URL || '';
+      showBanner('↺ 已重設本機橋接網址', DEFAULT_DRIVE_BRIDGE_URL ? '回復使用 index.html 預設雲端網址' : '已清除測試網址');
+      await loadHostedSpritesFolder(false);
     }
 
     function applyPlayerPoseTexture(poseKey) {
@@ -5409,29 +5679,45 @@
 
     // 42-Slot Sprite Importer Modal (with Single-Slot & Two-Step Full Restore)
     let resetAllSpritesConfirmTimer = null;
-    function openSpriteModal() { renderSpriteModal(); document.getElementById('sprite-modal').classList.remove('hidden'); }
+    function openSpriteModal() {
+      const inp = document.getElementById('drive-bridge-url-input');
+      if (inp) inp.value = getDriveBridgeUrl();
+      renderSpriteModal();
+      document.getElementById('sprite-modal').classList.remove('hidden');
+    }
     function closeSpriteModal() { document.getElementById('sprite-modal').classList.add('hidden'); }
     function renderSpriteModal() {
       const container = document.getElementById('sprite-slots-container');
       if (!container) return;
+      const usingDrive = !!getDriveBridgeUrl();
       container.innerHTML = SPRITE_SECTIONS.map(sec => `
         <div>
           <div class="text-[11px] font-black text-amber-200 mb-1.5 tracking-wide">${sec.title}</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             ${sec.slots.map(s => {
               const isCustom = customSpriteKeys.has(s.key);
+              const isHosted = hostedSpriteKeys.has(s.key);
+              const borderCls = isCustom
+                ? 'border-amber-400/75 shadow-[0_0_10px_rgba(251,191,36,0.18)]'
+                : (isHosted ? 'border-teal-400/75 shadow-[0_0_10px_rgba(45,212,191,0.16)]' : 'border-slate-600/40');
+              const statusTxt = isCustom
+                ? '✨ 本機自訂圖・點此更換'
+                : (isHosted ? (usingDrive ? '☁️ 已自動讀取雲端硬碟圖' : '☁️ 已自動讀取雲端原圖') : '點擊暫時匯入 PNG');
+              const statusCls = isCustom ? 'text-amber-300 font-bold' : (isHosted ? 'text-teal-300 font-bold' : 'text-slate-400');
+              const fileHint = usingDrive ? `${s.key}.png` : `sprites/${s.key}.png`;
               return `
-              <div class="bg-slate-900/85 border ${isCustom ? 'border-amber-400/75 shadow-[0_0_10px_rgba(251,191,36,0.18)]' : 'border-slate-600/40'} rounded-xl p-2 flex items-center justify-between gap-2 text-[11px]">
+              <div class="bg-slate-900/85 border ${borderCls} rounded-xl p-2 flex items-center justify-between gap-2 text-[11px]">
                 <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
                   <img src="${spritePreviewUrls[s.key] || ''}" class="w-10 h-10 rounded-lg bg-slate-950/80 border border-slate-700 object-contain shrink-0" alt="${s.label}" />
                   <div class="min-w-0">
                     <div class="font-bold text-slate-100 truncate text-[10px]">${s.label}</div>
-                    <div class="text-[9px] ${isCustom ? 'text-teal-300 font-bold' : 'text-amber-300/85'} truncate">${isCustom ? '已套用自訂圖・點此更換' : '點擊匯入 PNG'}</div>
+                    <div class="text-[9px] font-mono text-sky-300/90 truncate">${fileHint}</div>
+                    <div class="text-[9px] ${statusCls} truncate">${statusTxt}</div>
                   </div>
                   <input type="file" accept="image/*" class="hidden" onchange="handleSpriteFile('${s.key}', this)" />
                 </label>
                 ${isCustom
-                  ? `<button onclick="resetSingleSprite('${s.key}')" class="gothic-btn px-2 py-1 rounded-full text-[10px] font-bold text-rose-200 border-rose-400/65 shrink-0" title="還原為預設圖卡">↺ 還原</button>`
+                  ? `<button onclick="resetSingleSprite('${s.key}')" class="gothic-btn px-2 py-1 rounded-full text-[10px] font-bold text-rose-200 border-rose-400/65 shrink-0" title="清除本機覆蓋並還原">↺ 還原</button>`
                   : ''}
               </div>`;
             }).join('')}
@@ -5441,16 +5727,29 @@
     }
     function handleSpriteFile(key, input) {
       const f = input.files?.[0]; if (!f) return;
-      const r = new FileReader(); r.onload = () => applyTextureToSlot(key, r.result, true);
+      const r = new FileReader(); r.onload = () => applyTextureToSlot(key, r.result, true, { source: 'local' });
       r.readAsDataURL(f); input.value = '';
+    }
+    function restoreSlotFromHostedOrDefault(key) {
+      if (hostedSpriteDataUrls[key]) {
+        applyTextureToSlot(key, hostedSpriteDataUrls[key], false, { source: 'hosted', modeOverride: 'auto', silentStatus: true });
+      } else if (hostedSpriteBlobs[key]) {
+        const objUrl = URL.createObjectURL(hostedSpriteBlobs[key]);
+        applyTextureToSlot(key, objUrl, false, { source: 'hosted', modeOverride: 'auto', revokeAfter: true, silentStatus: true });
+      } else {
+        setDefaultSprite(key);
+        syncLiveMaterials(key);
+      }
     }
     function resetSingleSprite(key) {
       imgDB.del(key);
       customSpriteKeys.delete(key);
-      setDefaultSprite(key);
-      syncLiveMaterials(key);
+      restoreSlotFromHostedOrDefault(key);
       renderSpriteModal();
-      document.getElementById('sprite-status-text').textContent = `已還原預設圖卡：${key}`;
+      const hasCloud = !!(hostedSpriteDataUrls[key] || hostedSpriteBlobs[key]);
+      document.getElementById('sprite-status-text').textContent = hasCloud
+        ? `已清除本機覆蓋，還原為雲端原圖：${key}.png`
+        : `已還原預設圖卡：${key}`;
     }
     function resetAllSprites() {
       const btn = document.getElementById('btn-reset-all-sprites');
@@ -5468,12 +5767,13 @@
         btn.dataset.confirm = '0';
         btn.textContent = '↺ 全部還原';
       }
-      imgDB.clear();
+      ALL_SPRITE_KEYS.forEach(k => imgDB.del(k));
       customSpriteKeys.clear();
-      if (game.playerName) imgDB.put({ key: '__player_name__', name: game.playerName });
-      ALL_SPRITE_KEYS.forEach(k => { setDefaultSprite(k); syncLiveMaterials(k); });
+      ALL_SPRITE_KEYS.forEach(k => restoreSlotFromHostedOrDefault(k));
       renderSpriteModal();
-      document.getElementById('sprite-status-text').textContent = '已全部還原為預設圖卡';
+      document.getElementById('sprite-status-text').textContent = hostedSpriteKeys.size > 0
+        ? `已清除全部本機覆蓋（保留 ${hostedSpriteKeys.size} 張雲端原圖）`
+        : '已全部還原為預設圖卡';
     }
 
     // Audio Workshop Modal
@@ -5585,6 +5885,149 @@
       return { imgCnt, audCnt };
     }
 
+    // Pure-JS Zero-Dependency ZIP Builder (STORE method + IEEE CRC-32, ideal for PNGs)
+    const ZIP_CRC_TABLE = (() => {
+      const tbl = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        tbl[i] = c >>> 0;
+      }
+      return tbl;
+    })();
+
+    function zipCrc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = ZIP_CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function buildZipBlob(entries) {
+      const enc = new TextEncoder();
+      const now = new Date();
+      const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+      const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = enc.encode(entry.name);
+        const data = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data);
+        const crc = zipCrc32(data);
+        const size = data.length;
+
+        // Local File Header (30 bytes + filename)
+        const lh = new Uint8Array(30 + nameBytes.length);
+        const ldv = new DataView(lh.buffer);
+        ldv.setUint32(0, 0x04034B50, true);  // signature
+        ldv.setUint16(4, 20, true);          // version needed (2.0)
+        ldv.setUint16(6, 0x0800, true);      // UTF-8 filename flag
+        ldv.setUint16(8, 0, true);           // compression: 0 (STORE)
+        ldv.setUint16(10, dosTime, true);
+        ldv.setUint16(12, dosDate, true);
+        ldv.setUint32(14, crc, true);
+        ldv.setUint32(18, size, true);       // compressed size
+        ldv.setUint32(22, size, true);       // uncompressed size
+        ldv.setUint16(26, nameBytes.length, true);
+        ldv.setUint16(28, 0, true);          // extra length
+        lh.set(nameBytes, 30);
+
+        localParts.push(lh, data);
+
+        // Central Directory File Header (46 bytes + filename)
+        const ch = new Uint8Array(46 + nameBytes.length);
+        const cdv = new DataView(ch.buffer);
+        cdv.setUint32(0, 0x02014B50, true);  // signature
+        cdv.setUint16(4, 20, true);          // version made by
+        cdv.setUint16(6, 20, true);          // version needed
+        cdv.setUint16(8, 0x0800, true);      // UTF-8 flag
+        cdv.setUint16(10, 0, true);          // compression: 0 (STORE)
+        cdv.setUint16(12, dosTime, true);
+        cdv.setUint16(14, dosDate, true);
+        cdv.setUint32(16, crc, true);
+        cdv.setUint32(20, size, true);
+        cdv.setUint32(24, size, true);
+        cdv.setUint16(28, nameBytes.length, true);
+        cdv.setUint16(30, 0, true);          // extra length
+        cdv.setUint16(32, 0, true);          // comment length
+        cdv.setUint16(34, 0, true);          // disk start
+        cdv.setUint16(36, 0, true);          // internal attrs
+        cdv.setUint32(38, 0, true);          // external attrs
+        cdv.setUint32(42, offset, true);     // local header offset
+        ch.set(nameBytes, 46);
+
+        centralParts.push(ch);
+        offset += lh.length + data.length;
+      }
+
+      const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+      const eocd = new Uint8Array(22);
+      const edv = new DataView(eocd.buffer);
+      edv.setUint32(0, 0x06054B50, true);           // EOCD signature
+      edv.setUint16(4, 0, true);                    // disk number
+      edv.setUint16(6, 0, true);                    // start disk
+      edv.setUint16(8, entries.length, true);       // entries on disk
+      edv.setUint16(10, entries.length, true);      // total entries
+      edv.setUint32(12, centralSize, true);         // central dir size
+      edv.setUint32(16, offset, true);              // central dir offset
+      edv.setUint16(20, 0, true);                   // comment length
+
+      return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+    }
+
+    function dataUrlToUint8Array(dataUrl) {
+      const idx = dataUrl.indexOf(',');
+      if (idx === -1) return null;
+      const bin = atob(dataUrl.slice(idx + 1));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function exportRenamedSpritesZip() {
+      try {
+        const targetKeys = ALL_SPRITE_KEYS.filter(k => customSpriteKeys.has(k) || hostedSpriteKeys.has(k));
+        if (!targetKeys.length) {
+          showBanner('⚠ 尚未匯入任何自訂原圖', '請先於「🖼️ 原圖」點選各槽位匯入圖片，再一鍵匯出已改名 PNG 壓縮包！');
+          const st = document.getElementById('sprite-status-text');
+          if (st) st.textContent = '⚠ 尚未匯入自訂圖片，無法匯出 ZIP';
+          return;
+        }
+        const entries = [];
+        for (const key of targetKeys) {
+          const url = spritePreviewUrls[key];
+          if (!url || !url.startsWith('data:image/')) continue;
+          const bytes = dataUrlToUint8Array(url);
+          if (!bytes || bytes.length < 64) continue;
+          entries.push({ name: `sprites/${key}.png`, data: bytes });
+        }
+        if (!entries.length) {
+          showBanner('⚠ 圖檔處理中，請稍候 1 秒再試', '原圖正在執行自動去背與縮放');
+          return;
+        }
+        const zipBlob = buildZipBlob(entries);
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'requiem_sprites_png.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        const kb = Math.max(1, Math.round(zipBlob.size / 1024));
+        const st = document.getElementById('sprite-status-text');
+        if (st) st.textContent = `📦 已匯出 ${entries.length} 張去背改名 PNG (requiem_sprites_png.zip，約 ${kb} KB)`;
+        showBanner(`📦 已匯出 ${entries.length} 張已改名 PNG！`, `解壓縮後將 sprites/ 內的 .png 全部上傳至 GitHub 即可共享！`);
+      } catch (e) {
+        console.error(e);
+        showBanner('⚠ ZIP 壓縮包匯出失敗', '請確認瀏覽器允許下載檔案');
+      }
+    }
+
     async function exportAssetPack() {
       try {
         showBanner('💾 正在打包所有原圖與音效...', '請稍候片刻');
@@ -5593,7 +6036,7 @@
         const pack = {
           version: 1,
           playerName: game.playerName || '白袍藥師',
-          sprites: imgs.filter(x => x.key && x.key !== '__player_name__' && x.dataUrl).map(x => ({ key: x.key, dataUrl: x.dataUrl })),
+          sprites: imgs.filter(x => x.key && !x.key.startsWith('__') && x.dataUrl).map(x => ({ key: x.key, dataUrl: x.dataUrl })),
           audio: auds.filter(x => x.key && x.data).map(x => ({
             key: x.key,
             name: x.name || x.key,
@@ -5652,11 +6095,11 @@
       openNameModal, closeNameModal, savePlayerName, resetPlayerName,
       setDifficulty, openShopModal, closeShopModal, setShopTab, buyShopItem, equipShopItem, unequipSlot, buySupply,
       openAudioModal, closeAudioModal, toggleBGM, toggleSFX, setBGMVol, setSFXVol, setAudioTheme, testAudioSlot, uploadAudioSlot, resetAudioSlot, resetAllAudio,
-      openSpriteModal, closeSpriteModal, handleSpriteFile, resetSingleSprite, resetAllSprites, updateNormalStrength,
+      openSpriteModal, closeSpriteModal, handleSpriteFile, resetSingleSprite, resetAllSprites, reloadHostedSprites, saveDriveBridgeUrl, clearDriveBridgeUrl, updateNormalStrength,
       toggleMenuDrawer, openWorldMapModal, closeWorldMapModal, lightAllLymphNodes, startLymphaticWarp,
       toggleCameraMode, cycleButtonSize, openCodexModal, unlockAllDrugs, summonTestCdiff, triggerTestDeath,
       enterFullscreenLandscape, enableForcedLandscape, toggleForcedLandscape, dismissPortraitPrompt,
-      resetGame, respawnAtBench, resetGameFromDeath, exportAssetPack, importAssetPack,
+      resetGame, respawnAtBench, resetGameFromDeath, exportRenamedSpritesZip, exportAssetPack, importAssetPack,
       triggerInteract, triggerTakePill, triggerDash, triggerParry, triggerJump, triggerAttack, selectDrug
     });
 
@@ -5685,8 +6128,11 @@
           if (item.key === '__player_name__' && item.name) {
             game.playerName = item.name.trim().slice(0, 16) || '白袍藥師';
             applyPlayerNameUI();
-          } else if (item.key && item.dataUrl) {
-            applyTextureToSlot(item.key, item.dataUrl, false);
+          } else if (item.key && item.key.startsWith('__drive_cache__') && item.dataUrl) {
+            const realKey = item.key.slice('__drive_cache__'.length);
+            driveCacheMap[realKey] = { id: item.id, updated: item.updated, dataUrl: item.dataUrl };
+          } else if (item.key && !item.key.startsWith('__') && item.dataUrl) {
+            applyTextureToSlot(item.key, item.dataUrl, false, { source: 'local', skipModalRender: true });
           }
         });
 
@@ -5698,12 +6144,24 @@
           }
         });
 
-        // Auto-load hosted requiem_assets_pack.json if placed alongside index.html on web server
-        if (window.location && /^https?:/.test(window.location.protocol)) {
-          fetch('./requiem_assets_pack.json')
-            .then(r => r.ok ? r.json() : null)
-            .then(pack => { if (pack) applyParsedAssetPack(pack, false); })
-            .catch(() => {});
+        // Auto-load sprites from Google Drive Bridge (if configured) or GitHub ./sprites/
+        const hasDriveBridge = !!getDriveBridgeUrl();
+        const isHttpHost = !!(window.location && /^https?:/.test(window.location.protocol));
+        if (hasDriveBridge || isHttpHost) {
+          loadHostedSpritesFolder(false).then(() => {
+            if (!isHttpHost) return;
+            // Optional fallback: also support hosted requiem_assets_pack.json (e.g. for custom BGM/SFX or missing sprites)
+            fetch('./requiem_assets_pack.json')
+              .then(r => r.ok ? r.json() : null)
+              .then(pack => {
+                if (!pack) return;
+                if (Array.isArray(pack.sprites)) {
+                  pack.sprites = pack.sprites.filter(it => it.key && !customSpriteKeys.has(it.key) && !hostedSpriteKeys.has(it.key));
+                }
+                applyParsedAssetPack(pack, false);
+              })
+              .catch(() => {});
+          });
         }
       } catch (err) {
         console.error(err);
