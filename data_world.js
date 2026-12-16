@@ -111,4 +111,249 @@
       lymphId: 'lymph_icu', lymphName: '深淵骨髓淋巴聖匣', lymphDesc: 'ICU 終焉深淵最底層前哨',
       color: '#fb7185', tint: 0x26101c, fog: 0x12060c, rowY: 392,
       baseLv: 9, bossType: 'crab', bossRoomSub: 15, midBossType: 'vre', midBossRoomSub: 8,
-      mobsEarly:
+      mobsEarly: ['entero', 'esbl', 'acineto'],
+      mobsLate:  ['acineto', 'tb', 'esbl', 'candida'],
+      subNames: [
+        'ICU 深淵垂直井', '呼吸器長廊', '中央靜脈石橋', '赤紅星火聖殿', '多重抗藥哨所',
+        '萬古抗藥前廊', '鎖鏈鐵門廳', 'VRE 審判中繼殿', '骨髓深層裂谷', '禁忌黑荊棘祭壇',
+        '碳青黴烯廢墟', '不動桿菌巢穴', '終焉血池長橋', '超級菌封印門', 'ICU 終極審判殿'
+      ]
+    }
+  ];
+
+  // ---------------------------------------------------------------------------
+  // 2. 15 位精靈拾取點配置 (Cefazolin 為初始擁有，其餘 14 位依臨床進度配置)
+  //    每隻 Boss 的臨床克制精靈皆位於該區 Boss 房之前！
+  // ---------------------------------------------------------------------------
+  const PICKUP_TABLE = {
+    6:   { drugId: 'augmentin',     x: 28, y: 4.9 }, // 1-6 雙生聖殿小廳
+    11:  { drugId: 'doxycycline',   x: 29, y: 4.9 }, // 1-11 琥珀獵人哨站 (對抗 1-15 CA-MRSA)
+    20:  { drugId: 'azithromycin',  x: 29, y: 5.0 }, // 2-5 星塵弓靈聖龕 (對抗 黴漿菌/退伍軍人菌)
+    26:  { drugId: 'levofloxacin',  x: 30, y: 4.9 }, // 2-11 疾風刺客祭壇 (對抗 2-15 巨蛾 / 結核)
+    36:  { drugId: 'cefepime',      x: 30, y: 5.1 }, // 3-6 蒼藍長槍聖龕 (對抗 3-15 綠膿桿菌)
+    41:  { drugId: 'tazocin',       x: 30, y: 4.9 }, // 3-11 銀翼舞者中庭
+    50:  { drugId: 'ceftriaxone',   x: 31, y: 5.2 }, // 4-5 蒼穹光槍聖壇 (穿透 BBB 對抗 4-15 腦膜炎守衛)
+    65:  { drugId: 'vancomycin',    x: 30, y: 4.9 }, // 5-5 金珀戰錘聖座 (破紅晶盾對抗 5-15 MRSA)
+    70:  { drugId: 'daptomycin',    x: 30, y: 4.9 }, // 5-10 雷霆光鞭聖壇 (血流 MRSA/VRE 王牌)
+    80:  { drugId: 'metronidazole', x: 30, y: 4.9 }, // 6-5 幽紫提燈聖龕 (顯形脆弱擬桿菌 & 對抗 6-15 C.diff)
+    85:  { drugId: 'fluconazole',   x: 30, y: 5.0 }, // 6-10 翡翠聖杯修道院 (專克 6-11 起出現的白色念珠菌)
+    96:  { drugId: 'meropenem',     x: 31, y: 5.2 }, // 7-6 白金熾天使聖壇 (專克 7-15 ESBL 腎盂巨獸)
+    109: { drugId: 'linezolid',     x: 30, y: 5.0 }, // 8-4 赤紅星火聖殿 (專克 8-8 VRE 中繼Boss)
+    115: { drugId: 'colistin',      x: 31, y: 5.1 }  // 8-10 禁忌黑荊棘祭壇 (終局最後防線，專克 8-15 CRAB)
+  };
+
+  // ---------------------------------------------------------------------------
+  // 3. 8 座區域淋巴節點 (固定設於每大區第 1 小區：1, 16, 31, 46, 61, 76, 91, 106)
+  // ---------------------------------------------------------------------------
+  const MAP_START_X = 166;
+  const MAP_STEP_X = 49;
+  const MAP_BOX_W = 41;
+  const MAP_BOX_H = 24;
+
+  const LYMPH_NODES = {};
+  ORGAN_REGIONS.forEach((reg, idx) => {
+    const firstRoomId = idx * 15 + 1;
+    LYMPH_NODES[reg.lymphId] = {
+      id: reg.lymphId,
+      regionId: reg.id,
+      roomId: firstRoomId,
+      x: 8.0,
+      name: reg.lymphName,
+      desc: reg.lymphDesc,
+      mapX: MAP_START_X + 10,
+      mapY: reg.rowY + Math.floor(MAP_BOX_H / 2)
+    };
+  });
+
+  // ---------------------------------------------------------------------------
+  // 4. 平台樣板 (讓 120 房具備高低差與 Metroidvania 跳躍探索感)
+  // ---------------------------------------------------------------------------
+  function buildPlatforms(roomId, sub, width, isBossRoom, hasPickup) {
+    if (isBossRoom) {
+      return [
+        { x: Math.round(width * 0.28), y: 2.8, w: 7 },
+        { x: Math.round(width * 0.50), y: 4.5, w: 8 },
+        { x: Math.round(width * 0.72), y: 2.8, w: 7 }
+      ];
+    }
+    if (roomId === 1) {
+      return [
+        { x: 31, y: 2.6, w: 7 },
+        { x: 44, y: 4.0, w: 7 }
+      ];
+    }
+    if (hasPickup) {
+      return [
+        { x: 17, y: 2.6, w: 8 },
+        { x: hasPickup.x, y: Number((hasPickup.y - 0.7).toFixed(1)), w: 9 },
+        { x: 44, y: 2.8, w: 8 }
+      ];
+    }
+    const tpl = (roomId * 3 + sub) % 5;
+    if (tpl === 0) return [{ x: 18, y: 2.5, w: 8 }, { x: 38, y: 3.6, w: 8 }];
+    if (tpl === 1) return [{ x: 16, y: 2.6, w: 7 }, { x: 29, y: 4.4, w: 8 }, { x: 43, y: 2.6, w: 7 }];
+    if (tpl === 2) return [{ x: 22, y: 3.0, w: 9 }, { x: 40, y: 4.3, w: 8 }];
+    if (tpl === 3) return [{ x: 17, y: 3.8, w: 7 }, { x: 30, y: 2.4, w: 9 }, { x: 44, y: 3.9, w: 7 }];
+    return [{ x: 19, y: 2.6, w: 8 }, { x: 33, y: 3.8, w: 8 }, { x: 46, y: 4.6, w: 7 }];
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. 建構 120 房資料 (ROOMS) 與連通線 (MAP_CONNECTIONS)
+  // ---------------------------------------------------------------------------
+  const ROOMS = {};
+  const MAP_CONNECTIONS = [];
+
+  ORGAN_REGIONS.forEach((reg, rIdx) => {
+    for (let sub = 1; sub <= 15; sub++) {
+      const roomId = rIdx * 15 + sub;
+      const isMainBoss = (sub === reg.bossRoomSub);
+      const isMidBoss = !!(reg.midBossType && sub === reg.midBossRoomSub);
+      const isBossRoom = isMainBoss || isMidBoss;
+      const pickup = PICKUP_TABLE[roomId] || null;
+      const width = isBossRoom ? 60 : (sub === 1 ? 58 : 56);
+      const subName = reg.subNames[sub - 1] || `第 ${sub} 小區`;
+
+      // 左右無縫直連（1~120 一氣呵成，走到路燈柱邊界平滑切換）
+      const exits = [];
+      if (roomId > 1) {
+        const prevReg = ORGAN_REGIONS[Math.floor((roomId - 2) / 15)];
+        const prevSub = ((roomId - 2) % 15) + 1;
+        exits.push({
+          side: 'left',
+          x: 2,
+          target: roomId - 1,
+          spawnX: 52,
+          seamless: true,
+          label: `◀ ${prevReg.id}-${prevSub} ${prevReg.subNames[prevSub - 1]}`
+        });
+      }
+      if (roomId < 120) {
+        const nextReg = ORGAN_REGIONS[Math.floor(roomId / 15)];
+        const nextSub = (roomId % 15) + 1;
+        exits.push({
+          side: 'right',
+          x: width - 2,
+          target: roomId + 1,
+          spawnX: 4,
+          seamless: true,
+          label: `${nextReg.id}-${nextSub} ${nextReg.subNames[nextSub - 1]} ▶`
+        });
+        MAP_CONNECTIONS.push([roomId, roomId + 1]);
+      }
+
+      // 區域特色配置：休息椅、藥局商店、區域淋巴節點
+      const lymphId = (sub === 1) ? reg.lymphId : null;
+      const benchX = (roomId === 1) ? 14.5 : (sub === 1 && (reg.id === 3 || reg.id === 5 || reg.id === 7 || reg.id === 8) ? 15.0 : null);
+      const shopX = (roomId === 1 || roomId === 61) ? 22.0 : null;
+
+      // 敵人配置（第 1 小區留安全補給空間，第 15 小區為區域 Boss，8-8 為中繼 Boss）
+      const enemies = [];
+      const lv = Math.max(1, reg.baseLv + Math.floor((sub - 1) / 5));
+      if (isMainBoss) {
+        const bFly = (reg.bossType === 'hib_boss' || reg.bossType === 'pseudo');
+        enemies.push({ type: reg.bossType, x: 38, y: bFly ? 3.2 : 0, lv: lv + 1 });
+      } else if (isMidBoss) {
+        enemies.push({ type: reg.midBossType, x: 37, y: 0, lv: lv + 1 });
+      } else if (roomId === 1) {
+        enemies.push({ type: 'strep', x: 40, y: 0, lv: 1 });
+      } else if (sub === 1) {
+        // 每區起點淋巴節點旁僅配 1 隻巡邏怪於右側遠處
+        const t0 = reg.mobsEarly[0];
+        const fly0 = (t0 === 'haemo' || t0 === 'myco' || t0 === 'legion' || t0 === 'candida');
+        enemies.push({ type: t0, x: 42, y: fly0 ? 3.4 : 0, lv });
+      } else {
+        const pool = sub <= 7 ? reg.mobsEarly : reg.mobsLate;
+        const count = (sub % 4 === 0 || sub >= 12) ? 3 : 2;
+        for (let k = 0; k < count; k++) {
+          let eType = pool[(roomId + k) % pool.length];
+          // 保護機制：白色念珠菌只在 6-11 之後（取得 Fluconazole 後）才出現
+          if (eType === 'candida' && roomId <= 85) eType = 'bact';
+          // 保護機制：脆弱擬桿菌在 6-5 取得 Metronidazole 前用大腸桿菌替代
+          if (eType === 'bact' && roomId < 80) eType = 'ecoli';
+          const isFly = (eType === 'haemo' || eType === 'myco' || eType === 'legion' || eType === 'candida');
+          const ex = count === 2 ? (22 + k * 20) : (18 + k * 14);
+          enemies.push({ type: eType, x: ex, y: isFly ? 3.4 : 0, lv });
+        }
+      }
+
+      // 區域說明文字
+      let desc = `無縫向右／向左推進探索【${reg.name}】`;
+      if (roomId === 1) desc = '休息椅補滿狀態・藥局商店買裝備・左側「表皮淋巴結」可跨區液流傳送';
+      else if (lymphId) desc = `靠近點亮「🌿 ${reg.lymphName}」，開啟跨器官淋巴液流傳送！`;
+      else if (pickup) desc = `✨ 本區藏有抗生素精靈聖匣，跳上高台即可解鎖新精靈！`;
+      else if (isMainBoss) desc = `☠️ 區域 Boss 聖殿！淨化後可向右無縫邁入下一個器官區域`;
+      else if (isMidBoss) desc = `☠️ ICU 中繼 Boss：VRE 萬古抗藥腸球菌！請用 Linezolid 或 Daptomycin 應戰`;
+      else if (reg.surfactantZone) desc = '肺泡表面張力素霧氣瀰漫（Daptomycin 於本區無效・善用抗綠膿與非典型精靈）';
+      else if (reg.bbbFromSub && sub >= reg.bbbFromSub) desc = '血腦屏障 (BBB) 光膜護場：請用 Ceftriaxone／Meropenem／Cefepime／Linezolid 穿透！';
+
+      ROOMS[roomId] = {
+        id: roomId,
+        regionId: reg.id,
+        subId: sub,
+        name: `${reg.id}-${sub}. ${subName}`,
+        short: `${reg.id}-${sub} ${subName}`,
+        desc,
+        width,
+        tint: reg.tint,
+        fog: reg.fog,
+        isBossRoom,
+        surfactantZone: !!reg.surfactantZone,
+        bbbShield: !!(reg.bbbFromSub && sub >= reg.bbbFromSub),
+        benchX,
+        benchSeatY: benchX ? 0.22 : 0,
+        shopX,
+        lymphId,
+        platforms: buildPlatforms(roomId, sub, width, isBossRoom, pickup),
+        exits,
+        pickups: pickup ? [pickup] : [],
+        enemies,
+        mapRect: {
+          x: MAP_START_X + (sub - 1) * MAP_STEP_X,
+          y: reg.rowY,
+          w: MAP_BOX_W,
+          h: MAP_BOX_H
+        }
+      };
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // 6. 解剖跨區捷徑（垂直門／電梯：讓 120 房世界具備類銀河戰士惡魔城立體連通感）
+  // ---------------------------------------------------------------------------
+  const SHORTCUTS = [
+    // 2-8 咽喉氣流升降台 ↓↔↑ 5-1 心臟主動脈中庭
+    { from: 23, fromSide: 'down', fromX: 30, fromY: 1.4, to: 61, toSide: 'up', toX: 36, toY: 4.6, toLabel: '↓ 捷徑：5-1 心臟中庭', backLabel: '↑ 捷徑：2-8 氣流升降台' },
+    // 6-15 偽膜深窖聖殿 ↓↔↑ 8-1 ICU 深淵垂直井
+    { from: 90, fromSide: 'down', fromX: 48, fromY: 1.4, to: 106, toSide: 'up', toX: 20, toY: 3.4, toLabel: '↓ 捷徑：8-1 ICU 深淵井', backLabel: '↑ 捷徑：6-15 偽膜深窖' }
+  ];
+
+  SHORTCUTS.forEach(sc => {
+    const rA = ROOMS[sc.from], rB = ROOMS[sc.to];
+    if (!rA || !rB) return;
+    rA.exits.push({ side: sc.fromSide, x: sc.fromX, y: sc.fromY, target: sc.to, spawnX: sc.toX, seamless: false, label: sc.toLabel });
+    rB.exits.push({ side: sc.toSide, x: sc.toX, y: sc.toY, target: sc.from, spawnX: sc.fromX, seamless: false, label: sc.backLabel });
+    MAP_CONNECTIONS.push([sc.from, sc.to]);
+  });
+
+  // ---------------------------------------------------------------------------
+  // 7. 單房客製覆寫表 (之後逐區精雕細琢第 1~8 區時，可直接在此覆寫單房設計)
+  // ---------------------------------------------------------------------------
+  const ROOM_OVERRIDES = {
+    // 範例：之後精雕 1-1、1-2 時，可直接在這裡加上客製平台、劇情標語與特殊敵人配置
+  };
+
+  Object.keys(ROOM_OVERRIDES).forEach(idStr => {
+    const id = Number(idStr);
+    if (ROOMS[id]) Object.assign(ROOMS[id], ROOM_OVERRIDES[id]);
+  });
+
+  global.REQUIEM_WORLD = {
+    MAP_CANVAS_W,
+    MAP_CANVAS_H,
+    ORGAN_REGIONS,
+    LYMPH_NODES,
+    ROOMS,
+    MAP_CONNECTIONS,
+    ROOM_OVERRIDES
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
