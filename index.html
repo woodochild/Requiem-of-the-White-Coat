@@ -135,12 +135,12 @@
       touch-action: none;
     }
     .skill-slot {
-      width: 40px; height: 40px; border-radius: 9999px;
+      width: 34px; height: 34px; border-radius: 9999px;
       position: relative; overflow: visible; touch-action: none;
       transition: transform 0.12s ease, box-shadow 0.15s ease;
     }
-    @media (min-width: 640px) {
-      .skill-slot { width: 44px; height: 44px; }
+    @media (min-width: 768px) {
+      .skill-slot { width: 38px; height: 38px; }
     }
     .skill-slot.selected {
       box-shadow: 0 0 0 2.5px #fde047, 0 0 16px rgba(253, 224, 71, 0.65);
@@ -352,7 +352,6 @@
             <button onclick="openNameModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-100 border-amber-300/50 truncate">✏️ 更改角色名稱</button>
             <button id="btn-cam-mode" onclick="toggleCameraMode()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-100 truncate">🎥 視角：HD-2D 置中</button>
             <button id="btn-btn-size" onclick="cycleButtonSize()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-200 truncate">🎛️ 按鍵大小：大</button>
-            <button onclick="openCodexModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-200 truncate">📖 抗菌譜圖鑑</button>
             <button onclick="openCodexModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-200 truncate">📖 15靈抗菌譜圖鑑</button>
             <button onclick="unlockAllDrugs(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-emerald-200 border-emerald-400/40 truncate">🔓 解鎖全 15 位精靈</button>
             <button onclick="lightAllLymphNodes(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-cyan-200 border-cyan-400/40 truncate">🌿 點亮全 8 區淋巴節點</button>
@@ -583,6 +582,7 @@
         </div>
       </div>
     </div>
+
     <!-- AUDIO & BGM WORKSHOP MODAL -->
     <div id="audio-modal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
       <div class="gothic-panel rounded-2xl w-full max-w-3xl overflow-hidden flex flex-col border-sky-300/40">
@@ -626,13 +626,13 @@
     <div id="codex-modal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
       <div class="gothic-panel rounded-2xl w-full max-w-2xl overflow-hidden flex flex-col border-emerald-300/40">
         <div class="px-4 py-2.5 border-b border-slate-500/30 flex items-center justify-between">
-          <h2 class="text-sm font-black text-emerald-200">📖 臨床抗菌譜與 8 大器官操作圖鑑</h2>
+          <h2 class="text-sm font-black text-emerald-200">📖 15 位抗生素精靈與 8 大器官操作圖鑑</h2>
           <button onclick="document.getElementById('codex-modal').classList.add('hidden')" class="gothic-btn w-7 h-7 rounded-full text-xs font-bold">✕</button>
         </div>
-        <div class="p-3.5 text-[11px] space-y-2 modal-scroll text-slate-200">
         <div id="codex-list-container" class="p-3.5 text-[11px] space-y-2 modal-scroll text-slate-200"></div>
       </div>
     </div>
+
     <!-- APOTHECARY SHOP & EQUIPMENT MODAL -->
     <div id="shop-modal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
       <div class="gothic-panel rounded-2xl w-full max-w-3xl overflow-hidden flex flex-col border-emerald-300/45">
@@ -704,7 +704,6 @@
 
   <!-- THREE.JS CLASSIC UMD LOADER WITH TRIPLE-CDN FALLBACK -->
   <script>
-  <script>
     (function setupErrorOverlayAndLoadThree() {
       function showRuntimeErr(msg) {
         try {
@@ -773,7 +772,6 @@
     })();
   </script>
 
-
   <!-- MODULAR DATA FILES (MUST BE IN SAME FOLDER AS index.html) -->
   <script src="./data_entities.js"></script>
   <script src="./data_world.js"></script>
@@ -781,24 +779,8 @@
   <script>
     (function () {
     // =========================================================================
-    // 1. DEFENSIVE STORAGE & MODULAR DATA BINDINGS
+    // 1. DEFENSIVE STORAGE & INDEXEDDB WRAPPERS
     // =========================================================================
-    if (!window.REQUIEM_ENTITIES || !window.REQUIEM_WORLD) {
-      if (window.__showRequiemError) {
-        window.__showRequiemError('找不到 data_entities.js 或 data_world.js！請確認三個檔案（index.html、data_entities.js、data_world.js）放在同一個資料夾內。');
-      }
-      return;
-    }
-
-    const {
-      DRUGS, SPRITE_SECTIONS, ALL_SPRITE_KEYS, PATHOGENS,
-      evaluateAntibiotic, EQUIP_SLOTS, SHOP_ITEMS, SHOP_SUPPLIES, AUDIO_SLOTS
-    } = window.REQUIEM_ENTITIES;
-
-    const {
-      MAP_CANVAS_W, MAP_CANVAS_H, ORGAN_REGIONS, LYMPH_NODES, ROOMS, MAP_CONNECTIONS
-    } = window.REQUIEM_WORLD;
-
     function createSafeIDB(dbName, storeName) {
       let db = null;
       const mem = new Map();
@@ -851,11 +833,26 @@
     const imgDB = createSafeIDB('RequiemSpriteDB', 'images');
     const audioDB = createSafeIDB('RequiemAudioDB', 'audio');
 
+    // =========================================================================
+    // 2. MODULAR DATA BINDINGS (data_entities.js & data_world.js)
+    // =========================================================================
+    if (!window.REQUIEM_ENTITIES || !window.REQUIEM_WORLD) {
+      if (window.__showRequiemError) {
+        window.__showRequiemError('找不到 data_entities.js 或 data_world.js！請確認三個檔案（index.html、data_entities.js、data_world.js）位於同一個資料夾內。');
+      }
+      return;
+    }
+    const {
+      DRUGS, SPRITE_SECTIONS, ALL_SPRITE_KEYS, PATHOGENS,
+      evaluateAntibiotic, EQUIP_SLOTS, SHOP_ITEMS, SHOP_SUPPLIES, AUDIO_SLOTS
+    } = window.REQUIEM_ENTITIES;
+    const {
+      MAP_CANVAS_W, MAP_CANVAS_H, ORGAN_REGIONS, LYMPH_NODES, ROOMS, MAP_CONNECTIONS
+    } = window.REQUIEM_WORLD;
 
     // =========================================================================
     // 3. WEB AUDIO SYNTH & WORKSHOP (15 SPIRITS + LYMPHATIC STREAM)
     // =========================================================================
-
     const audioState = {
       ctx: null, bgmGain: null, sfxGain: null,
       bgmOn: true, sfxOn: true, bgmVol: 0.5, sfxVol: 0.85,
@@ -989,7 +986,6 @@
           o.start(now + del); o.stop(now + del + dur + 0.03);
         };
         if (key === 'atk_cefazolin') tone('triangle', 840, 290, 0.13, 0.18);
-        if (key === 'atk_cefazolin') tone('triangle', 840, 290, 0.13, 0.18);
         else if (key === 'atk_augmentin') { tone('triangle', 620, 920, 0.14, 0.16); tone('sine', 1040, 1480, 0.12, 0.12, 0.04); }
         else if (key === 'atk_azithromycin') { tone('sine', 1500, 2400, 0.15, 0.14); tone('sine', 2100, 3000, 0.14, 0.1, 0.04); }
         else if (key === 'atk_doxycycline') { tone('triangle', 1100, 1850, 0.16, 0.15); tone('sine', 740, 420, 0.14, 0.11, 0.03); }
@@ -1029,13 +1025,14 @@
     }
 
     // =========================================================================
-    // 4. 42-SLOT CUTE CHIBI PROCEDURAL ART + SOBEL NORMAL MAP + SMART CUTOUT
+    // 4. 23-SLOT CUTE CHIBI PROCEDURAL ART + SOBEL NORMAL MAP + SMART CUTOUT
     // =========================================================================
     const spriteTextures = {};
     const spriteNormalMaps = {};
     const spritePreviewUrls = {};
     const customSpriteKeys = new Set();
     let normalStrength = 0.45;
+
     function buildNormalMapFromCanvas(srcCanvas) {
       const w = 128, h = 128;
       const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
@@ -1345,6 +1342,7 @@
       }
       return c;
     }
+
     function setDefaultSprite(key) {
       const c = drawChibiCanvas(key);
       const tex = new THREE.CanvasTexture(c);
@@ -1424,7 +1422,6 @@
       img.src = dataUrl;
     }
 
-    function applyPlayerPoseTexture(poseKey) {
     function applyPlayerPoseTexture(poseKey) {
       if (!player.mesh || !spriteTextures[poseKey]) return;
       player.currentPose = poseKey;
@@ -2298,9 +2295,7 @@
     }
 
     // =========================================================================
-
-    // =========================================================================
-    // 7. COMBAT, ALL 15 SPIRIT CHOREOGRAPHIES, 23 PATHOGENS & 9 BOSS 6-MOVES
+    // 7. COMBAT, ALL 15 SPIRIT CHOREOGRAPHIES, PILL HEAL & PARRY
     // =========================================================================
     const SHIELD_BREAKER_DRUGS = new Set([
       'vancomycin', 'linezolid', 'daptomycin', 'colistin', 'meropenem',
@@ -2410,7 +2405,6 @@
       const style = drug.attackStyle || 'sword_combo3';
 
       if (style === 'sword_combo3') {
-        // 1. Cefazolin: 三連月輪斬
         const step = (player.cezComboTimer > 0 ? (player.cezCombo % 3) + 1 : 1);
         player.cezCombo = step;
         player.cezComboTimer = 0.95;
@@ -2443,7 +2437,6 @@
           }
         });
       } else if (style === 'twin_shield_wave') {
-        // 2. Augmentin: 雙生破酶盾波（雙連衝擊波＋震退）
         spawnAnimatedSpirit(drug.spiritKey, {
           x: player.x + dir * 1.3, y: player.y + 1.5, life: 0.45, size: 2.9, vx: dir * 3.2, vy: 0.2
         });
@@ -2466,7 +2459,6 @@
           }, delayMs);
         });
       } else if (style === 'homing_arrows3') {
-        // 3. Azithromycin: 三連追蹤星環箭
         spawnAnimatedSpirit(drug.spiritKey, {
           x: player.x - dir * 0.7, y: player.y + 2.45, life: 0.52, size: 2.75,
           vx: -dir * 0.8, vy: 0.6,
@@ -2488,7 +2480,6 @@
           });
         });
       } else if (style === 'amber_snipe_arrow') {
-        // 4. Doxycycline: 琥珀穿甲狙擊箭（高速穿透＋緩速壓制）
         spawnAnimatedSpirit(drug.spiritKey, {
           x: player.x - dir * 0.6, y: player.y + 1.85, life: 0.48, size: 2.85, vx: -dir * 1.2, vy: 0.3
         });
@@ -2507,7 +2498,6 @@
           homing: false, pierce: true, dmgMult: 1.12, life: 0.55, hitIds: new Set(), slowSec: 1.2
         });
       } else if (style === 'piercing_rail_spear') {
-        // 5. Ceftriaxone: 穿障蒼穹光槍
         spawnAnimatedSpirit(drug.spiritKey, {
           x: player.x + dir * 1.1, y: player.y + 1.85, life: 0.48, size: 3.0, vx: dir * 2.5, vy: 0.2
         });
@@ -2526,7 +2516,6 @@
           homing: false, pierce: true, dmgMult: 1.15, life: 0.65, hitIds: new Set()
         });
       } else if (style === 'gale_twin_dash') {
-        // 6. Levofloxacin: 疾風殘影十字雙刃斬
         const startX = player.x + dir * 0.9, startY = player.y + 1.35;
         spawnAnimatedSpirit(drug.spiritKey, {
           x: startX, y: startY, life: 0.44, size: 2.9, vx: dir * 18.5, vy: 0,
@@ -2563,7 +2552,6 @@
           }
         });
       } else if (style === 'lantern_dot_field') {
-        // 7. Metronidazole: 3D 旋轉幽紫淨化陣（顯形潛行厭氧菌）
         const fx = Math.max(2, Math.min(roomW - 2, player.x + dir * 3.2));
         spawnAnimatedSpirit(drug.spiritKey, { x: fx, y: player.y + 1.85, life: 0.72, size: 2.85, vx: dir * 0.6, vy: 0.35 });
         const fieldGrp = new THREE.Group();
@@ -2578,7 +2566,6 @@
         fxGroup.add(fieldGrp);
         activeDotFields.push({ drug, mesh: fieldGrp, x: fx, radius: 3.1, life: 2.4, maxLife: 2.4, tickTimer: 0.02 });
       } else if (style === 'sky_hammer_slam') {
-        // 8. Vancomycin: 天降金珀重錘＋碎石震波＋破紅晶盾
         const targetX = Math.max(2.5, Math.min(roomW - 2.5, player.x + dir * 3.1));
         const chargeLight = new THREE.Mesh(new THREE.RingGeometry(0.4, 1.8, 24), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
         chargeLight.position.set(targetX, 4.6, 0.35);
@@ -2618,7 +2605,6 @@
           }
         });
       } else if (style === 'comet_drill_lance') {
-        // 9. Cefepime: 殘影彗星螺旋長槍貫穿
         const startX = player.x + dir * 1.0, startY = player.y + 1.45;
         const drillGrp = new THREE.Group();
         const cone = new THREE.Mesh(new THREE.ConeGeometry(0.65, 3.4, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false }));
@@ -2662,7 +2648,6 @@
         });
         sp.onRemove = () => fxGroup.remove(drillGrp);
       } else if (style === 'silver_wing_vortex') {
-        // 10. Tazocin: 銀翼雙劍旋風連舞（360度大範圍雙刃氣旋）
         spawnAnimatedSpirit(drug.spiritKey, {
           x: player.x + dir * 1.4, y: player.y + 1.85, life: 0.56, size: 3.1, vx: dir * 4.5, vy: 0.4,
           onUpdate: (sp, dt) => { sp.mesh.rotation.y += dt * 14; }
@@ -2682,7 +2667,6 @@
           }
         });
       } else if (style === 'seraph_triple_pillars') {
-        // 11. Meropenem: 白金審判熾天使・三連光柱＋落羽
         spawnAnimatedSpirit(drug.spiritKey, {
           x: player.x + dir * 1.2, y: player.y + 4.4, life: 0.95, size: 3.6, vx: dir * 1.2, vy: 0.35
         });
@@ -2716,7 +2700,6 @@
           }, idx * 140);
         });
       } else if (style === 'thunder_whip_lash') {
-        // 12. Daptomycin: 雷霆高壓電鞭掃擊（連鎖電弧）
         spawnAnimatedSpirit(drug.spiritKey, {
           x: player.x + dir * 1.4, y: player.y + 1.65, life: 0.46, size: 2.95, vx: dir * 3.0, vy: 0.3
         });
@@ -2748,7 +2731,6 @@
           }
         });
       } else if (style === 'crimson_starfire_nova') {
-        // 13. Linezolid: 赤紅星火新星爆破
         const tx = Math.max(2.5, Math.min(roomW - 2.5, player.x + dir * 3.4));
         spawnAnimatedSpirit(drug.spiritKey, { x: tx, y: player.y + 2.1, life: 0.62, size: 3.2, vx: 0, vy: 0.5 });
         game.shake = 0.28;
@@ -2763,7 +2745,6 @@
           }
         });
       } else if (style === 'abyss_thorn_eruption') {
-        // 14. Colistin: 禁忌黑荊棘連環破土穿刺（撕裂 CRAB 與 G- 外膜）
         spawnAnimatedSpirit(drug.spiritKey, {
           x: player.x + dir * 1.1, y: player.y + 2.0, life: 0.68, size: 3.1, vx: dir * 1.2, vy: 0.3
         });
@@ -2789,7 +2770,6 @@
           }, idx * 85);
         });
       } else if (style === 'emerald_chalice_rain') {
-        // 15. Fluconazole: 翡翠聖杯淨化甘露光雨（專克白色念珠菌真菌＋團隊微回血）
         const cx = Math.max(2.5, Math.min(roomW - 2.5, player.x + dir * 3.4));
         spawnAnimatedSpirit(drug.spiritKey, { x: cx, y: player.y + 3.4, life: 0.78, size: 3.1, vx: 0, vy: 0.25 });
         const halo = new THREE.Mesh(
@@ -2819,6 +2799,16 @@
 
       renderSkillBar(); updateHUD();
     }
+
+    function triggerTakePill() {
+      ensureAudio();
+      if (player.isDead || player.healTimer > 0 || lymphWarp.active) return;
+      if (player.isResting) exitRestMode();
+      if (player.pills <= 0) { spawnFloat(player.x, player.y + 2.3, '💊 藥丸用盡・請回房1休息', '#fb7185'); return; }
+      if (player.hp >= player.maxHp) { spawnFloat(player.x, player.y + 2.3, '血量已滿', '#94a3b8'); return; }
+      player.healTimer = 0.95;
+      player.healSwallowed = false;
+      pillMesh.visible = true;
       playSFX('pill_toss');
       spawnFloat(player.x, player.y + 2.35, '💊 拋藥丸中...', '#6ee7b7');
     }
@@ -3029,8 +3019,6 @@
     }
 
     function startEnemyAttack(e) {
-
-    function startEnemyAttack(e) {
       const meta = PATHOGENS[e.type] || {};
       e.state = 'windup'; e.stateTimer = e.isBoss ? 0.62 : 0.52;
       if (e.stealth) e.revealed = true;
@@ -3161,6 +3149,8 @@
         e.stateTimer = 0.95;
       }
     }
+
+    // =========================================================================
     // 8. ULTRA-SMOOTH MULTI-TOUCH VIRTUAL JOYSTICK & KEYBOARD
     // =========================================================================
     const keys = {};
@@ -4116,9 +4106,6 @@
       updateAttackBtnLabel();
     }
 
-    // Top-right Compact Organ Radar Minimap
-    function renderMinimap() {
-
     // Top-right Compact 8-Region 120-Room Radar Minimap
     function renderMinimap() {
       const grid = document.getElementById('minimap-grid');
@@ -4256,6 +4243,10 @@
       }
       document.getElementById('codex-modal').classList.remove('hidden');
     }
+    function openShopModal() {
+      ensureAudio();
+      renderShopModal();
+      document.getElementById('shop-modal').classList.remove('hidden');
     }
     function closeShopModal() { document.getElementById('shop-modal').classList.add('hidden'); }
     function setShopTab(tab) {
@@ -4436,9 +4427,6 @@
     }
     function dismissPortraitPrompt() { game.portraitDismissed = true; document.getElementById('portrait-prompt').classList.add('hidden'); }
 
-    // Sprite Importer Modal
-    function openSpriteModal() { renderSpriteModal(); document.getElementById('sprite-modal').classList.remove('hidden'); }
-
     // 42-Slot Sprite Importer Modal (with Single-Slot & Two-Step Full Restore)
     let resetAllSpritesConfirmTimer = null;
     function openSpriteModal() { renderSpriteModal(); document.getElementById('sprite-modal').classList.remove('hidden'); }
@@ -4507,6 +4495,8 @@
       renderSpriteModal();
       document.getElementById('sprite-status-text').textContent = '已全部還原為預設圖卡';
     }
+
+    // Audio Workshop Modal
     function openAudioModal() { ensureAudio(); renderAudioModalGrid(); document.getElementById('audio-modal').classList.remove('hidden'); }
     function closeAudioModal() { document.getElementById('audio-modal').classList.add('hidden'); }
     function toggleBGM() { audioState.bgmOn = !audioState.bgmOn; document.getElementById('btn-bgm-toggle').textContent = audioState.bgmOn ? '🎼 BGM：開' : '🎼 BGM：關'; updateAudioGains(); }
