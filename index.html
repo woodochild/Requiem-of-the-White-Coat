@@ -385,6 +385,7 @@
           <button id="diff-pgy" onclick="setDifficulty('pgy')" class="px-2 py-1 rounded-md text-slate-300 hover:text-white">PGY</button>
           <button id="diff-icu" onclick="setDifficulty('icu')" class="px-2 py-1 rounded-md text-slate-300 hover:text-white">ICU</button>
         </div>
+        <button id="btn-hd-toggle" onclick="toggleHDVisuals()" class="gothic-btn px-2 py-1.5 rounded-lg text-[10px] font-bold border-indigo-300/65 text-indigo-100" title="切換 Ender Lilies 3D 光影輝光 (高畫質/省電)">✨ 3D光影</button>
         <button onclick="openShopModal()" class="gothic-btn px-2 py-1.5 rounded-lg text-[10px] font-bold border-emerald-300/65 text-emerald-100">🏪 商店</button>
         <button onclick="openAudioModal()" class="gothic-btn px-2 py-1.5 rounded-lg text-[10px] font-bold border-sky-300/60 text-sky-100">🎵 音效</button>
         <button onclick="openSpriteModal()" class="gothic-btn px-2 py-1.5 rounded-lg text-[10px] font-bold border-amber-300/60 text-amber-100">🖼️ 原圖</button>
@@ -393,6 +394,7 @@
           <div class="grid grid-cols-2 gap-1.5">
             <button onclick="openWorldMapModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-teal-100 border-teal-300/60 truncate">🗺️ 器官大地圖 / 淋巴傳送</button>
             <button onclick="openShopModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-emerald-100 border-emerald-300/50 truncate">🏪 藥局商店與裝備</button>
+            <button id="btn-3d-char-mode" onclick="toggle3DCharMode()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-indigo-100 border-indigo-300/60 truncate">🧊 角色模式：Blender 3D</button>
             <button onclick="openNameModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-100 border-amber-300/50 truncate">✏️ 更改角色名稱</button>
             <button id="btn-cam-mode" onclick="toggleCameraMode()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-100 truncate">🎥 視角：HD-2D 置中</button>
             <button id="btn-btn-size" onclick="cycleButtonSize()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-200 truncate">🎛️ 按鍵大小：大</button>
@@ -811,8 +813,36 @@
           window.bootRequiemGame();
         }
       }
+      function loadThreeAddonsThenBoot() {
+        var addonPaths = [
+          'loaders/GLTFLoader.js',
+          'shaders/CopyShader.js',
+          'shaders/LuminosityHighPassShader.js',
+          'postprocessing/EffectComposer.js',
+          'postprocessing/RenderPass.js',
+          'postprocessing/ShaderPass.js',
+          'postprocessing/UnrealBloomPass.js'
+        ];
+        var bases = [
+          'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/',
+          'https://unpkg.com/three@0.128.0/examples/js/'
+        ];
+        function loadNext(idx) {
+          if (idx >= addonPaths.length) { window.__threeAddonsReady = true; boot(); return; }
+          function tryBase(bIdx) {
+            if (bIdx >= bases.length) { loadNext(idx + 1); return; }
+            var sc = document.createElement('script');
+            sc.src = bases[bIdx] + addonPaths[idx];
+            sc.onload = function () { loadNext(idx + 1); };
+            sc.onerror = function () { tryBase(bIdx + 1); };
+            document.head.appendChild(sc);
+          }
+          tryBase(0);
+        }
+        loadNext(0);
+      }
       if (window.THREE) {
-        boot();
+        loadThreeAddonsThenBoot();
         return;
       }
       var cdns = [
@@ -827,7 +857,7 @@
         }
         var s = document.createElement('script');
         s.src = cdns[idx];
-        s.onload = boot;
+        s.onload = loadThreeAddonsThenBoot;
         s.onerror = function () { tryLoad(idx + 1); };
         document.head.appendChild(s);
       }
@@ -835,9 +865,11 @@
     })();
   </script>
 
-  <!-- MODULAR DATA FILES (External-first with Cache Busting + Built-in Full Fallback) -->
-  <script src="./data_entities.js?v=20261216" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
-  <script src="./data_world.js?v=20261216" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
+  <!-- MODULAR DATA & BLENDER 3D VISUALS FILES (External-first with Cache Busting + Built-in Full Fallback) -->
+  <script src="./data_entities.js?v=20261226" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
+  <script src="./data_world.js?v=20261226" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
+  <script src="./visuals_3d.js?v=20261226c" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
+  <script src="./combat_vfx_3d.js?v=20261226b" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
   <script>
     if (!window.REQUIEM_ENTITIES) {
       console.info('[Requiem] 啟用內建 data_entities 完整備援資料');
@@ -2747,7 +2779,7 @@
       if (key === 'player_sit' && player.isResting) applyPlayerPoseTexture('player_sit');
       if (key === 'player_dead' && player.isDead) applyPlayerPoseTexture('player_dead');
       activeEnemies.forEach(e => {
-        if (e.type === key && e.mesh) {
+        if (e.type === key && e.mesh && e.mesh.material) {
           e.mesh.material.map = spriteTextures[key];
           e.mesh.material.normalMap = spriteNormalMaps[key];
           e.mesh.material.normalScale.copy(nScale);
@@ -2924,6 +2956,13 @@
     }
 
     function createGothicApothecaryBench(x) {
+      if (window.REQUIEM_3D) {
+        const b3d = window.REQUIEM_3D.buildApothecaryBench3D(x);
+        if (b3d) {
+          benchLampLight = b3d.userData.lampLight || null;
+          return b3d;
+        }
+      }
       const grp = new THREE.Group();
       const oakMat = new THREE.MeshStandardMaterial({ color: 0x3a2419, roughness: 0.86, metalness: 0.08 });
       const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.78 });
@@ -2961,12 +3000,12 @@
         const baseY = ex.side === 'up' ? Math.max(0.1, (ex.y || 4.2) - 1.6) : 0.06;
         const shaft = new THREE.Mesh(
           new THREE.CylinderGeometry(0.85, 0.95, 3.2, 14, 1, true),
-          new THREE.MeshBasicMaterial({ color: isBoss ? 0xf43f5e : 0x38bdf8, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false })
+          new THREE.MeshBasicMaterial({ color: isBoss ? 0xf43f5e : 0x38bdf8, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
         );
         shaft.position.set(0, 1.6, -0.45); grp.add(shaft);
         const ring = new THREE.Mesh(
           new THREE.TorusGeometry(0.88, 0.055, 8, 22),
-          new THREE.MeshBasicMaterial({ color: isBoss ? 0xfb7185 : 0x7dd3fc, transparent: true, opacity: 0.8 })
+          new THREE.MeshBasicMaterial({ color: isBoss ? 0xfb7185 : 0x7dd3fc, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
         );
         ring.rotation.x = Math.PI / 2;
         ring.position.set(0, ex.side === 'up' ? 2.8 : 0.15, -0.45); grp.add(ring);
@@ -2985,6 +3024,23 @@
     // Redesigned Regional "Lymphatic Vessel & Node Portal" (淋巴節點傳送門 — 每區一座！)
     function createLymphaticNodePortal(nodeMeta) {
       const isLit = game.litLymphNodes.has(nodeMeta.id);
+      if (window.REQUIEM_3D) {
+        const p3d = window.REQUIEM_3D.buildLymphPortal3D(nodeMeta, isLit);
+        if (p3d) {
+          roomGroup.add(p3d.grp);
+          const el = document.createElement('div');
+          el.className = 'portal-tag';
+          el.innerHTML = isLit
+            ? `<div class="px-2.5 py-0.5 rounded-full text-[9px] font-black border bg-teal-950/90 border-teal-300/80 text-teal-100 shadow-[0_0_12px_rgba(45,212,191,0.55)]">🌿 淋巴節點・${nodeMeta.name} [E]</div>`
+            : `<div class="px-2.5 py-0.5 rounded-full text-[9px] font-bold border bg-slate-900/85 border-slate-500/60 text-slate-300">🌑 未點亮淋巴・靠近或按 E 點亮</div>`;
+          document.getElementById('world-overlay').appendChild(el);
+          activeLymphNodeObj = {
+            meta: nodeMeta, x: nodeMeta.x, grp: p3d.grp, core: p3d.core, ring1: p3d.ring1, ring2: p3d.ring2,
+            streamPlane: p3d.streamPlane, light: p3d.light, applyLit: p3d.applyLit, el, moteTimer: 0
+          };
+          return;
+        }
+      }
       const grp = new THREE.Group();
 
       const stoneMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75, metalness: 0.35 });
@@ -2995,63 +3051,28 @@
         transparent: true, opacity: 0.85, roughness: 0.25
       });
 
-      // Carved stone altar pedestal
       const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.75, 0.32, 8), stoneMat);
       ped.position.set(0, 0.16, 0); grp.add(ped);
-
-      // Left & Right intertwined organic Lymphatic Vessels rising like gothic ribs
       [-1.12, 1.12].forEach((lx, idx) => {
         const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 3.6, 10), vesselMat);
-        tube.position.set(lx, 1.9, 0);
-        tube.rotation.z = idx === 0 ? -0.14 : 0.14;
-        grp.add(tube);
-
+        tube.position.set(lx, 1.9, 0); tube.rotation.z = idx === 0 ? -0.14 : 0.14; grp.add(tube);
         const valve = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 16), vesselMat);
-        valve.rotation.x = Math.PI / 2;
-        valve.position.set(lx * 0.94, 2.2, 0);
-        grp.add(valve);
+        valve.rotation.x = Math.PI / 2; valve.position.set(lx * 0.94, 2.2, 0); grp.add(valve);
       });
-
-      // Arching upper lymphatic vessel bridge
       const topVessel = new THREE.Mesh(new THREE.TorusGeometry(0.96, 0.14, 8, 24, Math.PI), vesselMat);
       topVessel.position.set(0, 3.45, 0); grp.add(topVessel);
-
-      // Central suspended Lymph Node Core (Crystalline Emerald-Cyan Organoid)
       const coreMat = new THREE.MeshStandardMaterial({
-        color: isLit ? 0x5eead4 : 0x475569,
-        emissive: isLit ? 0x2dd4bf : 0x0f172a,
-        emissiveIntensity: isLit ? 0.95 : 0.15,
-        roughness: 0.18, metalness: 0.2
+        color: isLit ? 0x5eead4 : 0x475569, emissive: isLit ? 0x2dd4bf : 0x0f172a,
+        emissiveIntensity: isLit ? 0.95 : 0.15, roughness: 0.18, metalness: 0.2
       });
       const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 1), coreMat);
-      core.scale.set(0.88, 1.25, 0.88);
-      core.position.set(0, 2.15, 0.12);
-      grp.add(core);
-
-      // Orbiting lymphatic valve rings around the core
-      const ring1 = new THREE.Mesh(
-        new THREE.TorusGeometry(0.92, 0.055, 8, 24),
-        new THREE.MeshBasicMaterial({ color: isLit ? 0x2dd4bf : 0x475569, transparent: true, opacity: isLit ? 0.88 : 0.35 })
-      );
+      core.scale.set(0.88, 1.25, 0.88); core.position.set(0, 2.15, 0.12); grp.add(core);
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.055, 8, 24), new THREE.MeshBasicMaterial({ color: isLit ? 0x2dd4bf : 0x475569, transparent: true, opacity: isLit ? 0.88 : 0.35 }));
       ring1.position.set(0, 2.15, 0.12); grp.add(ring1);
-
-      const ring2 = new THREE.Mesh(
-        new THREE.TorusGeometry(1.18, 0.04, 8, 24),
-        new THREE.MeshBasicMaterial({ color: isLit ? 0x99f6e4 : 0x334155, transparent: true, opacity: isLit ? 0.72 : 0.22 })
-      );
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.04, 8, 24), new THREE.MeshBasicMaterial({ color: isLit ? 0x99f6e4 : 0x334155, transparent: true, opacity: isLit ? 0.72 : 0.22 }));
       ring2.position.set(0, 2.15, 0.12); grp.add(ring2);
-
-      // Rising vertical lymph stream curtain
-      const streamPlane = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.85, 1.15, 3.8, 16, 1, true),
-        new THREE.MeshBasicMaterial({
-          color: isLit ? 0x2dd4bf : 0x334155,
-          transparent: true, opacity: isLit ? 0.18 : 0.04,
-          side: THREE.DoubleSide, depthWrite: false
-        })
-      );
+      const streamPlane = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.15, 3.8, 16, 1, true), new THREE.MeshBasicMaterial({ color: isLit ? 0x2dd4bf : 0x334155, transparent: true, opacity: isLit ? 0.18 : 0.04, side: THREE.DoubleSide, depthWrite: false }));
       streamPlane.position.set(0, 2.0, 0); grp.add(streamPlane);
-
       const light = new THREE.PointLight(isLit ? 0x2dd4bf : 0x334155, isLit ? 1.45 : 0.25, 9.5, 1.8);
       light.position.set(0, 2.2, 1.0); grp.add(light);
 
@@ -3080,20 +3101,26 @@
         showBanner(`🌿 已點亮區域淋巴節點：${meta.name}`, '之後可從任何淋巴節點或器官大地圖，搭乘淋巴液流直接傳送至此！');
       }
       if (activeLymphNodeObj && activeLymphNodeObj.meta.id === nodeId) {
-        activeLymphNodeObj.vesselMat.color.setHex(0x14b8a6);
-        activeLymphNodeObj.vesselMat.emissive.setHex(0x0d9488);
-        activeLymphNodeObj.vesselMat.emissiveIntensity = 0.55;
-        activeLymphNodeObj.coreMat.color.setHex(0x5eead4);
-        activeLymphNodeObj.coreMat.emissive.setHex(0x2dd4bf);
-        activeLymphNodeObj.coreMat.emissiveIntensity = 0.95;
-        activeLymphNodeObj.ring1.material.color.setHex(0x2dd4bf);
-        activeLymphNodeObj.ring1.material.opacity = 0.88;
-        activeLymphNodeObj.ring2.material.color.setHex(0x99f6e4);
-        activeLymphNodeObj.ring2.material.opacity = 0.72;
-        activeLymphNodeObj.streamPlane.material.color.setHex(0x2dd4bf);
-        activeLymphNodeObj.streamPlane.material.opacity = 0.18;
+        if (activeLymphNodeObj.applyLit) {
+          activeLymphNodeObj.applyLit(true);
+        } else if (activeLymphNodeObj.vesselMat) {
+          activeLymphNodeObj.vesselMat.color.setHex(0x14b8a6);
+          activeLymphNodeObj.vesselMat.emissive.setHex(0x0d9488);
+          activeLymphNodeObj.vesselMat.emissiveIntensity = 0.55;
+          activeLymphNodeObj.coreMat.color.setHex(0x5eead4);
+          activeLymphNodeObj.coreMat.emissive.setHex(0x2dd4bf);
+          activeLymphNodeObj.coreMat.emissiveIntensity = 0.95;
+          activeLymphNodeObj.ring1.material.color.setHex(0x2dd4bf);
+          activeLymphNodeObj.ring1.material.opacity = 0.88;
+          activeLymphNodeObj.ring2.material.color.setHex(0x99f6e4);
+          activeLymphNodeObj.ring2.material.opacity = 0.72;
+        }
+        if (activeLymphNodeObj.streamPlane) {
+          activeLymphNodeObj.streamPlane.material.color.setHex(0x2dd4bf);
+          activeLymphNodeObj.streamPlane.material.opacity = 0.18;
+        }
         activeLymphNodeObj.light.color.setHex(0x2dd4bf);
-        activeLymphNodeObj.light.intensity = 1.45;
+        activeLymphNodeObj.light.intensity = 2.1;
         activeLymphNodeObj.el.innerHTML = `<div class="px-2.5 py-0.5 rounded-full text-[9px] font-black border bg-teal-950/90 border-teal-300/80 text-teal-100 shadow-[0_0_12px_rgba(45,212,191,0.55)]">🌿 淋巴節點・${meta.name} [E]</div>`;
       }
       renderMinimap();
@@ -3147,6 +3174,10 @@
     }
 
     function createShopStall(x) {
+      if (window.REQUIEM_3D) {
+        const s3d = window.REQUIEM_3D.buildShopStall3D(x);
+        if (s3d) return s3d;
+      }
       const grp = new THREE.Group();
       const woodMat = new THREE.MeshStandardMaterial({ color: 0x452a1b, roughness: 0.84, metalness: 0.08 });
       const clothMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.75 });
@@ -3175,6 +3206,10 @@
     }
 
     function create3DCapsulePill() {
+      if (window.REQUIEM_3D) {
+        const m = window.REQUIEM_3D.cloneModel('capsule_pill', false);
+        if (m) { m.visible = false; return m; }
+      }
       const grp = new THREE.Group();
       const topMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, emissive: 0xf43f5e, emissiveIntensity: 0.45, roughness: 0.25 });
       const botMat = new THREE.MeshStandardMaterial({ color: 0xa7f3d0, emissive: 0x34d399, emissiveIntensity: 0.45, roughness: 0.25 });
@@ -3187,6 +3222,10 @@
     }
 
     function create3DDroppedLantern() {
+      if (window.REQUIEM_3D) {
+        const m = window.REQUIEM_3D.cloneModel('dropped_lantern', false);
+        if (m) { m.visible = false; return m; }
+      }
       const grp = new THREE.Group();
       const frameMat = new THREE.MeshStandardMaterial({ color: 0x451a03, metalness: 0.7, roughness: 0.4 });
       const glassMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.9 });
@@ -3219,6 +3258,32 @@
       return grp;
     }
 
+    function toggleHDVisuals() {
+      if (!window.REQUIEM_3D) return;
+      const on = window.REQUIEM_3D.toggleHDMode();
+      const btn = document.getElementById('btn-hd-toggle');
+      if (btn) btn.textContent = on ? '✨ 3D光影' : '⚡ 流暢模式';
+      showBanner(on ? '✨ 已開啟 Ender Lilies 3D 光影輝光' : '⚡ 已切換至省電流暢模式', on ? '啟用 Bloom 輝光、電影色調與微景深' : '已關閉後製濾鏡以節省電量');
+    }
+
+    function toggle3DCharMode() {
+      if (!window.REQUIEM_3D) return;
+      window.REQUIEM_3D.state.use3DCharacters = !window.REQUIEM_3D.state.use3DCharacters;
+      const use3D = window.REQUIEM_3D.state.use3DCharacters;
+      const btn = document.getElementById('btn-3d-char-mode');
+      if (btn) btn.textContent = use3D ? '🧊 角色模式：Blender 3D' : '🖼️ 角色模式：2D 原圖';
+      syncPlayer3DVisibility();
+      loadRoom(currentRoomId, player.x, player.isResting, true);
+      showBanner(use3D ? '🧊 已切換為 Blender 3D 建模角色' : '🖼️ 已切換為 2D 原圖紙片角色', use3D ? '主角、15 精靈與 23 病原體直接使用內建 3D 模型，無需匯入 PNG' : '使用 2D 紙片原圖模式');
+    }
+
+    function syncPlayer3DVisibility() {
+      const R3D = window.REQUIEM_3D;
+      const use3D = !!(R3D && R3D.state.use3DCharacters && R3D.state.playerRig);
+      if (player.mesh) player.mesh.visible = !use3D;
+      if (R3D && R3D.state.playerRig) R3D.state.playerRig.wrapper.visible = use3D;
+    }
+
     function initThree() {
       const canvas = document.getElementById('three-canvas');
       try {
@@ -3228,16 +3293,20 @@
       }
       rqRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       rqRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-      rqRenderer.toneMappingExposure = 1.0;
+      rqRenderer.toneMappingExposure = 1.08;
 
       rqScene = new THREE.Scene();
-      rqScene.background = new THREE.Color(0x0b1322);
-      rqScene.fog = new THREE.FogExp2(0x0b1322, 0.021);
+      rqScene.background = new THREE.Color(0x09101c);
+      rqScene.fog = new THREE.FogExp2(0x0b1322, 0.022);
       rqCamera = new THREE.PerspectiveCamera(44, 16 / 9, 0.1, 140);
 
       rqScene.add(new THREE.HemisphereLight(0x94a3b8, 0x0f172a, 0.86));
       const moon = new THREE.DirectionalLight(0xcbd5e1, 0.72); moon.position.set(12, 24, 14); rqScene.add(moon);
-      lanternLight = new THREE.PointLight(0xfde68a, 1.1, 11, 1.8); rqScene.add(lanternLight);
+      lanternLight = new THREE.PointLight(0xfde68a, 1.85, 13, 1.7); rqScene.add(lanternLight);
+
+      if (window.REQUIEM_3D) {
+        window.REQUIEM_3D.setupLightingAndPostFX(rqRenderer, rqScene, rqCamera);
+      }
 
       roomGroup = new THREE.Group(); fxGroup = new THREE.Group();
       rqScene.add(roomGroup); rqScene.add(fxGroup);
@@ -3256,13 +3325,13 @@
 
       player.shadow = new THREE.Mesh(
         new THREE.CircleGeometry(0.75, 20),
-        new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.52 })
+        new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.42 })
       );
       player.shadow.rotation.x = -Math.PI / 2; player.shadow.position.y = 0.03; rqScene.add(player.shadow);
 
       player.parryMesh = new THREE.Mesh(
-        new THREE.RingGeometry(1.05, 1.32, 32),
-        new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0, side: THREE.DoubleSide })
+        new THREE.RingGeometry(1.05, 1.38, 32),
+        new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
       );
       rqScene.add(player.parryMesh);
 
@@ -3284,6 +3353,10 @@
       }
       rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
       rainPoints = new THREE.Points(rGeo, new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.13, transparent: true, opacity: 0.42 }));
+      if (window.REQUIEM_3D) {
+        rainPoints.visible = false;
+        window.REQUIEM_3D.initAtmosphere(rqScene);
+      }
       rqScene.add(rainPoints);
 
       resizeRenderer();
@@ -3306,6 +3379,7 @@
       rqRenderer.setSize(w, h, false);
       rqCamera.aspect = w / Math.max(1, h);
       rqCamera.updateProjectionMatrix();
+      if (window.REQUIEM_3D) window.REQUIEM_3D.resize(w, h);
       updateControlScale();
     }
 
@@ -3352,42 +3426,35 @@
       currentRoomId = roomId;
       game.visitedRooms.add(roomId);
       const room = ROOMS[roomId];
-      rqScene.background = new THREE.Color(room.fog);
-      rqScene.fog.color.setHex(room.fog);
 
-      const stoneTex = createDesaturatedCobblestoneTexture();
-      const ext = 28, totalW = room.width + ext * 2;
-      stoneTex.repeat.set(totalW / 4, 1.5);
-
-      const bridge = new THREE.Mesh(
-        new THREE.BoxGeometry(totalW, 1.4, 4.8),
-        new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.92, metalness: 0.06 })
-      );
-      bridge.position.set(room.width / 2, -0.7, 0);
-      roomGroup.add(bridge);
-
-      const pillarMat = new THREE.MeshStandardMaterial({ color: room.tint, roughness: 0.92 });
-      for (let x = -ext; x <= room.width + ext; x += 8) {
-        const pil = new THREE.Mesh(new THREE.BoxGeometry(1.3, 18, 1.5), pillarMat);
-        pil.position.set(x, 8.2, -5.2); roomGroup.add(pil);
-        const arch = new THREE.Mesh(new THREE.TorusGeometry(4.0, 0.45, 8, 18, Math.PI), pillarMat);
-        arch.position.set(x + 4, 9.8, -5.2); roomGroup.add(arch);
-        if (Math.abs(x) % 16 === 0) {
-          const fg = new THREE.Mesh(new THREE.BoxGeometry(1.1, 20, 0.8), new THREE.MeshBasicMaterial({ color: 0x04070e, transparent: true, opacity: 0.62 }));
-          fg.position.set(x + 2, 9, 4.4); roomGroup.add(fg);
+      if (window.REQUIEM_3D && window.REQUIEM_3D.state.ready) {
+        window.REQUIEM_3D.buildGothicRoom(roomGroup, room, rqScene);
+      } else {
+        rqScene.background = new THREE.Color(room.fog);
+        rqScene.fog.color.setHex(room.fog);
+        const stoneTex = createDesaturatedCobblestoneTexture();
+        const ext = 28, totalW = room.width + ext * 2;
+        stoneTex.repeat.set(totalW / 4, 1.5);
+        const bridge = new THREE.Mesh(
+          new THREE.BoxGeometry(totalW, 1.4, 4.8),
+          new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.92, metalness: 0.06 })
+        );
+        bridge.position.set(room.width / 2, -0.7, 0);
+        bridge.receiveShadow = true;
+        roomGroup.add(bridge);
+        const pillarMat = new THREE.MeshStandardMaterial({ color: room.tint, roughness: 0.92 });
+        for (let x = -ext; x <= room.width + ext; x += 8) {
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(1.3, 18, 1.5), pillarMat);
+          pil.position.set(x, 8.2, -5.2); roomGroup.add(pil);
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(4.0, 0.45, 8, 18, Math.PI), pillarMat);
+          arch.position.set(x + 4, 9.8, -5.2); roomGroup.add(arch);
         }
+        const platMat = new THREE.MeshStandardMaterial({ color: 0x2a364b, roughness: 0.88 });
+        room.platforms.forEach(p => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.55, 2.8), platMat);
+          m.position.set(p.x, p.y - 0.27, 0); roomGroup.add(m);
+        });
       }
-
-      const rose = new THREE.Mesh(new THREE.CircleGeometry(3.8, 24), new THREE.MeshBasicMaterial({ color: room.bbbShield ? 0xa5b4fc : 0x7dd3fc, transparent: true, opacity: 0.16 }));
-      rose.position.set(room.width * 0.5, 9.5, -8.5); roomGroup.add(rose);
-      const ray = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 19), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.055, side: THREE.DoubleSide, depthWrite: false }));
-      ray.position.set(room.width * 0.5 + 2.5, 7, -3.5); ray.rotation.z = -0.32; roomGroup.add(ray);
-
-      const platMat = new THREE.MeshStandardMaterial({ color: 0x2a364b, roughness: 0.88 });
-      room.platforms.forEach(p => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.55, 2.8), platMat);
-        m.position.set(p.x, p.y - 0.27, 0); roomGroup.add(m);
-      });
 
       if (room.benchX) roomGroup.add(createGothicApothecaryBench(room.benchX));
       if (room.shopX) roomGroup.add(createShopStall(room.shopX));
@@ -3403,8 +3470,11 @@
       room.pickups.forEach(pk => {
         if (game.unlocked.has(pk.drugId)) return;
         const drug = DRUGS.find(d => d.id === pk.drugId);
-        const vial = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: drug.hex, emissive: drug.hex, emissiveIntensity: 0.7 }));
-        vial.position.set(pk.x, pk.y, 0); roomGroup.add(vial);
+        let vial = window.REQUIEM_3D ? window.REQUIEM_3D.buildSpiritVial3D(drug.hex) : null;
+        if (!vial) {
+          vial = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: drug.hex, emissive: drug.hex, emissiveIntensity: 0.7 }));
+        }
+        vial.position.set(pk.x, pk.y, 0.15); roomGroup.add(vial);
         activePickups.push({ ...pk, mesh: vial, baseY: pk.y });
       });
 
@@ -3440,18 +3510,25 @@
       const expReward = Math.round((meta.isBoss ? 220 : 48) * (1 + (lv - 1) * 0.24));
       const coinReward = Math.round((meta.isBoss ? 185 : 30) * (1 + (lv - 1) * 0.22));
 
-      const mesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(meta.w, meta.h),
-        new THREE.MeshStandardMaterial({
-          map: spriteTextures[type], normalMap: spriteNormalMaps[type],
-          normalScale: new THREE.Vector2(normalStrength, normalStrength),
-          transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, roughness: 0.82
-        })
-      );
-      mesh.position.set(x, y + meta.h / 2, 0.1);
+      const use3D = !!(window.REQUIEM_3D && window.REQUIEM_3D.state.use3DCharacters && !customSpriteKeys.has(type));
+      let mesh;
+      if (use3D) {
+        mesh = window.REQUIEM_3D.createEnemyMesh3D(type, meta);
+        mesh.position.set(x, y, 0.1);
+      } else {
+        mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(meta.w, meta.h),
+          new THREE.MeshStandardMaterial({
+            map: spriteTextures[type], normalMap: spriteNormalMaps[type],
+            normalScale: new THREE.Vector2(normalStrength, normalStrength),
+            transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, roughness: 0.82
+          })
+        );
+        mesh.position.set(x, y + meta.h / 2, 0.1);
+      }
       roomGroup.add(mesh);
 
-      const shadow = new THREE.Mesh(new THREE.CircleGeometry(meta.w * 0.35, 16), new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.45 }));
+      const shadow = new THREE.Mesh(new THREE.CircleGeometry(meta.w * 0.35, 16), new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.38 }));
       shadow.rotation.x = -Math.PI / 2; shadow.position.set(x, 0.03, 0.1); roomGroup.add(shadow);
 
       const el = document.createElement('div');
@@ -3654,6 +3731,14 @@
     }
 
     function spawnAnimatedSpirit(spiritKey, opts) {
+      const use3D = !!(window.REQUIEM_3D && window.REQUIEM_3D.state.use3DCharacters && !customSpriteKeys.has(spiritKey));
+      if (use3D) {
+        const sp3d = window.REQUIEM_3D.spawnSpirit3D(fxGroup, activeSpirits, spiritKey, {
+          ...opts,
+          facing: opts.facing || player.facing
+        });
+        if (sp3d) return sp3d;
+      }
       const mat = new THREE.MeshBasicMaterial({
         map: spriteTextures[spiritKey] || spriteTextures.spirit_cefazolin,
         transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false
@@ -3698,7 +3783,7 @@
         }
         const stepRing = new THREE.Mesh(
           new THREE.RingGeometry(0.35, 0.72, 20),
-          new THREE.MeshBasicMaterial({ color: drug.hex, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+          new THREE.MeshBasicMaterial({ color: drug.hex, transparent: true, opacity: 0.78, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
         );
         stepRing.rotation.x = -Math.PI / 2;
         stepRing.position.set(player.x, Math.max(0.15, player.y + 0.08), 0.25);
@@ -3736,8 +3821,8 @@
           const dx = nx - px, dy = ny - py;
           const len = Math.max(0.05, Math.hypot(dx, dy));
           const segMesh = new THREE.Mesh(
-            new THREE.PlaneGeometry(len + 0.08, s % 2 === 0 ? 0.14 : 0.09),
-            new THREE.MeshBasicMaterial({ color: s % 2 === 0 ? 0xffffff : hex, transparent: true, opacity: 0.96, side: THREE.DoubleSide })
+            new THREE.PlaneGeometry(len + 0.08, s % 2 === 0 ? 0.16 : 0.10),
+            new THREE.MeshBasicMaterial({ color: s % 2 === 0 ? 0xffffff : hex, transparent: true, opacity: 0.96, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
           );
           segMesh.position.set((px + nx) * 0.5, (py + ny) * 0.5, 0.42);
           segMesh.rotation.z = Math.atan2(dy, dx);
@@ -3760,6 +3845,19 @@
         });
         return best;
       };
+
+      // Redesigned Ender Lilies 3D Combat VFX Engine (All 15 Antibiotic Spirits!)
+      if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.executeAttack(style, {
+        drug, dir, castRoomId, roomW,
+        player, game, fxGroup, activeEnemies, activeParticles, activePlayerProj, activeDotFields,
+        getCurrentRoomId: () => currentRoomId,
+        getRoom: () => ROOMS[currentRoomId],
+        spawnAnimatedSpirit, spawnBurst, spawnFloat, applyAntibioticHit, playSFX,
+        spawnLightningArc, findNearestEnemy
+      })) {
+        renderSkillBar(); updateHUD();
+        return;
+      }
 
       if (style === 'sword_combo3') {
         // 1. Cefazolin 銀白聖劍騎士：三連月輪斬（雙層光弧＋終結月輪震退）
@@ -4790,21 +4888,25 @@
 
     function updateEnemies(dt) {
       const room = ROOMS[currentRoomId];
+      const nowMs = performance.now();
       activeEnemies.forEach(e => {
         if (e.icuReveal > 0) e.icuReveal = Math.max(0, e.icuReveal - dt);
         if (e.auraRing) {
           e.auraRing.rotation.z += dt * 2.8;
-          e.auraRing.material.opacity = 0.48 + Math.sin(performance.now() * 0.01) * 0.22;
+          e.auraRing.material.opacity = 0.48 + Math.sin(nowMs * 0.01) * 0.22;
         }
+        const is3D = !!(e.mesh && e.mesh.userData && e.mesh.userData.is3DEnemy);
         if (e.flashTimer > 0) {
-          e.flashTimer -= dt;
-          e.mesh.material.emissive.setHex(e.flashTimer > 0 ? 0xffffff : 0x000000);
-          e.mesh.material.emissiveIntensity = e.flashTimer > 0 ? 0.55 : 0;
+          e.flashTimer = Math.max(0, e.flashTimer - dt);
+          if (!is3D && e.mesh.material) {
+            e.mesh.material.emissive.setHex(e.flashTimer > 0 ? 0xffffff : 0x000000);
+            e.mesh.material.emissiveIntensity = e.flashTimer > 0 ? 0.55 : 0;
+          }
         }
-        if (e.stealth) e.mesh.material.opacity = e.revealed ? 1 : 0.25;
+        if (e.stealth && !is3D && e.mesh.material) e.mesh.material.opacity = e.revealed ? 1 : 0.25;
         const dx = player.x - e.x;
         e.facing = dx >= 0 ? 1 : -1;
-        e.mesh.scale.x = e.facing > 0 ? -1 : 1;
+        if (!is3D) e.mesh.scale.x = e.facing > 0 ? -1 : 1;
 
         if (e.stunTimer > 0) {
           e.stunTimer -= dt; e.x += e.vx * dt; e.vx *= 0.88;
@@ -4812,7 +4914,7 @@
           e.atkCd -= dt;
           if (e.state === 'idle') {
             if (!player.isResting && Math.abs(dx) > (e.isBoss ? 5.5 : 3.2)) e.x += Math.sign(dx) * PATHOGENS[e.type].speed * 0.65 * dt;
-            if (e.flying) e.y = 2.6 + Math.sin(performance.now() * 0.003 + e.x) * 0.6;
+            if (e.flying) e.y = 2.6 + Math.sin(nowMs * 0.003 + e.x) * 0.6;
             if (!player.isResting && e.atkCd <= 0 && Math.abs(dx) < (e.isBoss ? 18 : 11)) startEnemyAttack(e);
           } else if (e.state === 'windup') {
             e.stateTimer -= dt;
@@ -4832,7 +4934,11 @@
           }
         }
         e.x = Math.max(2.5, Math.min(room.width - 2.5, e.x));
-        e.mesh.position.set(e.x, e.y + e.h / 2, 0.1);
+        if (is3D && window.REQUIEM_3D) {
+          window.REQUIEM_3D.updateEnemyRig(e, dt, nowMs);
+        } else {
+          e.mesh.position.set(e.x, e.y + e.h / 2, 0.1);
+        }
         e.shadow.position.set(e.x, 0.03, 0.1);
       });
     }
@@ -5357,18 +5463,30 @@
           player.dashGhostTimer -= dt;
           if (player.dashGhostTimer <= 0) {
             player.dashGhostTimer = 0.045;
-            const ghost = new THREE.Mesh(
-              new THREE.PlaneGeometry(2.35, 2.35),
-              new THREE.MeshBasicMaterial({
-                map: spriteTextures.player_dash, color: 0x7dd3fc,
-                transparent: true, opacity: 0.54, side: THREE.DoubleSide, depthWrite: false
-              })
-            );
-            ghost.position.set(player.x, player.y + 1.28, 0.16);
-            ghost.scale.set(player.facing * 1.15, 0.89, 1);
-            ghost.rotation.z = -player.facing * 0.22;
-            fxGroup.add(ghost);
-            activeParticles.push({ mesh: ghost, life: 0.24, maxLife: 0.24, vx: -player.facing * 1.2, vy: 0 });
+            const use3D = !!(window.REQUIEM_3D && window.REQUIEM_3D.state.use3DCharacters && window.REQUIEM_3D.state.playerRig);
+            if (use3D) {
+              const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(0.65, 0.055, 8, 22),
+                new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false })
+              );
+              ring.rotation.y = Math.PI / 2;
+              ring.position.set(player.x - player.facing * 0.2, player.y + 1.1, 0.22);
+              fxGroup.add(ring);
+              activeParticles.push({ mesh: ring, life: 0.26, maxLife: 0.26, vx: -player.facing * 2.5, vy: 0, grow: 2.2 });
+            } else {
+              const ghost = new THREE.Mesh(
+                new THREE.PlaneGeometry(2.35, 2.35),
+                new THREE.MeshBasicMaterial({
+                  map: spriteTextures.player_dash, color: 0x7dd3fc,
+                  transparent: true, opacity: 0.54, side: THREE.DoubleSide, depthWrite: false
+                })
+              );
+              ghost.position.set(player.x, player.y + 1.28, 0.16);
+              ghost.scale.set(player.facing * 1.15, 0.89, 1);
+              ghost.rotation.z = -player.facing * 0.22;
+              fxGroup.add(ghost);
+              activeParticles.push({ mesh: ghost, life: 0.24, maxLife: 0.24, vx: -player.facing * 1.2, vy: 0 });
+            }
           }
           if (Math.random() < 0.55) spawnBurst(player.x - player.facing * 0.5, player.y + 0.8 + Math.random() * 0.9, 0xbae6fd, 1);
           if (player.dashTimer <= 0) {
@@ -5548,10 +5666,16 @@
           lanternLight.intensity = 1.1;
         }
       }
-      player.mesh.position.set(player.x, player.y + (player.isDead ? 0.95 : (player.isResting ? 1.10 : 1.18)) + bob, player.isResting ? 0.15 : 0.2);
-      player.mesh.scale.set(sxScale, syScale, 1);
-      player.mesh.rotation.z = rotZ;
-      player.mesh.material.opacity = (!player.isDead && !lymphWarp.active && player.invuln > 0) ? (Math.sin(ts * 0.04) > 0 ? 0.5 : 1) : 1;
+      if (window.REQUIEM_3D && window.REQUIEM_3D.state.use3DCharacters && window.REQUIEM_3D.state.playerRig) {
+        if (player.mesh) player.mesh.visible = false;
+        window.REQUIEM_3D.updatePlayerRig(player, lymphWarp, dt, ts);
+      } else {
+        if (player.mesh) player.mesh.visible = true;
+        player.mesh.position.set(player.x, player.y + (player.isDead ? 0.95 : (player.isResting ? 1.10 : 1.18)) + bob, player.isResting ? 0.15 : 0.2);
+        player.mesh.scale.set(sxScale, syScale, 1);
+        player.mesh.rotation.z = rotZ;
+        player.mesh.material.opacity = (!player.isDead && !lymphWarp.active && player.invuln > 0) ? (Math.sin(ts * 0.04) > 0 ? 0.5 : 1) : 1;
+      }
       if (player.isResting && player.restHopTimer <= 0) {
         player.shadow.position.set(player.x, 0.78, -0.22);
         player.shadow.scale.set(0.74, 0.52, 1);
@@ -5581,15 +5705,23 @@
         rqCamera.lookAt(camX + 0.6, camY - 0.9 - camZoom * 0.15, 0);
       }
 
-      const rp = rainPoints.geometry.attributes.position.array;
-      for (let i = 0; i < 260; i++) {
-        rp[i*3] -= dt * 2.5; rp[i*3+1] -= dt * 15;
-        if (rp[i*3+1] < 0) { rp[i*3+1] = 18; rp[i*3] = camX + (Math.random() - 0.5) * 44; }
+      if (window.REQUIEM_3D) {
+        window.REQUIEM_3D.updateAtmosphere(camX, dt, ts);
+      } else {
+        const rp = rainPoints.geometry.attributes.position.array;
+        for (let i = 0; i < 260; i++) {
+          rp[i*3] -= dt * 2.5; rp[i*3+1] -= dt * 15;
+          if (rp[i*3+1] < 0) { rp[i*3+1] = 18; rp[i*3] = camX + (Math.random() - 0.5) * 44; }
+        }
+        rainPoints.geometry.attributes.position.needsUpdate = true;
       }
-      rainPoints.geometry.attributes.position.needsUpdate = true;
 
       updateWorldOverlay();
-      rqRenderer.render(rqScene, rqCamera);
+      if (window.REQUIEM_3D) {
+        window.REQUIEM_3D.renderFrame(rqRenderer, rqScene, rqCamera, camX, rawDt, ts);
+      } else {
+        rqRenderer.render(rqScene, rqCamera);
+      }
       } catch (frameErr) {
         console.error(frameErr);
         if (window.__showRequiemError) window.__showRequiemError('Loop: ' + (frameErr.message || frameErr));
@@ -5729,10 +5861,12 @@
 
     function spawnBurst(x, y, hex, count) {
       for (let i = 0; i < count; i++) {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.18), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.9 }));
-        m.position.set(x, y, 0.3); fxGroup.add(m);
-        const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 6;
-        activeParticles.push({ mesh: m, life: 0.35, maxLife: 0.35, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
+        const m = window.REQUIEM_3D
+          ? window.REQUIEM_3D.createGlowParticleMesh(hex, 0.24 + Math.random() * 0.24)
+          : new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.18), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.9 }));
+        m.position.set(x, y, 0.34); fxGroup.add(m);
+        const a = Math.random() * Math.PI * 2, sp = 2.2 + Math.random() * 6.5;
+        activeParticles.push({ mesh: m, life: 0.38, maxLife: 0.38, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
       }
     }
 
@@ -5747,11 +5881,15 @@
         if (pt.spinZ) pt.mesh.rotation.z += pt.spinZ * dt;
         if (pt.grow) pt.mesh.scale.multiplyScalar(Math.max(0.05, 1 + pt.grow * dt));
         const alpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
-        if (pt.mesh.material) {
+        if (pt.mesh.userData && pt.mesh.userData.isShaderFade && pt.mesh.material && pt.mesh.material.uniforms && pt.mesh.material.uniforms.uAlpha) {
+          pt.mesh.material.uniforms.uAlpha.value = alpha;
+        } else if (pt.mesh.material) {
           pt.mesh.material.opacity = alpha * (pt.baseOpacity != null ? pt.baseOpacity : 1);
         } else if (pt.fadeChildren && pt.mesh.traverse) {
           pt.mesh.traverse(ch => {
-            if (ch.material && ch.material.transparent) {
+            if (ch.userData && ch.userData.isShaderFade && ch.material && ch.material.uniforms && ch.material.uniforms.uAlpha) {
+              ch.material.uniforms.uAlpha.value = alpha;
+            } else if (ch.material && ch.material.transparent) {
               if (ch.userData._bo == null) ch.userData._bo = ch.material.opacity;
               ch.material.opacity = alpha * ch.userData._bo;
             }
@@ -5763,7 +5901,20 @@
         const sp = activeSpirits[i]; sp.life -= dt;
         sp.mesh.position.x += sp.vx * dt; sp.mesh.position.y += sp.vy * dt;
         if (sp.onUpdate) sp.onUpdate(sp, dt);
-        sp.mesh.material.opacity = Math.max(0, (sp.life / sp.maxLife) * 0.96);
+        const u = Math.max(0, Math.min(1, sp.life / sp.maxLife));
+        // Smooth ethereal Ender Lilies fade-in (first 15%) and fade-out
+        const fade = u > 0.85 ? ((1 - u) / 0.15) : Math.min(1, u * 1.4);
+        if (sp.is3DSpirit) {
+          if (sp.glyph) { sp.glyph.rotation.z += dt * 4.5; sp.glyph.material.opacity = fade * 0.72; }
+          if (sp.spiritMeshes) {
+            for (let m = 0; m < sp.spiritMeshes.length; m++) {
+              const sm = sp.spiritMeshes[m];
+              sm.material.opacity = fade * (sm.userData._origOp != null ? sm.userData._origOp : 0.88);
+            }
+          }
+        } else if (sp.mesh.material) {
+          sp.mesh.material.opacity = Math.max(0, u * 0.96);
+        }
         if (sp.life <= 0) {
           if (sp.onRemove) sp.onRemove();
           fxGroup.remove(sp.mesh);
@@ -6744,6 +6895,7 @@
       openSpriteModal, closeSpriteModal, handleSpriteFile, resetSingleSprite, resetAllSprites, reloadHostedSprites, saveDriveBridgeUrl, clearDriveBridgeUrl, updateNormalStrength,
       toggleMenuDrawer, openWorldMapModal, closeWorldMapModal, lightAllLymphNodes, startLymphaticWarp,
       toggleCameraMode, cycleButtonSize, openCodexModal, unlockAllDrugs, summonTestCdiff, triggerTestDeath,
+      toggleHDVisuals, toggle3DCharMode, loadRoom,
       enterFullscreenLandscape, enableForcedLandscape, toggleForcedLandscape, dismissPortraitPrompt,
       resetGame, respawnAtBench, resetGameFromDeath, exportRenamedSpritesZip, exportAssetPack, importAssetPack,
       triggerInteract, triggerTakePill, triggerDash, triggerParry, triggerJump, triggerAttack, selectDrug, dismissLoadingScreen
@@ -6763,10 +6915,31 @@
         initControls();
         window.addEventListener('resize', checkOrientation);
         checkOrientation();
-        loadRoom(1, 10);
+        loadRoom(1, 10, false, true);
         updateHUD();
         renderSkillBar();
         requestAnimationFrame(animate);
+
+        // Preload Blender 3D GLB Models (Gothic Architecture, Hero Props, Player, Weapons, Spirits & Enemies)
+        if (window.REQUIEM_3D) {
+          setLoadingProgress(18, '🧊 正在載入 Blender 3D 哥德聖殿與白袍藥師模型...');
+          const ok3D = await window.REQUIEM_3D.preloadCoreAndStreamRest((pct) => {
+            setLoadingProgress(18 + Math.round(pct * 76), `🧊 載入 3D 模型資產 (${Math.round(pct * 100)}%)...`);
+          });
+          if (ok3D) {
+            window.REQUIEM_3D.buildPlayerRig3D(rqScene);
+            syncPlayer3DVisibility();
+            // Upgrade pill & dropped lantern to sculpted 3D Blender models
+            if (pillMesh) rqScene.remove(pillMesh);
+            pillMesh = create3DCapsulePill();
+            rqScene.add(pillMesh);
+            if (droppedLantern) rqScene.remove(droppedLantern);
+            droppedLantern = create3DDroppedLantern();
+            rqScene.add(droppedLantern);
+            // Rebuild starting sanctuary with full Blender gothic cathedral, props & 3D enemies
+            loadRoom(currentRoomId, player.x, player.isResting, false);
+          }
+        }
 
         await imgDB.open();
         const savedImgs = await imgDB.getAll();
@@ -6790,30 +6963,23 @@
           }
         });
 
-        // Auto-load sprites from Google Drive Bridge (if configured) or GitHub ./sprites/
-        const hasDriveBridge = !!getDriveBridgeUrl();
-        const isHttpHost = !!(window.location && /^https?:/.test(window.location.protocol));
-        if (hasDriveBridge || isHttpHost) {
-          setTimeout(() => dismissLoadingScreen(), 18000);
-          loadHostedSpritesFolder(false).then(() => {
-            setLoadingProgress(100, '✨ 準備完成，進入生命聖殿...');
-            setTimeout(() => dismissLoadingScreen(), 220);
-            if (!isHttpHost) return;
-            // Optional fallback: also support hosted requiem_assets_pack.json (e.g. for custom BGM/SFX or missing sprites)
-            fetch('./requiem_assets_pack.json')
-              .then(r => r.ok ? r.json() : null)
-              .then(pack => {
-                if (!pack) return;
-                if (Array.isArray(pack.sprites)) {
-                  pack.sprites = pack.sprites.filter(it => it.key && !customSpriteKeys.has(it.key) && !hostedSpriteKeys.has(it.key));
-                }
-                applyParsedAssetPack(pack, false);
-              })
-              .catch(() => {});
-          }).catch(() => dismissLoadingScreen());
+        // With Blender 3D models loaded directly, dismiss loading screen immediately — no external PNG wait needed!
+        if (window.REQUIEM_3D && window.REQUIEM_3D.state.ready) {
+          setLoadingProgress(100, '✨ 3D 哥德聖殿載入完成，歡迎歸來，白袍藥師...');
+          setTimeout(() => dismissLoadingScreen(), 220);
         } else {
-          setLoadingProgress(100, '✨ 載入完成！');
-          setTimeout(() => dismissLoadingScreen(), 180);
+          const hasDriveBridge = !!getDriveBridgeUrl();
+          const isHttpHost = !!(window.location && /^https?:/.test(window.location.protocol));
+          if (hasDriveBridge || isHttpHost) {
+            setTimeout(() => dismissLoadingScreen(), 18000);
+            loadHostedSpritesFolder(false).then(() => {
+              setLoadingProgress(100, '✨ 準備完成，進入生命聖殿...');
+              setTimeout(() => dismissLoadingScreen(), 220);
+            }).catch(() => dismissLoadingScreen());
+          } else {
+            setLoadingProgress(100, '✨ 載入完成！');
+            setTimeout(() => dismissLoadingScreen(), 180);
+          }
         }
       } catch (err) {
         console.error(err);
@@ -6821,7 +6987,7 @@
       }
     };
 
-    if (window.THREE) {
+    if (window.THREE && window.__threeAddonsReady) {
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => window.bootRequiemGame(), { once: true });
       } else {
@@ -6829,7 +6995,7 @@
       }
     }
     window.addEventListener('load', () => {
-      if (window.THREE && !hasBooted) window.bootRequiemGame();
+      if (window.THREE && window.__threeAddonsReady && !hasBooted) window.bootRequiemGame();
     }, { once: true });
     })();
   </script>
