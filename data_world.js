@@ -1,540 +1,607 @@
 // =============================================================================
-// 《白袍鎮魂曲：抗菌譜探險》 模組二：Ender Lilies 風格 8 大器官連貫式多層世界 (data_world.js)
-// 重構為 8 大器官 × 6 種截然不同地形架構（共 48 座寬幅連貫區域）：
-//   • Sub 1：聖殿樞紐（淋巴祭壇、大型長椅路燈、藥局、緩步出廊）
-//   • Sub 2：階梯石台迴廊（真實立體高低差石台 solids、下沉石階、燭台與殘拱）
-//   • Sub 3：斷橋裂谷（真實可墜落深淵斷裂 gaps、懸浮殘橋跳躍、高空秘道）
-//   • Sub 4：多層鐘塔攀爬（四層立體哥德閣樓攀爬至高台精靈聖龕）
-//   • Sub 5：試煉長殿（寬幅大廳、雙層狙擊台、機關結晶與強敵守衛／VRE 中繼 Boss）
-//   • Sub 6：Boss 大聖堂（石階入場、對稱高台與區域終極 Boss 戰）
-// 100% 保留全 8 座淋巴節點、15 位精靈解鎖節奏、23 種病原體與 9 隻 Boss！
+// 《白袍鎮魂曲：抗菌譜探險》 模組二 v4：8 大器官無縫連貫銀河惡魔城大世界 (data_world.js)
+// ・徹底擺脫「一格一格房間黑屏切換」：1 大器官 = 1 張 256 單位超寬無縫連續探索大地圖！
+// ・內建五大探索與互動環境機制：
+//     1) 🌊 水下潛泳水窟 (waterZones)：浮力潛泳、氧氣換氣、水底隱藏寶箱與暗道
+//     2) 🌬️ 上升氣流／支氣管風道 (windZones)：垂直氣流托升、橫向高速風道飛躍天頂
+//     3) 🧱 可破壞裂縫菌膜牆 (secretWalls)：揮劍或下墜斬震碎，揭開背後隱藏聖物密室
+//     4) ⚙️ 單向捷徑鐵門拉桿 (levers)：繞路探索後拉下機關打通捷徑
+//     5) 💎 8 大臨床聖物 (RELICS) ＋ 24 隱藏寶箱與白百合記憶殘片 (treasures)
+// ・完整保留全部 8 座淋巴節點、4 間藥局商店、14 個抗生素精靈聖匣與 9 場 Boss 戰
 // =============================================================================
 (function (global) {
   'use strict';
 
-  const MAP_CANVAS_W = 1120;
-  const MAP_CANVAS_H = 520;
-  const SUBS_PER_REGION = 6;
+  const MAP_CANVAS_W = 1080;
+  const MAP_CANVAS_H = 540;
 
   // ---------------------------------------------------------------------------
-  // 1. 8 大器官區域設定（每區 6 座寬幅連貫關卡，共 48 區）
+  // 1. 八大隱藏臨床聖物（永久被動探索與戰鬥強化）
+  // ---------------------------------------------------------------------------
+  const RELICS = {
+    lily_plume: {
+      id: 'lily_plume', regionId: 1, icon: '🤍', name: '白百合羽飾',
+      effect: '跳躍力 +14%・空中滯空更輕盈',
+      desc: '藏於表皮聖殿地下水渠深處的純白百合飾羽，令白袍藥師步伐如羽翼般輕靈。'
+    },
+    alveolar_mask: {
+      id: 'alveolar_mask', regionId: 2, icon: '🫧', name: '肺泡氧氣面罩',
+      effect: '水下氧氣消耗 -65%・水下泳速 +28%',
+      desc: '氣道鐘塔風道頂端遺留的銀製呼吸面罩，可在深水暗窟從容潛泳探索。'
+    },
+    silver_steth: {
+      id: 'silver_steth', regionId: 3, icon: '🩺', name: '銀質共振聽診器',
+      effect: '完美格擋回復 +16 HP 與 +25 金幣',
+      desc: '能聽見細微病原脈動的聖殿聽診器，將危機化為治癒與回報。'
+    },
+    bbb_key: {
+      id: 'bbb_key', regionId: 4, icon: '🔮', name: '星界血腦鑰匙',
+      effect: '所有精靈冷卻時間 -14%',
+      desc: '雕琢著腦膜星紋的結晶鑰匙，讓抗生素精靈的召喚迴響更迅速。'
+    },
+    cardiac_crest: {
+      id: 'cardiac_crest', regionId: 5, icon: '💓', name: '金脈節律心符',
+      effect: '最大生命 +35・基礎防禦 +4',
+      desc: '隨主動脈微光律動的黃金聖徽，賜予堅實的生命守護。'
+    },
+    sterile_gloves: {
+      id: 'sterile_gloves', regionId: 6, icon: '🧤', name: '無菌抗酸護手',
+      effect: '基礎攻擊 +5・菌群失調反傷減半',
+      desc: '浸潤聖潔藥露的修道護手，抵禦深窖消化液與厭氧毒霧侵蝕。'
+    },
+    nephron_dew: {
+      id: 'nephron_dew', regionId: 7, icon: '💧', name: '腎元純化露滴',
+      effect: '藥丸攜帶上限 +2・單顆回復量 +20%',
+      desc: '腎盂清泉凝結的永恆露滴，大幅增強續航與腎臟負擔耐受。'
+    },
+    requiem_seal: {
+      id: 'requiem_seal', regionId: 8, icon: '👑', name: '白袍鎮魂聖徽',
+      effect: '全傷害 +18%・Combo 增傷上限提升至 +36%',
+      desc: '白袍大藥師世代相傳的最終鎮魂徽章，喚醒體內所有抗生素精靈的極致共鳴。'
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // 2. 八大器官連續大世界設定
   // ---------------------------------------------------------------------------
   const ORGAN_REGIONS = [
     {
-      id: 1, key: 'skin', short: '表皮藥局', name: '1. 表皮與祈禱藥局', organ: '皮膚軟組織',
-      lymphId: 'lymph_skin', lymphName: '表皮腋下淋巴結', lymphDesc: '祈禱藥局與表皮石橋樞紐',
-      color: '#38bdf8', tint: 0x162238, fog: 0x0b1322, rowY: 28,
-      baseLv: 1, bossType: 'ca_mrsa', bossRoomSub: 6,
-      mobsEarly: ['strep', 'pyogenes'],
-      mobsLate:  ['strep', 'pyogenes', 'ecoli'],
-      subNames: [
-        '祈禱藥局中庭', '角質石階外廊', '真皮斷橋裂隙', '雙生聖殿鐘塔', '琥珀獵人長廊', '膿瘍領主大聖堂'
-      ]
+      id: 1, key: 'skin', name: '一・表皮藥局聖殿', short: '表皮藥局', color: '#38bdf8',
+      tint: 0x38bdf8, fog: 0x0b1526, baseLv: 1, rowY: 36,
+      lymphId: 'lymph_skin', lymphName: '表皮腋下淋巴結', lymphDesc: '1-表皮聖殿起點',
+      mobsEarly: ['strep', 'pyogenes'], mobsLate: ['pyogenes', 'strep', 'ecoli'],
+      bossType: 'ca_mrsa', bossName: 'CA-MRSA 膿瘍領主',
+      relicId: 'lily_plume', hasShop: true,
+      subZones: [
+        { x1: 0,   x2: 46,  name: '祈禱藥局中庭' },
+        { x1: 46,  x2: 92,  name: '角質石階外廊' },
+        { x1: 92,  x2: 136, name: '地下水渠暗窟' },
+        { x1: 136, x2: 176, name: '真皮斷橋與風塔' },
+        { x1: 176, x2: 214, name: '琥珀獵人迴廊' },
+        { x1: 214, x2: 260, name: '膿瘍領主大聖堂' }
+      ],
+      pickups: [
+        { x: 158, y: 10.6, drugId: 'augmentin',   label: '聖盾雙生騎士 (Augmentin)' },
+        { x: 198, y: 5.8,  drugId: 'doxycycline', label: '琥珀獵人 (Doxycycline)' }
+      ],
+      lore: { title: '白百合手記 I・表皮初淪', desc: '「金黃膿霧自毛囊滲入祈禱室，唯有正確的 β-內醯胺禱詞能止住潰瘍蔓延。」' }
     },
     {
-      id: 2, key: 'uri', short: '上呼吸道', name: '2. 咽喉與支氣管石廊', organ: '上呼吸道',
-      lymphId: 'lymph_uri', lymphName: '咽後頸上淋巴結', lymphDesc: '咽喉與支氣管石廊入口據點',
-      color: '#67e8f9', tint: 0x142c3d, fog: 0x091924, rowY: 88,
-      baseLv: 3, bossType: 'hib_boss', bossRoomSub: 6,
-      mobsEarly: ['strep', 'haemo'],
-      mobsLate:  ['haemo', 'myco', 'legion'],
-      subNames: [
-        '咽喉十字樞紐', '扁桃腺階梯廊', '聲門氣流斷橋', '星塵弓靈鐘塔', '疾風刺客試煉殿', '產酶巨蛾尖塔殿'
-      ]
+      id: 2, key: 'uri', name: '二・上呼吸道迴廊', short: '上呼吸道', color: '#2dd4bf',
+      tint: 0x2dd4bf, fog: 0x091a1d, baseLv: 3, rowY: 98,
+      lymphId: 'lymph_uri', lymphName: '頸部深層淋巴結', lymphDesc: '2-上呼吸道起點',
+      mobsEarly: ['haemo', 'myco'], mobsLate: ['haemo', 'strep', 'myco'],
+      bossType: 'hib_boss', bossName: '產酶巨蛾 H. influenzae',
+      relicId: 'alveolar_mask', hasShop: false,
+      subZones: [
+        { x1: 0,   x2: 46,  name: '鼻腔玄關聖庭' },
+        { x1: 46,  x2: 92,  name: '鼻竇迴音石階' },
+        { x1: 92,  x2: 136, name: '扁桃腺淹水暗渠' },
+        { x1: 136, x2: 176, name: '聲門上升風道塔' },
+        { x1: 176, x2: 214, name: '纖毛疾風試煉殿' },
+        { x1: 214, x2: 260, name: '產酶巨蛾尖塔殿' }
+      ],
+      pickups: [
+        { x: 158, y: 10.6, drugId: 'azithromycin', label: '星塵弓靈 (Azithromycin)' },
+        { x: 198, y: 5.8,  drugId: 'levofloxacin', label: '疾風刺客 (Levofloxacin)' }
+      ],
+      lore: { title: '白百合手記 II・無壁幽影', desc: '「支原體沒有細胞壁，普通聖劍穿過如空霧；必須召請大環內酯與氟喹諾酮星矢。」' }
     },
     {
-      id: 3, key: 'lung', short: '迷霧肺塔', name: '3. 迷霧肺泡高塔', organ: '下呼吸道／肺 (Daptomycin失活)',
-      lymphId: 'lymph_lung', lymphName: '肺門支氣管淋巴結', lymphDesc: '迷霧肺泡高塔下層補給點',
-      color: '#2dd4bf', tint: 0x0f2f3c, fog: 0x071c24, rowY: 148,
-      baseLv: 4, bossType: 'pseudo', bossRoomSub: 6,
+      id: 3, key: 'lung', name: '三・肺部高塔與支氣管', short: '肺部高塔', color: '#60a5fa',
+      tint: 0x60a5fa, fog: 0x0a1428, baseLv: 5, rowY: 160,
+      lymphId: 'lymph_lung', lymphName: '肺門支氣管淋巴結', lymphDesc: '3-肺部高塔起點',
+      mobsEarly: ['legion', 'kleb'], mobsLate: ['kleb', 'legion', 'tb'],
+      bossType: 'pseudo', bossName: '綠膿桿菌王 P. aeruginosa',
+      relicId: 'silver_steth', hasShop: true,
       surfactantZone: true,
-      mobsEarly: ['myco', 'legion', 'kleb'],
-      mobsLate:  ['kleb', 'legion', 'tb'],
-      subNames: [
-        '肺泡水霧大廳', '表面張力素階廊', '氣胸深淵斷橋', '蒼藍長槍觀星塔', '銀翼舞者生物膜廳', '毒霧肺泡大聖堂'
-      ]
+      subZones: [
+        { x1: 0,   x2: 46,  name: '氣管分岔聖門' },
+        { x1: 46,  x2: 92,  name: '支氣管石階大廳' },
+        { x1: 92,  x2: 136, name: '肺積水潛泳暗池' },
+        { x1: 136, x2: 176, name: '肺泡上升氣流觀星塔' },
+        { x1: 176, x2: 214, name: '銀翼生物膜長殿' },
+        { x1: 214, x2: 260, name: '毒霧肺泡大聖堂' }
+      ],
+      pickups: [
+        { x: 158, y: 10.6, drugId: 'cefepime', label: '蒼藍長槍騎士 (Cefepime)' },
+        { x: 198, y: 5.8,  drugId: 'tazocin',  label: '銀翼劍舞者 (Tazocin)' }
+      ],
+      lore: { title: '白百合手記 III・表面張力素之霧', desc: '「肺泡表層的脂霧會吞噬達托黴素雷鞭；唯有抗綠膿蒼藍長槍與銀翼雙刃能切開毒幕。」' }
     },
     {
-      id: 4, key: 'cns', short: '血腦尖塔', name: '4. 血腦屏障尖塔', organ: '中樞神經系統 (BBB光膜減傷)',
-      lymphId: 'lymph_cns', lymphName: '頸深腦膜淋巴結', lymphDesc: '血腦屏障尖塔前哨據點',
-      color: '#a5b4fc', tint: 0x1e2247, fog: 0x0e1026, rowY: 208,
-      baseLv: 5, bossType: 'meningo_boss', bossRoomSub: 6,
-      bbbFromSub: 4,
-      mobsEarly: ['haemo', 'meningo', 'strep'],
-      mobsLate:  ['meningo', 'kleb', 'esbl'],
-      subNames: [
-        '血腦屏障前哨', '硬腦膜星光石階', '蛛網膜深淵斷橋', '蒼穹光槍星界塔', '脈絡叢光膜長殿', '腦膜聖潔大聖堂'
-      ]
+      id: 4, key: 'cns', name: '四・腦部血腦屏障尖塔', short: '腦部尖塔', color: '#818cf8',
+      tint: 0x818cf8, fog: 0x0d102b, baseLv: 7, rowY: 222,
+      lymphId: 'lymph_cns', lymphName: '枕下腦膜淋巴通道', lymphDesc: '4-腦部尖塔起點',
+      mobsEarly: ['meningo', 'strep'], mobsLate: ['meningo', 'kleb', 'haemo'],
+      bossType: 'meningo_boss', bossName: '抗藥腦膜炎守衛',
+      relicId: 'bbb_key', hasShop: false,
+      bbbFromX: 110,
+      subZones: [
+        { x1: 0,   x2: 46,  name: '顱底白石迴廊' },
+        { x1: 46,  x2: 92,  name: '硬腦膜石階長梯' },
+        { x1: 92,  x2: 136, name: '腦脊髓液幽深暗湖' },
+        { x1: 136, x2: 176, name: '血腦屏障星界風塔' },
+        { x1: 176, x2: 214, name: '脈絡叢審判迴廊' },
+        { x1: 214, x2: 260, name: '腦膜聖潔大聖堂' }
+      ],
+      pickups: [
+        { x: 158, y: 10.6, drugId: 'ceftriaxone', label: '蒼穹光槍姬 (Ceftriaxone)' }
+      ],
+      lore: { title: '白百合手記 IV・星界血腦關隘', desc: '「唯有能穿透血腦屏障的頭孢曲松、頭孢吡肟、美羅培南與利奈唑胺，方能觸及神殿核心。」' }
     },
     {
-      id: 5, key: 'heart', short: '心臟血流', name: '5. 心臟與血流大迴廊', organ: '循環系統／心血中樞',
-      lymphId: 'lymph_heart', lymphName: '縱膈心血淋巴總幹', lymphDesc: '連接全器官的心臟血流中樞',
-      color: '#f43f5e', tint: 0x2d1726, fog: 0x180a14, rowY: 268,
-      baseLv: 6, bossType: 'mrsa', bossRoomSub: 6,
-      mobsEarly: ['entero', 'pyogenes', 'ecoli'],
-      mobsLate:  ['entero', 'kleb', 'esbl'],
-      subNames: [
-        '主動脈大迴廊', '三尖瓣紅石階', '心肌血淵斷橋', '金珀戰錘鐘樓', '雷霆光鞭奔湧殿', '抗藥審判大心室'
-      ]
+      id: 5, key: 'heart', name: '五・心臟與主動脈迴廊', short: '心臟血脈', color: '#fbbf24',
+      tint: 0xfbbf24, fog: 0x1a1014, baseLv: 9, rowY: 284,
+      lymphId: 'lymph_heart', lymphName: '縱膈心包淋巴結', lymphDesc: '5-心臟血脈起點',
+      mobsEarly: ['strep', 'entero'], mobsLate: ['entero', 'pyogenes', 'strep'],
+      bossType: 'mrsa', bossName: 'MRSA 抗藥金黃領主',
+      relicId: 'cardiac_crest', hasShop: true,
+      subZones: [
+        { x1: 0,   x2: 46,  name: '主動脈大迴廊' },
+        { x1: 46,  x2: 92,  name: '瓣膜金階殿堂' },
+        { x1: 92,  x2: 136, name: '深紅血流潛泳渠' },
+        { x1: 136, x2: 176, name: '心房脈衝風塔' },
+        { x1: 176, x2: 214, name: '雷霆光鞭奔湧殿' },
+        { x1: 214, x2: 260, name: '抗藥審判大心室' }
+      ],
+      pickups: [
+        { x: 158, y: 10.6, drugId: 'vancomycin', label: '金珀聖錘守護者 (Vancomycin)' },
+        { x: 198, y: 5.8,  drugId: 'daptomycin', label: '雷霆光鞭使 (Daptomycin)' }
+      ],
+      lore: { title: '白百合手記 V・萬古金錘之誓', desc: '「當心瓣膜覆滿耐甲氧西林金盾，唯有萬古黴素重錘與達托黴素雷鞭能擊碎贅生物。」' }
     },
     {
-      id: 6, key: 'gi', short: '腹腔暗窖', name: '6. 腹腔暗影地窖', organ: '腸胃道／厭氧腹腔',
-      lymphId: 'lymph_gi', lymphName: '腸繫膜深層淋巴結', lymphDesc: '腹腔暗影地窖入口節點',
-      color: '#c084fc', tint: 0x201833, fog: 0x110b1f, rowY: 328,
-      baseLv: 7, bossType: 'cdiff', bossRoomSub: 6,
-      mobsEarly: ['entero', 'ecoli', 'bact'],
-      mobsLate:  ['bact', 'candida', 'esbl'],
-      subNames: [
-        '腹腔暗影前廊', '胃酸石渠階廳', '腸繫膜深淵斷橋', '幽紫提燈修道塔', '翡翠聖杯胞子殿', '偽膜深窖大聖堂'
-      ]
+      id: 6, key: 'gi', name: '六・胃腸道深窖', short: '胃腸深窖', color: '#a855f7',
+      tint: 0xa855f7, fog: 0x130b1f, baseLv: 11, rowY: 346,
+      lymphId: 'lymph_gi', lymphName: '腸繫膜深窖淋巴結', lymphDesc: '6-胃腸深窖起點',
+      mobsEarly: ['ecoli', 'bact'], mobsLate: ['bact', 'candida', 'ecoli'],
+      bossType: 'cdiff', bossName: '困難梭狀桿菌王 C. difficile',
+      relicId: 'sterile_gloves', hasShop: false,
+      subZones: [
+        { x1: 0,   x2: 46,  name: '胃幽門沉降聖口' },
+        { x1: 46,  x2: 92,  name: '絨毛石階密廊' },
+        { x1: 92,  x2: 136, name: '消化液幽暗潛池' },
+        { x1: 136, x2: 176, name: '幽紫提燈氣流塔' },
+        { x1: 176, x2: 214, name: '翡翠聖杯胞子殿' },
+        { x1: 214, x2: 260, name: '偽膜深窖大聖堂' }
+      ],
+      pickups: [
+        { x: 158, y: 10.6, drugId: 'metronidazole', label: '幽紫提燈修女 (Metronidazole)' },
+        { x: 198, y: 5.8,  drugId: 'fluconazole',   label: '翡翠聖杯修女 (Fluconazole)' }
+      ],
+      lore: { title: '白百合手記 VI・厭氧與菌群失衡', desc: '「濫用廣效藥將喚醒深窖裡的偽膜巨獸；幽紫提燈與口服萬古黴素方是最終解藥。」' }
     },
     {
-      id: 7, key: 'renal', short: '腎臟濾廊', name: '7. 腎臟濾清迴廊', organ: '泌尿道／腎臟瀑布',
-      lymphId: 'lymph_renal', lymphName: '腎門濾清淋巴結', lymphDesc: '腎臟濾清瀑布迴廊據點',
-      color: '#fbbf24', tint: 0x132b36, fog: 0x09181f, rowY: 388,
-      baseLv: 8, bossType: 'esbl_boss', bossRoomSub: 6,
-      mobsEarly: ['ecoli', 'kleb', 'entero'],
-      mobsLate:  ['esbl', 'candida', 'acineto'],
-      subNames: [
-        '腎皮質瀑布中庭', '近曲小管石階', '亨利氏環水淵橋', '白金熾天使聖塔', '水解酶水晶長殿', '腎盂濾網大聖堂'
-      ]
+      id: 7, key: 'renal', name: '七・腎臟與泌尿道水道', short: '腎臟水道', color: '#34d399',
+      tint: 0x34d399, fog: 0x071a16, baseLv: 13, rowY: 408,
+      lymphId: 'lymph_renal', lymphName: '腹膜後腎門淋巴結', lymphDesc: '7-腎臟水道起點',
+      mobsEarly: ['ecoli', 'entero'], mobsLate: ['esbl', 'entero', 'candida'],
+      bossType: 'esbl_boss', bossName: 'ESBL 超廣譜抗藥領主',
+      relicId: 'nephron_dew', hasShop: true,
+      subZones: [
+        { x1: 0,   x2: 46,  name: '腎皮質瀑布中庭' },
+        { x1: 46,  x2: 92,  name: '鮑氏囊拱橋石階' },
+        { x1: 92,  x2: 136, name: '遠曲小管深水暗渠' },
+        { x1: 136, x2: 176, name: '白金熾天使水霧風塔' },
+        { x1: 176, x2: 214, name: '集尿管雙水閘長殿' },
+        { x1: 214, x2: 260, name: '腎盂濾網大聖堂' }
+      ],
+      pickups: [
+        { x: 158, y: 10.6, drugId: 'meropenem', label: '白金熾天使 (Meropenem)' }
+      ],
+      lore: { title: '白百合手記 VII・最後防線碳青黴烯', desc: '「產 ESBL 的銀甲菌群能瓦解多數頭孢菌素；白金熾天使美羅培南的羽光仍能淨化之，但切記慎用。」' }
     },
     {
-      id: 8, key: 'icu', short: 'ICU 深淵', name: '8. ICU 終焉深淵', organ: '骨髓與終局核心',
-      lymphId: 'lymph_icu', lymphName: '深淵骨髓淋巴聖匣', lymphDesc: 'ICU 終焉深淵最底層前哨',
-      color: '#fb7185', tint: 0x26101c, fog: 0x12060c, rowY: 448,
-      baseLv: 9, bossType: 'crab', bossRoomSub: 6, midBossType: 'vre', midBossRoomSub: 4,
-      mobsEarly: ['entero', 'esbl', 'acineto'],
-      mobsLate:  ['acineto', 'tb', 'esbl', 'candida'],
-      subNames: [
-        'ICU 深淵前哨', '呼吸器高階長廊', '赤紅星火深淵橋', 'VRE 鎖鏈審判塔', '禁忌黑荊棘血殿', '終局 CRAB 審判座'
-      ]
+      id: 8, key: 'icu', name: '八・ICU 終焉深淵', short: 'ICU 深淵', color: '#f43f5e',
+      tint: 0xf43f5e, fog: 0x180710, baseLv: 15, rowY: 470,
+      lymphId: 'lymph_icu', lymphName: '終焉核心淋巴聖壇', lymphDesc: '8-ICU 深淵起點',
+      mobsEarly: ['esbl', 'acineto'], mobsLate: ['acineto', 'candida', 'tb'],
+      midBossType: 'vre', bossType: 'crab', bossName: '終局 CRAB 泛抗藥審判神',
+      relicId: 'requiem_seal', hasShop: false,
+      subZones: [
+        { x1: 0,   x2: 46,  name: '隔離病房深淵前哨' },
+        { x1: 46,  x2: 92,  name: '呼吸器導管石階' },
+        { x1: 92,  x2: 136, name: '無菌寒液深淵暗潭' },
+        { x1: 136, x2: 176, name: 'VRE 鎖鏈審判風塔' },
+        { x1: 176, x2: 214, name: '禁忌黑荊棘血殿' },
+        { x1: 214, x2: 260, name: '終局 CRAB 審判座' }
+      ],
+      pickups: [
+        { x: 122, y: 5.4,  drugId: 'linezolid', label: '赤紅星火法師 (Linezolid)' },
+        { x: 198, y: 5.8,  drugId: 'colistin',  label: '禁忌黑荊棘魔女 (Colistin)' }
+      ],
+      lore: { title: '白百合手記 VIII・白袍鎮魂曲', desc: '「即便泛抗藥深淵降臨，赤紅星火與最後防線黑荊棘仍會響應祈禱，直到所有器官重歸寂靜純白。」' }
     }
   ];
 
   // ---------------------------------------------------------------------------
-  // 2. 14 個可拾取精靈聖匣（緊密嵌於對應 Boss 前的鐘塔頂層或長殿聖壇！）
+  // 3. 8 座區域淋巴傳送節點
   // ---------------------------------------------------------------------------
-  const PICKUP_TABLE = {
-    4:  { drugId: 'augmentin',     x: 38, y: 8.2 }, // 1-4 雙生聖殿鐘塔頂層
-    5:  { drugId: 'doxycycline',   x: 56, y: 5.5 }, // 1-5 琥珀獵人長廊 (克制 1-6 CA-MRSA)
-    10: { drugId: 'azithromycin',  x: 38, y: 8.2 }, // 2-4 星塵弓靈鐘塔頂層
-    11: { drugId: 'levofloxacin',  x: 56, y: 5.5 }, // 2-5 疾風刺客試煉殿
-    16: { drugId: 'cefepime',      x: 38, y: 8.2 }, // 3-4 蒼藍長槍觀星塔 (克制 3-6 綠膿)
-    17: { drugId: 'tazocin',       x: 56, y: 5.5 }, // 3-5 銀翼舞者生物膜廳
-    22: { drugId: 'ceftriaxone',   x: 38, y: 8.2 }, // 4-4 蒼穹光槍星界塔 (穿透 BBB)
-    28: { drugId: 'vancomycin',    x: 38, y: 8.2 }, // 5-4 金珀戰錘鐘樓 (破紅晶盾)
-    29: { drugId: 'daptomycin',    x: 56, y: 5.5 }, // 5-5 雷霆光鞭奔湧殿
-    34: { drugId: 'metronidazole', x: 38, y: 8.2 }, // 6-4 幽紫提燈修道塔 (顯形厭氧菌)
-    35: { drugId: 'fluconazole',   x: 56, y: 5.5 }, // 6-5 翡翠聖杯胞子殿 (專克念珠菌)
-    40: { drugId: 'meropenem',     x: 38, y: 8.2 }, // 7-4 白金熾天使聖塔 (專克 7-6 ESBL)
-    45: { drugId: 'linezolid',     x: 54, y: 5.6 }, // 8-3 赤紅星火深淵橋 (專克 8-4 VRE)
-    47: { drugId: 'colistin',      x: 56, y: 5.5 }  // 8-5 禁忌黑荊棘血殿 (終局專克 8-6 CRAB)
-  };
-
-  // ---------------------------------------------------------------------------
-  // 3. 8 座區域淋巴節點（設於每大區 Sub 1：1, 7, 13, 19, 25, 31, 37, 43）
-  // ---------------------------------------------------------------------------
-  const MAP_START_X = 210;
-  const MAP_STEP_X = 144;
-  const MAP_BOX_W = 114;
-  const MAP_BOX_H = 38;
-
   const LYMPH_NODES = {};
-  ORGAN_REGIONS.forEach((reg, idx) => {
-    const firstRoomId = idx * SUBS_PER_REGION + 1;
+  ORGAN_REGIONS.forEach(reg => {
     LYMPH_NODES[reg.lymphId] = {
       id: reg.lymphId,
       regionId: reg.id,
-      roomId: firstRoomId,
+      roomId: reg.id,
       x: 7.5,
       name: reg.lymphName,
       desc: reg.lymphDesc,
-      mapX: MAP_START_X + 16,
-      mapY: reg.rowY + Math.floor(MAP_BOX_H / 2)
+      mapX: 86,
+      mapY: reg.rowY + 22
     };
   });
 
   // ---------------------------------------------------------------------------
-  // 4. 六大建築地形樣板（真實立體石台 solids、深淵斷橋 gaps、多層閣樓 platforms、環境裝飾 props）
+  // 4. 連續大世界地形建構器（每器官 260 單位：聖殿→立體石階→水下暗窟→風道鐘塔→秘密牆→試煉殿→Boss大聖堂）
   // ---------------------------------------------------------------------------
-  function buildStageArchitecture(roomId, reg, sub, isMainBoss, isMidBoss, pickup) {
+  function buildContinuousOrganLayout(reg) {
     const r = reg.id;
-    // Sub 1: Sanctuary Hub — 寬廣聖殿起點＋緩步右側高階外廊
-    if (sub === 1) {
-      const width = 68;
-      return {
-        width,
-        archetype: 'sanctuary',
-        solids: [
-          { x: 42, w: 12, h: 1.5 },
-          { x: 54, w: 10, h: 2.6 },
-        ],
-        gaps: [],
-        platforms: [
-          { x: 32, y: 2.6, w: 6.5 },
-          { x: 48, y: 4.8, w: 7.5 },
-        ],
-        decor: [
-          { type: 'candelabra', x: 26 },
-          { type: 'candelabra', x: 42, y: 1.5 },
-          { type: 'ruined_arch', x: 36 },
-          { type: 'crystal_cluster', x: 54, y: 2.6 },
-          { type: 'fg_pillar', x: 30 },
-          { type: 'fg_pillar', x: 58 },
-        ]
-      };
-    }
+    const width = 260;
+    const flip = (r % 2 === 0);
 
-    // Sub 2: Stepped Terrace Cloister — 起伏立體石階、上下雙路線分岔！
-    if (sub === 2) {
-      const width = 78;
-      const flip = (r % 2 === 0);
-      return {
-        width,
-        archetype: 'terrace',
-        solids: flip ? [
-          { x: 18, w: 11, h: 1.8 },
-          { x: 33, w: 14, h: 3.2 },
-          { x: 51, w: 12, h: 1.6 },
-          { x: 65, w: 9,  h: 2.4 },
-        ] : [
-          { x: 20, w: 10, h: 1.4 },
-          { x: 36, w: 12, h: 2.8 },
-          { x: 49, w: 10, h: 4.0 },
-          { x: 63, w: 11, h: 1.8 },
-        ],
-        gaps: [],
-        platforms: [
-          { x: 26, y: 4.2, w: 7 },
-          { x: 42, y: 6.0, w: 8 },
-          { x: 58, y: 4.5, w: 7.5 },
-        ],
-        decor: [
-          { type: 'ruined_arch', x: 18 },
-          { type: 'candelabra', x: 33, y: flip ? 3.2 : 0 },
-          { type: 'crystal_cluster', x: 49, y: flip ? 0 : 4.0 },
-          { type: 'ruined_arch', x: 62 },
-          { type: 'fg_pillar', x: 24 },
-          { type: 'fg_pillar', x: 52 },
-        ]
-      };
-    }
+    // Real floor gaps:
+    //  Gap 1 (x=94..128): SWIMMABLE UNDERWATER BASIN! (Instead of instant death, you dive into water down to y = -4.2!)
+    //  Gap 2 (x=140..150): Glowing Updraft Wind Chasm (updraft carries you up to the 4-story Bell-Tower Spire!)
+    //  Gap 3 (x=176..184): Narrow broken bridge jump right before mid-organ respite bench
+    const gaps = [
+      { x1: 94,  x2: 128, isWater: true },
+      { x1: 140, x2: 150, isWater: false },
+      { x1: 176, x2: 184, isWater: false }
+    ];
 
-    // Sub 3: Chasm of Broken Bridges — 真實深淵裂谷跳躍＋懸浮殘橋＋高空密道！
-    if (sub === 3) {
-      const width = 82;
-      return {
-        width,
-        archetype: 'chasm',
-        solids: [
-          { x: 14, w: 8, h: 1.2 },
-          { x: 41, w: 10, h: 1.8 },
-          { x: 68, w: 10, h: 1.4 },
-        ],
-        gaps: [
-          { x1: 20.5, x2: 33.5 },
-          { x1: 48.0, x2: 61.0 },
-        ],
-        platforms: [
-          { x: 24.5, y: 1.6, w: 5.5 },
-          { x: 30.2, y: 2.9, w: 5.5 },
-          { x: 41.0, y: 5.0, w: 7.5 },
-          { x: 52.0, y: 2.5, w: 5.5 },
-          { x: 57.8, y: 3.6, w: 5.5 },
-          ...(pickup ? [{ x: pickup.x, y: Number((pickup.y - 0.8).toFixed(1)), w: 8.5 }] : []),
-        ],
-        decor: [
-          { type: 'candelabra', x: 14, y: 1.2 },
-          { type: 'crystal_cluster', x: 41, y: 1.8 },
-          { type: 'candelabra', x: 68, y: 1.4 },
-          { type: 'ruined_arch', x: 41 },
-          { type: 'fg_pillar', x: 16 },
-          { type: 'fg_pillar', x: 66 },
-        ]
-      };
-    }
-
-    // Sub 4: Vertical Bell-Tower Spire (Or Mid-Boss Arena in Region 8!)
-    if (sub === 4) {
-      if (isMidBoss) {
-        const width = 66;
-        return {
-          width,
-          archetype: 'boss',
-          solids: [
-            { x: 10, w: 8, h: 1.2 },
-            { x: 56, w: 8, h: 1.2 },
-          ],
-          gaps: [],
-          platforms: [
-            { x: 21, y: 3.0, w: 7.5 },
-            { x: 33, y: 4.8, w: 9.0 },
-            { x: 45, y: 3.0, w: 7.5 },
-          ],
-          decor: [
-            { type: 'candelabra', x: 16 },
-            { type: 'candelabra', x: 50 },
-            { type: 'crystal_cluster', x: 33 },
-            { type: 'ruined_arch', x: 33 },
-          ]
-        };
-      }
-      const width = 72;
-      return {
-        width,
-        archetype: 'spire',
-        solids: [
-          { x: 16, w: 10, h: 1.6 },
-          { x: 38, w: 14, h: 2.4 },
-          { x: 58, w: 10, h: 1.6 },
-        ],
-        gaps: [],
-        platforms: [
-          { x: 24, y: 3.4, w: 8 },
-          { x: 50, y: 3.6, w: 8 },
-          { x: 30, y: 5.5, w: 8 },
-          { x: 46, y: 5.8, w: 8 },
-          { x: 38, y: 7.4, w: 10 }, // Summit shrine platform (pickup at y=8.2!)
-        ],
-        decor: [
-          { type: 'ruined_arch', x: 24 },
-          { type: 'ruined_arch', x: 50 },
-          { type: 'candelabra', x: 16, y: 1.6 },
-          { type: 'candelabra', x: 58, y: 1.6 },
-          { type: 'crystal_cluster', x: 38, y: 2.4 },
-          { type: 'fg_pillar', x: 12 },
-          { type: 'fg_pillar', x: 60 },
-        ]
-      };
-    }
-
-    // Sub 5: Grand Gauntlet Hall — 宏偉長廊、裂谷小橋、高空精靈祭壇與菁英守衛！
-    if (sub === 5) {
-      const width = 84;
-      return {
-        width,
-        archetype: 'gauntlet',
-        solids: [
-          { x: 18, w: 11, h: 1.8 },
-          { x: 44, w: 12, h: 2.2 },
-          { x: 70, w: 11, h: 1.6 },
-        ],
-        gaps: [
-          { x1: 27.5, x2: 35.5 },
-        ],
-        platforms: [
-          { x: 31.5, y: 2.6, w: 5.5 },
-          { x: 44.0, y: 4.9, w: 8.5 },
-          { x: 56.0, y: 4.7, w: 9.5 }, // Pickup platform (y=5.5)
-          { x: 68.0, y: 3.8, w: 7.5 },
-        ],
-        decor: [
-          { type: 'candelabra', x: 18, y: 1.8 },
-          { type: 'candelabra', x: 44, y: 2.2 },
-          { type: 'candelabra', x: 70, y: 1.6 },
-          { type: 'ruined_arch', x: 56 },
-          { type: 'crystal_cluster', x: 70, y: 1.6 },
-          { type: 'fg_pillar', x: 22 },
-          { type: 'fg_pillar', x: 64 },
-        ]
-      };
-    }
-
-    // Sub 6: Grand Boss Cathedral — 寬闊宏偉 Boss 聖殿，兩側石階入場與三座戰術高台
-    const width = 68;
-    return {
-      width,
-      archetype: 'boss',
-      solids: [
-        { x: 8,  w: 8, h: 1.4 },
-        { x: 60, w: 8, h: 1.4 },
-      ],
-      gaps: [],
-      platforms: [
-        { x: 20, y: 2.8, w: 8 },
-        { x: 34, y: 4.7, w: 9.5 },
-        { x: 48, y: 2.8, w: 8 },
-      ],
-      decor: [
-        { type: 'candelabra', x: 14 },
-        { type: 'candelabra', x: 54 },
-        { type: 'ruined_arch', x: 34 },
-        { type: 'crystal_cluster', x: 24 },
-        { type: 'crystal_cluster', x: 44 },
-      ]
+    // Swimmable Underwater Basin(s) — player splashes in, dives freely, hunts sunken chest/relic!
+    const waterTintMap = {
+      1: 0x0ea5e9, 2: 0x14b8a6, 3: 0x3b82f6, 4: 0x6366f1,
+      5: 0xe11d48, 6: 0x8b5cf6, 7: 0x10b981, 8: 0x475569
     };
+    const waterZones = [
+      {
+        id: `water_${r}_main`,
+        x1: 93.8, x2: 128.2,
+        surfaceY: -0.35, bottomY: -4.4,
+        tint: waterTintMap[r] || 0x0ea5e9,
+        label: reg.subZones[2].name
+      }
+    ];
+    // Organ 7 (Renal Aqueduct) gets a bonus second crystal stream in the gauntlet hall!
+    if (r === 7) {
+      gaps.push({ x1: 196, x2: 208, isWater: true });
+      waterZones.push({
+        id: `water_${r}_gauntlet`,
+        x1: 195.8, x2: 208.2,
+        surfaceY: -0.35, bottomY: -3.6,
+        tint: 0x34d399,
+        label: '集尿管清泉池'
+      });
+    }
+
+    // Glowing Air Updrafts & Horizontal Wind Tunnels!
+    const windTint = reg.tint;
+    const windZones = [
+      // Main Vertical Bell-Tower Updraft Shaft (lifts player smoothly from y=-1 up to y=11.5!)
+      { id: `wind_${r}_spire1`, x1: 141.5, x2: 148.5, y1: -1.5, y2: 11.2, vx: 0, vy: 15.8, tint: windTint, label: '上升氣流豎井' },
+      // Secondary Spire Boost Updraft on the right side of the tower
+      { id: `wind_${r}_spire2`, x1: 165.5, x2: 171.5, y1: 1.5,  y2: 11.5, vx: 0, vy: 14.5, tint: windTint, label: '高空回流風柱' },
+      // Horizontal Tailwind Tunnel gliding high above the Underwater Basin!
+      { id: `wind_${r}_jet`,    x1: 96.0,  x2: 126.0, y1: 4.8,  y2: 7.4,  vx: 11.5, vy: 1.4, tint: windTint, label: '高空順風通道' }
+    ];
+    // Organ 2 & 3 (Airways / Lung) get an extra horizontal & vertical bronchial updraft right in the stone cloister!
+    if (r === 2 || r === 3) {
+      windZones.push({ id: `wind_${r}_bronch`, x1: 68.0, x2: 74.0, y1: 0.0, y2: 8.8, vx: 0, vy: 15.2, tint: 0x38bdf8, label: '支氣管上升氣流' });
+    }
+
+    // Solid Stepped Gothic Stone Terraces (Multi-elevation architecture across the 260-unit world!)
+    const solids = [
+      // Section 1: Sanctuary right exit steps
+      { x: 42,  w: 10, h: 1.4 },
+      // Section 2: Stepped Terrace Cloister (varied per odd/even organ!)
+      flip ? { x: 58, w: 12, h: 2.2 } : { x: 57, w: 11, h: 1.6 },
+      flip ? { x: 74, w: 13, h: 3.4 } : { x: 73, w: 12, h: 2.8 },
+      { x: 89,  w: 9,  h: 1.6 },
+      // Section 3: Underwater Basin floor ledges & sunken cavern island
+      { x: 111, w: 10, h: -2.2, underwaterFloor: true }, // sunken ruin island inside the water
+      // Section 4: Spire Base & Bell-Tower solid foundations
+      { x: 134, w: 10, h: 1.8 },
+      { x: 158, w: 14, h: 2.4 },
+      { x: 173, w: 6,  h: 1.5 },
+      // Section 5: Mid-Sanctuary & Gauntlet elevated terraces
+      { x: 192, w: 12, h: 1.4 },
+      { x: 206, w: 10, h: 2.4 },
+      // Section 6: Boss Cathedral flanking plinths
+      { x: 220, w: 7,  h: 1.2 },
+      { x: 252, w: 7,  h: 1.2 }
+    ].filter(s => !s.underwaterFloor); // keep walkable ground solids clean; underwater floor handled by waterZones!
+
+    // Floating Mossy Stone Platforms (High-road routes, Bell-Tower ascent, Secret Alcoves!)
+    const platforms = [
+      // Section 1 & 2 upper cloister route
+      { x: 34,  y: 2.8,  w: 6.5 },
+      { x: 50,  y: 4.6,  w: 7.5 },
+      { x: 66,  y: 6.2,  w: 8.5 }, // Upper secret chest platform!
+      { x: 82,  y: 4.8,  w: 7.5 },
+      // Section 3: Broken bridge stones above the Underwater Basin (choose high-road wind glide OR dive underwater!)
+      { x: 102, y: 2.4,  w: 5.5 },
+      { x: 111, y: 3.8,  w: 6.5 },
+      { x: 120, y: 2.6,  w: 5.5 },
+      { x: 111, y: 7.6,  w: 9.0 }, // Sky alcove reachable via Horizontal Tailwind or Spire Updraft!
+      // Section 4: 4-Story Bell-Tower Spire (climbed with Updraft Air Vents!)
+      { x: 154, y: 4.8,  w: 8.0 },
+      { x: 145, y: 7.2,  w: 7.0 },
+      { x: 158, y: 9.6,  w: 11.5 }, // Summit Spirit Shrine (y = 10.6 pickup!)
+      { x: 172, y: 6.2,  w: 7.0 },
+      // Section 5: Gauntlet Hall upper gallery (second spirit shrine at x=198, y=5.8)
+      { x: 180, y: 2.6,  w: 5.0 },
+      { x: 198, y: 4.9,  w: 9.5 },
+      { x: 210, y: 5.6,  w: 6.5 },
+      // Section 6: Grand Boss Cathedral arena platforms
+      { x: 229, y: 3.1,  w: 7.0 },
+      { x: 238, y: 5.0,  w: 8.5 },
+      { x: 247, y: 3.1,  w: 7.0 }
+    ];
+
+    // Cracked Breakable Biofilm / Secret Walls (3 hits or 1 Down-Air Plunge to shatter!)
+    //  Wall 1: At x=82, y=0..3.6 guarding a hidden alcove / relic or chest in the cloister!
+    //  Wall 2: At x=164.5, y=2.4..5.6 on the Bell-Tower base guarding the Organ Relic Sanctuary!
+    const secretWalls = [
+      {
+        id: `sw_${r}_cloister`,
+        x: 61.5, y: 4.6, w: 1.5, h: 3.2, hp: 3, maxHp: 3,
+        tint: reg.tint, hint: '裂紋菌膜石壁（攻擊或下墜斬震碎！）'
+      },
+      {
+        id: `sw_${r}_relic`,
+        x: 164.5, y: 2.4, w: 1.6, h: 3.4, hp: 3, maxHp: 3,
+        tint: 0xfde047, hint: '隱藏聖物暗壁（連斬破牆！）'
+      }
+    ];
+
+    // One-Way Shortcut Iron Gate & Pullable Lever (Pull lever on upper platform x=171, y=6.2 to raise gate at x=131!)
+    const levers = [
+      {
+        id: `lever_${r}_main`,
+        x: 171.5, y: 6.2,
+        gateX: 132.5, gateY: 1.8, gateH: 3.8,
+        label: '拉下捷徑鐵閘機關'
+      }
+    ];
+
+    // Hidden Collectibles (1 Permanent Relic + 2 Hidden Chests + 1 White-Lily Lore Fragment per Organ = 32 Total!)
+    // Put Relic in varied iconic locations per organ (alternating Underwater Sunken Cave vs Behind Breakable Secret Wall vs Wind-Tower Sky Alcove!)
+    const relicSpot =
+      (r % 3 === 1) ? { x: 111.0, y: -3.7, spotHint: '水下暗窟深處' } :
+      (r % 3 === 2) ? { x: 168.5, y: 2.4,  spotHint: '破牆聖物密室' } :
+                      { x: 111.0, y: 7.6,  spotHint: '高空風道秘境' };
+
+    const relic = RELICS[reg.relicId];
+    const treasures = [
+      {
+        id: `relic_${reg.relicId}`,
+        type: 'relic',
+        relicId: reg.relicId,
+        x: relicSpot.x,
+        y: relicSpot.y,
+        title: `${relic.icon} 臨床聖物：${relic.name}`,
+        desc: `${relic.effect}（${relicSpot.spotHint}）`
+      },
+      {
+        id: `chest_${r}_1`,
+        type: 'chest',
+        x: 65.5,
+        y: 6.2,
+        coins: 75 + r * 20,
+        exp: 60 + r * 18,
+        title: '隱藏石階聖匣',
+        desc: '藏於裂紋暗壁後方的哥德藥劑寶箱'
+      },
+      {
+        id: `chest_${r}_2`,
+        type: 'chest',
+        x: (r % 3 === 1) ? 168.5 : 111.0,
+        y: (r % 3 === 1) ? 2.4 : -3.7,
+        coins: 95 + r * 25,
+        exp: 80 + r * 22,
+        title: (r % 3 === 1) ? '鐘塔密室寶箱' : '沉沒水底寶箱',
+        desc: (r % 3 === 1) ? '敲碎隱藏暗壁發掘的秘寶' : '潛入深水暗窟打撈的藥師遺箱'
+      },
+      {
+        id: `lore_${r}`,
+        type: 'lore',
+        x: (r % 3 === 0) ? 168.5 : 111.0,
+        y: (r % 3 === 0) ? 2.4 : 7.6,
+        coins: 45 + r * 12,
+        exp: 90 + r * 25,
+        title: reg.lore.title,
+        desc: reg.lore.desc
+      }
+    ];
+
+    // Environmental Storytelling Props across the 260-unit Continuous Cathedral
+    const decor = [
+      { type: 'candelabra', x: 28,  y: 0 },
+      { type: 'ruined_arch', x: 46, y: 0 },
+      { type: 'candelabra', x: 58,  y: flip ? 2.2 : 1.6 },
+      { type: 'crystal_cluster', x: 74, y: flip ? 3.4 : 2.8 },
+      { type: 'ruined_arch', x: 89, y: 0 },
+      { type: 'crystal_cluster', x: 111, y: -4.2 }, // Glowing underwater crystal cluster!
+      { type: 'candelabra', x: 134, y: 1.8 },
+      { type: 'ruined_arch', x: 158, y: 0 },
+      { type: 'crystal_cluster', x: 158, y: 9.6 },
+      { type: 'candelabra', x: 189, y: 0 },
+      { type: 'ruined_arch', x: 206, y: 0 },
+      { type: 'candelabra', x: 224, y: 0 },
+      { type: 'candelabra', x: 248, y: 0 },
+      { type: 'crystal_cluster', x: 236, y: 0 },
+      { type: 'fg_pillar', x: 38 },
+      { type: 'fg_pillar', x: 84 },
+      { type: 'fg_pillar', x: 136 },
+      { type: 'fg_pillar', x: 194 },
+      { type: 'fg_pillar', x: 222 }
+    ];
+
+    // Two Respite Benches per Continuous Organ: Start Sanctuary + Mid-Organ Checkpoint before Boss!
+    const benches = [
+      { x: 16.5, seatY: 0.54 },
+      { x: 187.5, seatY: 0.54 }
+    ];
+
+    return { width, solids, gaps, platforms, waterZones, windZones, secretWalls, levers, treasures, decor, benches };
   }
 
-  // Helper: compute ground surface height at x given solids (used to place enemies cleanly on terraces!)
-  function surfaceYAt(arch, x) {
+  function surfaceYAt(layout, x) {
     let h = 0;
-    for (const s of arch.solids) {
-      if (Math.abs(x - s.x) <= s.w * 0.5) h = Math.max(h, s.h);
+    for (let i = 0; i < layout.solids.length; i++) {
+      const s = layout.solids[i];
+      if (Math.abs(x - s.x) <= s.w / 2) h = Math.max(h, s.h);
     }
     return h;
   }
 
   // ---------------------------------------------------------------------------
-  // 5. 建構 48 座寬幅連貫關卡 (ROOMS) 與連通線 (MAP_CONNECTIONS)
+  // 5. 組裝 8 大無縫器官世界 (ROOMS[1..8])
   // ---------------------------------------------------------------------------
   const ROOMS = {};
   const MAP_CONNECTIONS = [];
-  const TOTAL_ROOMS = ORGAN_REGIONS.length * SUBS_PER_REGION;
+  const isFlyType = (t) => (t === 'haemo' || t === 'myco' || t === 'legion' || t === 'candida');
 
-  ORGAN_REGIONS.forEach((reg, rIdx) => {
-    for (let sub = 1; sub <= SUBS_PER_REGION; sub++) {
-      const roomId = rIdx * SUBS_PER_REGION + sub;
-      const isMainBoss = (sub === reg.bossRoomSub);
-      const isMidBoss = !!(reg.midBossType && sub === reg.midBossRoomSub);
-      const isBossRoom = isMainBoss || isMidBoss;
-      const pickup = PICKUP_TABLE[roomId] || null;
-      const arch = buildStageArchitecture(roomId, reg, sub, isMainBoss, isMidBoss, pickup);
-      const width = arch.width;
-      const subName = reg.subNames[sub - 1] || `第 ${sub} 區`;
+  ORGAN_REGIONS.forEach((reg, idx) => {
+    const id = reg.id;
+    const layout = buildContinuousOrganLayout(reg);
+    const exits = [];
 
-      // 左右無縫直連（走到霧門邊界滑入下一區，保持連貫探索動量）
-      const exits = [];
-      if (roomId > 1) {
-        const prevId = roomId - 1;
-        const prevReg = ORGAN_REGIONS[Math.floor((prevId - 1) / SUBS_PER_REGION)];
-        const prevSub = ((prevId - 1) % SUBS_PER_REGION) + 1;
-        exits.push({
-          side: 'left',
-          x: 2.0,
-          target: prevId,
-          spawnX: null, // Computed dynamically as targetRoom.width - 4.5!
-          seamless: true,
-          label: `◀ ${prevReg.id}-${prevSub} ${prevReg.subNames[prevSub - 1]}`
-        });
-      }
-      if (roomId < TOTAL_ROOMS) {
-        const nextId = roomId + 1;
-        const nextReg = ORGAN_REGIONS[Math.floor((nextId - 1) / SUBS_PER_REGION)];
-        const nextSub = ((nextId - 1) % SUBS_PER_REGION) + 1;
-        exits.push({
-          side: 'right',
-          x: width - 2.0,
-          target: nextId,
-          spawnX: 4.5,
-          seamless: true,
-          label: `${nextReg.id}-${nextSub} ${nextReg.subNames[nextSub - 1]} ▶`
-        });
-        MAP_CONNECTIONS.push([roomId, nextId]);
-      }
-
-      // 區域特色配置：大型休息椅路燈（每區起點都設休息椅！）、藥局商店（1-1、3-1、5-1、7-1）、淋巴祭壇
-      const lymphId = (sub === 1) ? reg.lymphId : null;
-      const benchX = (sub === 1) ? 16.5 : null;
-      const shopX = (sub === 1 && (reg.id === 1 || reg.id === 3 || reg.id === 5 || reg.id === 7)) ? 24.5 : null;
-
-      // 敵人配置（依立體石台與斷橋位置精準配置，保留探索節奏與高空伏擊！）
-      const enemies = [];
-      const lv = Math.max(1, reg.baseLv + Math.floor((sub - 1) / 2));
-      const isFlyType = (t) => (t === 'haemo' || t === 'myco' || t === 'legion' || t === 'candida');
-
-      if (isMainBoss) {
-        const bFly = (reg.bossType === 'hib_boss' || reg.bossType === 'pseudo');
-        enemies.push({ type: reg.bossType, x: 44, y: bFly ? 3.4 : 0, lv: lv + 1 });
-      } else if (isMidBoss) {
-        enemies.push({ type: reg.midBossType, x: 42, y: 0, lv: lv + 1 });
-      } else if (sub === 1) {
-        const t0 = reg.mobsEarly[0];
-        const ex = 44;
-        enemies.push({ type: t0, x: ex, y: isFlyType(t0) ? 3.6 : surfaceYAt(arch, ex), lv });
-        if (reg.id >= 2) {
-          const t1 = reg.mobsEarly[1 % reg.mobsEarly.length];
-          const ex1 = 56;
-          enemies.push({ type: t1, x: ex1, y: isFlyType(t1) ? 4.2 : surfaceYAt(arch, ex1), lv });
-        }
-      } else {
-        const pool = sub <= 3 ? reg.mobsEarly : reg.mobsLate;
-        const spawnSpots =
-          arch.archetype === 'chasm'    ? [14, 41, 68, 74] :
-          arch.archetype === 'spire'    ? [18, 38, 30, 56] :
-          arch.archetype === 'gauntlet' ? [20, 44, 58, 72] :
-                                          [20, 36, 52, 65];
-        const count = sub >= 4 ? 4 : 3;
-        for (let k = 0; k < count; k++) {
-          let eType = pool[(roomId + k) % pool.length];
-          // 保護機制：取得 Fluconazole (room 35) 後才出現念珠菌；取得 Metronidazole (room 34) 後才出現脆弱擬桿菌
-          if (eType === 'candida' && roomId < 35) eType = 'bact';
-          if (eType === 'bact' && roomId < 34) eType = 'ecoli';
-          const ex = spawnSpots[k % spawnSpots.length];
-          const ey = isFlyType(eType)
-            ? (arch.archetype === 'spire' && k === 2 ? 6.2 : 3.6)
-            : (arch.archetype === 'spire' && k === 2 ? 5.5 : surfaceYAt(arch, ex));
-          enemies.push({ type: eType, x: ex, y: ey, lv });
-        }
-      }
-
-      let desc = `連貫探索【${reg.name}】`;
-      if (roomId === 1) desc = '在白百合長椅休憩回復・商店整備・向右展開表皮與八大器官的鎮魂旅程';
-      else if (lymphId) desc = `點亮「🌿 ${reg.lymphName}」開啟跨器官傳送・旁設聖殿休息椅`;
-      else if (arch.archetype === 'chasm') desc = '⚠ 前方為深淵斷橋裂谷！善用二段跳與 Shift 空中衝刺飛躍殘橋';
-      else if (arch.archetype === 'spire' && pickup) desc = '✨ 多層哥德鐘塔！沿石台攀登至最高閣樓即可獲得新抗生素精靈';
-      else if (pickup) desc = '✨ 前方高台藏有抗生素精靈聖匣，擊退守衛後解鎖新精靈！';
-      else if (isMainBoss) desc = `☠️ 區域 Boss 大聖堂！淨化後可繼續向右邁入下一個器官區域`;
-      else if (isMidBoss) desc = '☠️ ICU 中繼 Boss：VRE 萬古抗藥腸球菌！善用 Linezolid 或 Daptomycin 應戰';
-      else if (reg.surfactantZone) desc = '肺泡表面張力素霧氣瀰漫（Daptomycin 無效・請以抗綠膿／非典型精靈應戰）';
-      else if (reg.bbbFromSub && sub >= reg.bbbFromSub) desc = '血腦屏障 (BBB) 光膜護場：請用 Ceftriaxone／Meropenem／Cefepime／Linezolid 穿透！';
-
-      ROOMS[roomId] = {
-        id: roomId,
-        regionId: reg.id,
-        subId: sub,
-        archetype: arch.archetype,
-        name: `${reg.id}-${sub}. ${subName}`,
-        short: `${reg.id}-${sub} ${subName}`,
-        desc,
-        width,
-        tint: reg.tint,
-        fog: reg.fog,
-        isBossRoom,
-        surfactantZone: !!reg.surfactantZone,
-        bbbShield: !!(reg.bbbFromSub && sub >= reg.bbbFromSub),
-        benchX,
-        benchSeatY: benchX ? 0.54 : 0,
-        shopX,
-        lymphId,
-        solids: arch.solids,
-        gaps: arch.gaps,
-        platforms: arch.platforms,
-        decor: arch.decor,
-        exits,
-        pickups: pickup ? [pickup] : [],
-        enemies,
-        mapRect: {
-          x: MAP_START_X + (sub - 1) * MAP_STEP_X,
-          y: reg.rowY,
-          w: MAP_BOX_W,
-          h: MAP_BOX_H
-        }
-      };
+    if (idx > 0) {
+      const prevReg = ORGAN_REGIONS[idx - 1];
+      exits.push({
+        side: 'left',
+        x: 2.8,
+        y: 0,
+        target: prevReg.id,
+        spawnX: 253,
+        seamless: false,
+        label: `◀ 返回【${prevReg.short}】`
+      });
     }
-  });
+    if (idx < ORGAN_REGIONS.length - 1) {
+      const nextReg = ORGAN_REGIONS[idx + 1];
+      exits.push({
+        side: 'right',
+        x: layout.width - 2.6,
+        y: 0,
+        target: nextReg.id,
+        spawnX: 5.5,
+        seamless: false,
+        label: `前往【${nextReg.short}】▶`
+      });
+      MAP_CONNECTIONS.push([id, nextReg.id]);
+    }
 
-  // Resolve dynamic spawnX for left exits (arriving smoothly near the right archway of previous room)
-  Object.values(ROOMS).forEach(r => {
-    r.exits.forEach(ex => {
-      if (ex.side === 'left' && ex.spawnX == null && ROOMS[ex.target]) {
-        ex.spawnX = ROOMS[ex.target].width - 4.8;
-      }
+    // Enemies distributed organically across the 260-unit continuous world (AI activates smoothly when near player!)
+    const enemies = [];
+    const patrolSpots = [
+      { x: 44,  pool: reg.mobsEarly, lvOff: 0 },
+      { x: 58,  pool: reg.mobsEarly, lvOff: 0 },
+      { x: 75,  pool: reg.mobsEarly, lvOff: 1 },
+      { x: 111, pool: reg.mobsEarly, lvOff: 1, highY: 4.2 }, // Over water bridge
+      { x: 135, pool: reg.mobsLate,  lvOff: 1 },
+      { x: 158, pool: reg.mobsLate,  lvOff: 2 },
+      { x: 196, pool: reg.mobsLate,  lvOff: 2 },
+      { x: 207, pool: reg.mobsLate,  lvOff: 2 }
+    ];
+    patrolSpots.forEach((sp, k) => {
+      let eType = sp.pool[(id + k) % sp.pool.length];
+      if (eType === 'candida' && id < 6) eType = 'bact';
+      if (eType === 'bact' && id < 6) eType = 'ecoli';
+      const ey = isFlyType(eType) ? (sp.highY || 3.8) : (sp.highY ? 3.8 : surfaceYAt(layout, sp.x));
+      enemies.push({ type: eType, x: sp.x, y: ey, lv: Math.max(1, reg.baseLv + sp.lvOff) });
     });
+
+    // Mid-Boss VRE in Organ 8 Spire!
+    if (reg.midBossType) {
+      enemies.push({ type: reg.midBossType, x: 158, y: 2.4, lv: reg.baseLv + 2 });
+    }
+
+    // Grand Organ Boss at the Eastern Cathedral (x = 238)!
+    const bossFly = (reg.bossType === 'hib_boss' || reg.bossType === 'pseudo');
+    enemies.push({
+      type: reg.bossType,
+      x: 238,
+      y: bossFly ? 3.5 : 0,
+      lv: reg.baseLv + 3,
+      arenaX1: 215,
+      arenaX2: 256
+    });
+
+    ROOMS[id] = {
+      id,
+      regionId: id,
+      subId: 1,
+      archetype: 'continuous',
+      name: reg.name,
+      short: `${id}-${reg.subZones[0].name}`,
+      desc: id === 1
+        ? '連貫無縫探索八大器官：潛泳地下水窟、乘風道登鐘塔、震碎裂紋暗牆尋找隱藏聖物！'
+        : `連貫無縫探索【${reg.name}】・隱藏聖物、水下暗窟、上升風道與 Boss 聖堂一路直通`,
+      width: layout.width,
+      tint: reg.tint,
+      fog: reg.fog,
+      isBossRoom: false,
+      bossZoneX: 215,
+      surfactantZone: !!reg.surfactantZone,
+      bbbShield: false,
+      bbbFromX: reg.bbbFromX || null,
+      benchX: layout.benches[0].x,
+      benchSeatY: layout.benches[0].seatY,
+      benches: layout.benches,
+      shopX: reg.hasShop ? 24.5 : null,
+      lymphId: reg.lymphId,
+      subZones: reg.subZones,
+      solids: layout.solids,
+      gaps: layout.gaps,
+      platforms: layout.platforms,
+      waterZones: layout.waterZones,
+      windZones: layout.windZones,
+      secretWalls: layout.secretWalls,
+      levers: layout.levers,
+      treasures: layout.treasures,
+      decor: layout.decor,
+      exits,
+      pickups: reg.pickups.slice(),
+      enemies,
+      mapRect: {
+        x: 70,
+        y: reg.rowY,
+        w: 940,
+        h: 44
+      }
+    };
   });
 
-  // ---------------------------------------------------------------------------
-  // 6. 解剖跨區立體捷徑（垂直升降通道：讓世界如 Ender Lilies 般上下連通）
-  // ---------------------------------------------------------------------------
+  // 3 Cross-Organ Secret Vertical Shortcuts (Connects the 8 continuous worlds vertically!)
   const SHORTCUTS = [
-    // 2-3 聲門氣流斷橋 ↓↔↑ 5-1 主動脈大迴廊
-    { from: 9,  fromSide: 'down', fromX: 41, fromY: 1.8, to: 25, toSide: 'up', toX: 34, toY: 2.6, toLabel: '↓ 捷徑：5-1 主動脈大迴廊', backLabel: '↑ 捷徑：2-3 聲門氣流斷橋' },
-    // 4-3 蛛網膜深淵斷橋 ↓↔↑ 7-1 腎皮質瀑布中庭
-    { from: 21, fromSide: 'down', fromX: 41, fromY: 1.8, to: 37, toSide: 'up', toX: 34, toY: 2.6, toLabel: '↓ 捷徑：7-1 腎皮質瀑布', backLabel: '↑ 捷徑：4-3 蛛網膜斷橋' },
-    // 6-6 偽膜深窖大聖堂 ↓↔↑ 8-1 ICU 深淵前哨
-    { from: 36, fromSide: 'down', fromX: 54, fromY: 0.0, to: 43, toSide: 'up', toX: 34, toY: 2.6, toLabel: '↓ 捷徑：8-1 ICU 深淵前哨', backLabel: '↑ 捷徑：6-6 偽膜深窖聖堂' }
+    { from: 2, fromSide: 'down', fromX: 111, fromY: 3.8, to: 5, toSide: 'up', toX: 42, toY: 1.4, toLabel: '↓ 秘密捷徑：五・心臟主動脈', backLabel: '↑ 秘密捷徑：二・上呼吸道' },
+    { from: 4, fromSide: 'down', fromX: 111, fromY: 3.8, to: 7, toSide: 'up', toX: 42, toY: 1.4, toLabel: '↓ 秘密捷徑：七・腎臟水道',   backLabel: '↑ 秘密捷徑：四・腦部尖塔' },
+    { from: 6, fromSide: 'down', fromX: 111, fromY: 3.8, to: 8, toSide: 'up', toX: 42, toY: 1.4, toLabel: '↓ 秘密捷徑：八・ICU 深淵',    backLabel: '↑ 秘密捷徑：六・胃腸深窖' }
   ];
-
   SHORTCUTS.forEach(sc => {
     const rA = ROOMS[sc.from], rB = ROOMS[sc.to];
     if (!rA || !rB) return;
@@ -543,20 +610,15 @@
     MAP_CONNECTIONS.push([sc.from, sc.to]);
   });
 
-  const ROOM_OVERRIDES = {};
-  Object.keys(ROOM_OVERRIDES).forEach(idStr => {
-    const id = Number(idStr);
-    if (ROOMS[id]) Object.assign(ROOMS[id], ROOM_OVERRIDES[id]);
-  });
-
   global.REQUIEM_WORLD = {
-    schemaVersion: 3,
+    schemaVersion: 4,
     MAP_CANVAS_W,
     MAP_CANVAS_H,
+    RELICS,
     ORGAN_REGIONS,
     LYMPH_NODES,
     ROOMS,
     MAP_CONNECTIONS,
-    ROOM_OVERRIDES
+    ROOM_OVERRIDES: {}
   };
 })(typeof window !== 'undefined' ? window : globalThis);

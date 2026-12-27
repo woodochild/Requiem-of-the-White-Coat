@@ -160,9 +160,7 @@
       user-select: none;
     }
     body:not(.desktop-clean) #ender-spirit-hud {
-      left: 50%;
-      transform: translateX(-50%);
-      bottom: max(12px, var(--sab));
+      display: none !important;
     }
     .el-spirit-slot {
       position: relative;
@@ -254,72 +252,131 @@
     }
     body:not(.desktop-clean) #keybind-whisper { display: none; }
 
-    /* Bottom-Right: Zero-Overlap Fixed-Layout Action Cluster (Mobile/Touch Mode) */
+    /* Underwater immersion vignette & translucent oxygen gauge */
+    #underwater-vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 12; opacity: 0;
+      transition: opacity 0.45s ease;
+      background: radial-gradient(circle at 50% 45%, rgba(14,165,233,0.06) 35%, rgba(6,78,108,0.42) 100%);
+      box-shadow: inset 0 0 85px rgba(14,165,233,0.34);
+    }
+    #underwater-vignette.active { opacity: 1; }
+    #oxygen-hud {
+      position: absolute; left: 50%; bottom: 86px; transform: translateX(-50%);
+      z-index: 26; pointer-events: none; transition: opacity 0.25s ease;
+    }
+
+    /* Bottom-Right: Ergonomic Right-Thumb Fan Arc (Mobile/Touch Mode: All 3 Spirits J/K/L + Swap + Jump/Dash/Parry!) */
     #action-cluster {
       position: absolute;
-      right: max(8px, var(--sar));
-      bottom: max(8px, var(--sab));
-      width: 224px; height: 244px;
+      right: max(12px, var(--sar));
+      bottom: max(10px, var(--sab));
+      width: 248px; height: 222px;
       transform-origin: bottom right;
       transform: scale(var(--ctrl-scale));
-      pointer-events: none; z-index: 25;
+      pointer-events: none; z-index: 26;
     }
     #action-cluster button {
       position: absolute; pointer-events: auto; border-radius: 9999px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      touch-action: none; transition: transform 0.07s ease, filter 0.12s ease, box-shadow 0.2s ease;
+      touch-action: none; transition: transform 0.08s ease, filter 0.12s ease, opacity 0.18s ease, box-shadow 0.2s ease;
+      overflow: visible;
     }
-    #action-cluster button:active { transform: scale(0.92); filter: brightness(1.16); }
+    #action-cluster button:active { transform: scale(0.90); filter: brightness(1.18); }
+
+    /* Mobile Spirit Portrait Buttons (J = primary large, K & L = fan upper-left & top) */
+    .touch-spirit-btn {
+      background: radial-gradient(circle at 50% 42%, rgba(48,66,98,0.90), rgba(12,18,32,0.95));
+      border: 2px solid rgba(186, 220, 248, 0.78);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.72), inset 0 0 14px rgba(125,211,252,0.22);
+      padding: 0;
+    }
+    .touch-spirit-btn img {
+      width: 84%; height: 84%; object-fit: contain; pointer-events: none;
+      filter: drop-shadow(0 2px 5px rgba(0,0,0,0.9));
+    }
+    .touch-spirit-btn.on-cd { filter: grayscale(0.55) brightness(0.68); }
+    .touch-spirit-btn .ts-tag {
+      position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%);
+      padding: 1px 6px; border-radius: 9999px;
+      background: rgba(7,11,20,0.94); border: 1px solid rgba(148,163,184,0.48);
+      font-size: 9px; font-weight: 900; color: #e0f2fe; white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none;
+    }
+    .touch-spirit-btn .ts-cd {
+      position: absolute; inset: 0; border-radius: 9999px;
+      background: rgba(4,7,14,0.72);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 900; color: #e2e8f0; pointer-events: none;
+    }
+    .touch-spirit-btn .ts-badge {
+      position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px;
+      border-radius: 9999px; background: #facc15; color: #0f172a;
+      font-size: 9px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+      border: 1.5px solid #070b14; pointer-events: none;
+    }
 
     #btn-atk {
-      width: 90px; height: 90px; right: 7px; bottom: 7px;
-      background: radial-gradient(circle at 35% 28%, rgba(248,250,252,0.96), rgba(56,189,248,0.68) 55%, rgba(15,23,42,0.95) 100%);
-      border: 2.5px solid rgba(224, 242, 254, 0.92);
-      box-shadow: 0 0 24px rgba(56, 189, 248, 0.45), 0 6px 16px rgba(0,0,0,0.75);
-      color: #0f172a;
+      width: 78px; height: 78px; right: 8px; bottom: 8px;
+      border-width: 2.5px; border-color: rgba(125, 211, 252, 0.92);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.42), 0 6px 18px rgba(0,0,0,0.78);
+    }
+    #btn-atk-k {
+      width: 56px; height: 56px; right: 82px; bottom: 72px;
+      border-color: rgba(186, 212, 240, 0.68);
+    }
+    #btn-atk-l {
+      width: 56px; height: 56px; right: 16px; bottom: 96px;
+      border-color: rgba(253, 224, 71, 0.68);
     }
     #btn-jump {
-      width: 58px; height: 58px; right: 117px; bottom: 15px;
-      background: linear-gradient(180deg, rgba(30,41,59,0.92), rgba(15,23,42,0.96));
-      border: 1.8px solid rgba(148, 163, 184, 0.65);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.65); color: #f8fafc;
+      width: 56px; height: 56px; right: 98px; bottom: 10px;
+      background: linear-gradient(180deg, rgba(24,33,49,0.88), rgba(10,15,26,0.94));
+      border: 1.6px solid rgba(186, 212, 240, 0.52);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.68); color: #f8fafc;
     }
     #btn-parry {
-      width: 62px; height: 62px; right: 105px; bottom: 87px;
-      background: radial-gradient(circle at 35% 28%, rgba(254,240,138,0.92), rgba(20,184,166,0.78) 60%, rgba(15,23,42,0.95) 100%);
-      border: 2.5px solid rgba(253, 224, 71, 0.92);
-      box-shadow: 0 0 18px rgba(45, 212, 191, 0.5), 0 4px 12px rgba(0,0,0,0.7);
-      color: #042f2e;
+      width: 48px; height: 48px; right: 148px; bottom: 72px;
+      background: linear-gradient(180deg, rgba(34,42,56,0.88), rgba(14,20,30,0.95));
+      border: 1.8px solid rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.25), 0 4px 10px rgba(0,0,0,0.68);
+      color: #fef3c7;
     }
     #btn-dash {
-      width: 54px; height: 54px; right: 19px; bottom: 119px;
-      background: linear-gradient(180deg, rgba(30,41,59,0.92), rgba(15,23,42,0.96));
-      border: 1.8px solid rgba(125, 211, 252, 0.6);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.65); color: #e0f2fe;
+      width: 48px; height: 48px; right: 82px; bottom: 138px;
+      background: linear-gradient(180deg, rgba(22,34,52,0.88), rgba(10,16,28,0.94));
+      border: 1.6px solid rgba(125, 211, 252, 0.58);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.68); color: #e0f2fe;
     }
     #btn-heal {
-      width: 54px; height: 54px; right: 85px; bottom: 161px;
-      background: radial-gradient(circle at 35% 28%, rgba(167,243,208,0.92), rgba(16,185,129,0.72) 58%, rgba(6,78,59,0.96) 100%);
-      border: 2px solid rgba(110, 231, 183, 0.92);
-      box-shadow: 0 0 16px rgba(16, 185, 129, 0.45), 0 4px 12px rgba(0,0,0,0.65);
-      color: #022c22;
+      width: 44px; height: 44px; right: 18px; bottom: 164px;
+      background: linear-gradient(180deg, rgba(14,56,48,0.9), rgba(6,34,29,0.96));
+      border: 1.6px solid rgba(110, 231, 183, 0.72);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.68); color: #d1fae5;
     }
+    #btn-touch-swap {
+      width: 52px; height: 28px; right: 162px; bottom: 20px;
+      border-radius: 9999px !important;
+      background: rgba(15, 23, 42, 0.90);
+      border: 1.4px solid rgba(251, 191, 36, 0.65);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.68); color: #fde68a;
+      font-size: 10px; font-weight: 900;
+    }
+    /* Contextual Interact button: hidden until standing near bench/shop/portal/lever/chest! */
     #btn-interact {
-      width: 48px; height: 48px; right: 16px; bottom: 188px;
-      background: linear-gradient(180deg, rgba(30,41,59,0.92), rgba(15,23,42,0.96));
-      border: 1.6px solid rgba(148, 163, 184, 0.6);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.65); color: #f8fafc;
+      width: 52px; height: 52px; right: 146px; bottom: 134px;
+      background: radial-gradient(circle at 35% 28%, rgba(153,246,228,0.92), rgba(13,148,136,0.88) 65%, rgba(4,47,46,0.96) 100%);
+      border: 2px solid #5eead4;
+      box-shadow: 0 0 18px rgba(45, 212, 191, 0.85), 0 4px 12px rgba(0,0,0,0.68);
+      color: #042f2e;
+      opacity: 0; pointer-events: none !important; transform: scale(0.75);
     }
     #btn-interact.bench-ready {
-      border-color: #5eead4 !important;
-      box-shadow: 0 0 18px rgba(45, 212, 191, 0.85), 0 4px 12px rgba(0,0,0,0.65) !important;
-      background: radial-gradient(circle at 35% 28%, rgba(153,246,228,0.92), rgba(13,148,136,0.85) 65%, rgba(4,47,46,0.95) 100%) !important;
-      color: #042f2e !important;
-      animation: benchPulse 1.2s infinite ease-in-out;
+      opacity: 1; pointer-events: auto !important; transform: scale(1);
+      animation: benchPulse 1.3s infinite ease-in-out;
     }
     @keyframes benchPulse {
       0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.08); }
+      50% { transform: scale(1.07); }
     }
 
     .modal-backdrop-safe {
@@ -583,31 +640,53 @@
       </div>
     </div>
 
-    <!-- BOTTOM-RIGHT: TOUCH ACTION CLUSTER (Auto-hidden on Desktop, Shown on Touch/Toggle) -->
+    <!-- UNDERWATER VIGNETTE & OXYGEN BAR -->
+    <div id="underwater-vignette"></div>
+    <div id="oxygen-hud" class="hidden gothic-panel px-3 py-1 rounded-full border-sky-300/60 flex items-center gap-2">
+      <span class="text-[10px] font-black text-sky-200">🫧 氧氣</span>
+      <div class="w-28 h-2 bg-slate-900/90 rounded-full overflow-hidden border border-sky-400/40">
+        <div id="oxygen-bar" class="h-full bg-gradient-to-r from-cyan-400 to-sky-200 transition-all duration-100" style="width:100%"></div>
+      </div>
+      <span id="oxygen-val" class="text-[10px] font-bold text-cyan-100">100%</span>
+    </div>
+
+    <!-- BOTTOM-RIGHT: ERGONOMIC MOBILE RIGHT-THUMB FAN ARC (All 3 Spirits J/K/L + Swap + Movement) -->
     <div id="action-cluster">
       <button id="btn-interact" onpointerdown="triggerInteract(); event.stopPropagation();">
         <span class="text-[11px] font-black leading-none">互動</span>
-        <span class="text-[8px] opacity-85 mt-0.5">E</span>
+        <span class="text-[8px] font-bold opacity-85 mt-0.5">E</span>
       </button>
       <button id="btn-heal" onpointerdown="triggerTakePill(); event.stopPropagation();">
-        <span class="text-[11px] font-black leading-none">💊吃藥</span>
-        <span class="text-[8px] font-extrabold text-emerald-950 bg-white/70 px-1.5 rounded-full mt-0.5">F·<span id="btn-pill-cnt">3</span></span>
+        <span class="text-[11px] font-black leading-none">💊</span>
+        <span class="text-[8px] font-extrabold text-emerald-100 mt-0.5"><span id="btn-pill-cnt">3</span></span>
       </button>
       <button id="btn-dash" onpointerdown="triggerDash(); event.stopPropagation();">
-        <span class="text-[11px] font-black leading-none">衝刺</span>
-        <span class="text-[8px] text-sky-200 mt-0.5">Shift</span>
+        <span class="text-[10px] font-black leading-none">衝刺</span>
+        <span class="text-[8px] text-sky-200/80 mt-0.5">Shift</span>
       </button>
       <button id="btn-parry" onpointerdown="triggerParry(); event.stopPropagation();">
-        <span class="text-[12px] font-black leading-none">🛡️格擋</span>
-        <span id="parry-cd-text" class="text-[9px] font-bold mt-0.5">Q</span>
+        <span class="text-[10px] font-black leading-none">🛡️格擋</span>
+        <span id="parry-cd-text" class="text-[8px] font-bold text-amber-200/90 mt-0.5">Q</span>
+      </button>
+      <button id="btn-touch-swap" onpointerdown="toggleLoadoutSet(); event.stopPropagation();" title="切換靈組">
+        <span id="touch-set-label">⇄ I</span>
       </button>
       <button id="btn-jump" onpointerdown="triggerJump(); event.stopPropagation();">
-        <span class="text-[11px] font-black leading-none">跳躍</span>
-        <span class="text-[8px] text-slate-300 mt-0.5">W</span>
+        <span id="touch-jump-label" class="text-[11px] font-black leading-none">跳躍</span>
+        <span class="text-[8px] text-slate-300/80 mt-0.5">W</span>
       </button>
-      <button id="btn-atk" onpointerdown="triggerSlotAttack(0); event.stopPropagation();">
-        <span class="text-[13px] font-black leading-tight">主靈斬</span>
-        <span id="atk-drug-label" class="text-[9px] font-extrabold text-slate-900 bg-white/70 px-1.5 rounded-full mt-0.5">Cefazolin</span>
+      <!-- 3 Equipped Spirits Directly Under Your Right Thumb! -->
+      <button id="btn-atk-k" class="touch-spirit-btn" onpointerdown="triggerSlotAttack(1); event.stopPropagation();">
+        <span class="text-slate-400 text-lg font-light">＋</span>
+        <span class="ts-tag">K</span>
+      </button>
+      <button id="btn-atk-l" class="touch-spirit-btn" onpointerdown="triggerSlotAttack(2); event.stopPropagation();">
+        <span class="text-slate-400 text-lg font-light">＋</span>
+        <span class="ts-tag">L</span>
+      </button>
+      <button id="btn-atk" class="touch-spirit-btn" onpointerdown="triggerSlotAttack(0); event.stopPropagation();">
+        <span class="text-[11px] font-black text-sky-100">CEZ</span>
+        <span id="atk-drug-label" class="ts-tag">J·CEZ</span>
       </button>
     </div>
 
@@ -659,7 +738,7 @@
           <div id="map-seals-status" class="font-bold text-rose-200">器官 Boss 淨化進度：0/9</div>
         </div>
         <div id="worldmap-scroll" class="relative w-full modal-scroll bg-slate-950/92 overflow-auto p-3 cursor-grab">
-          <div id="worldmap-canvas" class="relative w-[1120px] h-[520px] shrink-0 rounded-xl border border-slate-700/60 bg-[radial-gradient(circle_at_50%_45%,rgba(30,41,59,0.52),rgba(7,11,20,0.98))]"></div>
+          <div id="worldmap-canvas" class="relative w-[1080px] h-[570px] shrink-0 rounded-xl border border-slate-700/60 bg-[radial-gradient(circle_at_50%_45%,rgba(30,41,59,0.52),rgba(7,11,20,0.98))]"></div>
         </div>
         <div class="px-4 py-2 bg-slate-950/85 border-t border-slate-500/25 flex items-center justify-between text-[10px] text-slate-300">
           <span id="worldmap-hover-info">點擊發光的「🌿 淋巴節點」即可讓淋巴液流載送前往該器官區域</span>
@@ -995,11 +1074,11 @@
   </script>
 
   <!-- MODULAR DATA, PAINTERLY HD-2D VISUALS & STUDIO SFX FILES (External-first with Cache Busting + Built-in Full Fallback) -->
-  <script src="./data_entities.js?v=20261227d" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
-  <script src="./data_world.js?v=20261227d" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
-  <script src="./visuals_3d.js?v=20261227e" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
-  <script src="./combat_vfx_3d.js?v=20261227d" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
-  <script src="./audio_sfx.js?v=20261227d" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
+  <script src="./data_entities.js?v=20261227f" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
+  <script src="./data_world.js?v=20261227f" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
+  <script src="./visuals_3d.js?v=20261227f" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
+  <script src="./combat_vfx_3d.js?v=20261227h" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
+  <script src="./audio_sfx.js?v=20261227f" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
   <script>
     if (!window.REQUIEM_ENTITIES) {
       console.info('[Requiem] 啟用內建 data_entities 完整備援資料');
@@ -2051,7 +2130,7 @@
       evaluateAntibiotic, EQUIP_SLOTS, SHOP_ITEMS, SHOP_SUPPLIES, AUDIO_SLOTS
     } = window.REQUIEM_ENTITIES;
     const {
-      MAP_CANVAS_W, MAP_CANVAS_H, ORGAN_REGIONS, LYMPH_NODES, ROOMS, MAP_CONNECTIONS
+      MAP_CANVAS_W, MAP_CANVAS_H, RELICS = {}, ORGAN_REGIONS, LYMPH_NODES, ROOMS, MAP_CONNECTIONS
     } = window.REQUIEM_WORLD;
 
     // =========================================================================
@@ -2970,6 +3049,7 @@
     let camX = 10, camY = 3.2, camZoom = 0, camMode = 'standard';
     let camKickX = 0, camPunchZoom = 0;
     let activeEnemies = [], activePickups = [], activePortals = [], activeLymphNodeObj = null, activeProjectiles = [], activePlayerProj = [], activeDotFields = [], activeHazards = [], activeBeams = [], activeParticles = [], activeSpirits = [], activeFloating = [];
+    let activeSecretWalls = [], activeTreasures = [], activeLevers = [], activeBenches = [];
     let currentRoomId = 1;
     let currentShopTab = 'equip';
 
@@ -2988,6 +3068,12 @@
       clearedRooms: new Set(),
       litLymphNodes: new Set(['lymph_skin']),
       defeatedBosses: new Set(),
+      brokenWalls: new Set(),
+      collectedTreasures: new Set(),
+      ownedRelics: new Set(),
+      pulledLevers: new Set(),
+      discoveredSubZones: new Set(['1:0']),
+      currentSubZoneKey: '1:0',
       stats: { parries: 0, kills: 0 },
       lastKiller: { name: '未知病原體', tip: '善用對應抗生素與 Q 鍵完美格擋。' },
       hitstop: 0, shake: 0,
@@ -3003,6 +3089,9 @@
     const player = {
       x: 10, y: 0, vx: 0, vy: 0, facing: 1,
       safeX: 10, safeY: 0,
+      activeBenchX: 16.5, activeBenchSeatY: 0.54,
+      inWater: false, inWind: false,
+      oxygen: 100, maxOxygen: 100, oxygenTick: 0, bubbleTimer: 0,
       level: 1, exp: 0, expToNext: 100, coins: 60,
       baseMaxHp: 100, baseAtk: 10, baseDef: 2, bonusPills: 0,
       ownedItems: new Set(),
@@ -3043,7 +3132,7 @@
       let atk = player.baseAtk + (lv - 1) * 3;
       let def = player.baseDef + (lv - 1) * 2;
       let spd = 1.0 + Math.min(0.15, (lv - 1) * 0.015);
-      let expBonus = 0, coinBonus = 0, toxResist = 0, parryHeal = 0;
+      let expBonus = 0, coinBonus = 0, toxResist = 0, parryHeal = 0, cdMult = 1.0, dmgRelicMult = 1.0, jumpMult = 1.0;
       Object.values(player.equipped).forEach(itemId => {
         if (!itemId) return;
         const it = SHOP_ITEMS.find(x => x.id === itemId);
@@ -3057,9 +3146,18 @@
         if (it.stats.toxResist) toxResist += it.stats.toxResist;
         if (it.stats.parryHeal) parryHeal += it.stats.parryHeal;
       });
-      const atkMult = 1 + (atk - 10) * 0.036;
-      const maxPills = Math.min(6, 3 + (player.bonusPills || 0));
-      return { maxHp, atk, atkMult, def, spd, expMult: 1 + expBonus, coinMult: 1 + coinBonus, toxResist: Math.min(0.75, toxResist), parryHeal, maxPills };
+      // Permanent Clinical Relic Passive Bonuses!
+      const rel = game.ownedRelics;
+      if (rel.has('lily_plume'))     jumpMult += 0.14;
+      if (rel.has('silver_steth'))   parryHeal += 16;
+      if (rel.has('bbb_key'))        cdMult *= 0.86;
+      if (rel.has('cardiac_crest'))  { maxHp += 35; def += 4; }
+      if (rel.has('sterile_gloves')) { atk += 5; toxResist += 0.35; }
+      if (rel.has('requiem_seal'))   dmgRelicMult *= 1.18;
+      const relicPills = rel.has('nephron_dew') ? 2 : 0;
+      const atkMult = (1 + (atk - 10) * 0.036) * dmgRelicMult;
+      const maxPills = Math.min(8, 3 + (player.bonusPills || 0) + relicPills);
+      return { maxHp, atk, atkMult, def, spd, expMult: 1 + expBonus, coinMult: 1 + coinBonus, toxResist: Math.min(0.85, toxResist), parryHeal, maxPills, cdMult, jumpMult };
     }
 
     function recalcPlayerStats(fullHeal = false) {
@@ -3571,6 +3669,7 @@
       if (activeLymphNodeObj?.el) activeLymphNodeObj.el.remove();
       activeLymphNodeObj = null;
       activeEnemies = []; activePickups = []; activePortals = []; activeProjectiles = []; activePlayerProj = []; activeDotFields = []; activeHazards = []; activeBeams = []; activeParticles = []; activeSpirits = [];
+      activeSecretWalls = []; activeTreasures = []; activeLevers = []; activeBenches = [];
       activeFloating.forEach(f => f.el?.remove()); activeFloating = [];
       benchLampLight = null;
       document.getElementById('world-overlay').innerHTML = '';
@@ -3636,16 +3735,66 @@
         });
       }
 
-      if (room.benchX) roomGroup.add(createGothicApothecaryBench(room.benchX));
+      // Spawn all Respite Benches (Supports multiple benches across a 260-unit continuous organ!)
+      const benchList = (room.benches && room.benches.length) ? room.benches : (room.benchX ? [{ x: room.benchX, seatY: room.benchSeatY || 0.54 }] : []);
+      benchList.forEach(b => {
+        roomGroup.add(createGothicApothecaryBench(b.x));
+        activeBenches.push({ x: b.x, seatY: b.seatY || 0.54 });
+      });
       if (room.shopX) roomGroup.add(createShopStall(room.shopX));
 
-      // Regional Lymphatic Fast-Travel Portal (Only in rooms designated with lymphId!)
+      // Regional Lymphatic Fast-Travel Portal
       if (room.lymphId && LYMPH_NODES[room.lymphId]) {
         createLymphaticNodePortal(LYMPH_NODES[room.lymphId]);
       }
 
-      // Ordinary Corridor Archways
+      // Corridor & Organ Archways
       room.exits.forEach(ex => createCorridorArchway(ex));
+
+      // Breakable Secret Biofilm Walls
+      (room.secretWalls || []).forEach(sw => {
+        if (game.brokenWalls.has(sw.id)) return;
+        const mesh = (window.REQUIEM_3D && window.REQUIEM_3D.buildSecretWall3D)
+          ? window.REQUIEM_3D.buildSecretWall3D(sw)
+          : new THREE.Mesh(new THREE.BoxGeometry(sw.w, sw.h, 3.2), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+        if (!window.REQUIEM_3D || !window.REQUIEM_3D.buildSecretWall3D) mesh.position.set(sw.x, sw.y + sw.h * 0.5, 0);
+        roomGroup.add(mesh);
+        activeSecretWalls.push({ ...sw, hp: sw.hp || 3, mesh, shakeTimer: 0 });
+      });
+
+      // Hidden Relics, Treasure Chests & White-Lily Lore Shards
+      (room.treasures || []).forEach(tr => {
+        if (game.collectedTreasures.has(tr.id)) return;
+        const mesh = (window.REQUIEM_3D && window.REQUIEM_3D.buildTreasure3D)
+          ? window.REQUIEM_3D.buildTreasure3D(tr)
+          : new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.8, 0.8), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+        if (!window.REQUIEM_3D || !window.REQUIEM_3D.buildTreasure3D) mesh.position.set(tr.x, tr.y + 0.4, 0.12);
+        roomGroup.add(mesh);
+        activeTreasures.push({ ...tr, mesh, baseY: tr.y });
+      });
+
+      // One-Way Shortcut Levers & Iron Portcullis Gates
+      (room.levers || []).forEach(lv => {
+        const pulled = game.pulledLevers.has(lv.id);
+        const leverMesh = (window.REQUIEM_3D && window.REQUIEM_3D.buildLever3D) ? window.REQUIEM_3D.buildLever3D(lv) : null;
+        const gateMesh = (window.REQUIEM_3D && window.REQUIEM_3D.buildShortcutGate3D) ? window.REQUIEM_3D.buildShortcutGate3D(lv) : null;
+        if (leverMesh) {
+          if (pulled) {
+            const arm = leverMesh.getObjectByName('leverArm');
+            if (arm) arm.rotation.z = -0.46;
+            const orb = leverMesh.getObjectByName('leverOrb');
+            if (orb && orb.material) orb.material.color.setHex(0x34d399);
+            const glow = leverMesh.getObjectByName('leverGlow');
+            if (glow && glow.material) glow.material.color.setHex(0x34d399);
+          }
+          roomGroup.add(leverMesh);
+        }
+        if (gateMesh) {
+          if (pulled) gateMesh.position.y = lv.gateY + lv.gateH + 0.6;
+          roomGroup.add(gateMesh);
+        }
+        activeLevers.push({ ...lv, pulled, leverMesh, gateMesh, openProg: pulled ? 1 : 0 });
+      });
 
       room.pickups.forEach(pk => {
         if (game.unlocked.has(pk.drugId)) return;
@@ -3674,10 +3823,17 @@
       }
       player.x = spawnX; player.y = spawnY; player.vx = 0; player.vy = 0;
       player.safeX = spawnX; player.safeY = spawnY;
+      player.inWater = false; player.inWind = false; player.oxygen = player.maxOxygen;
       player.airHoverTimer = 0; player.airHoverCount = 0;
       player.dashTimer = 0; player.dashRecoverTimer = 0;
       player.plungeActive = false; player.attackImpulseVx = 0;
-      if (startSeated && room.benchX) {
+      const uwEl = document.getElementById('underwater-vignette');
+      if (uwEl) uwEl.classList.remove('active');
+      const oxEl = document.getElementById('oxygen-hud');
+      if (oxEl) oxEl.classList.add('hidden');
+      if (startSeated && activeBenches.length > 0) {
+        player.activeBenchX = activeBenches[0].x;
+        player.activeBenchSeatY = activeBenches[0].seatY;
         enterRestMode(true);
       } else {
         exitRestMode(true);
@@ -3755,9 +3911,14 @@
     // =========================================================================
     const DAYDREAM_ICONS = ['💭', '...', '✨', '💊', 'zZz', '♪'];
 
-    function enterRestMode(instant = false) {
+    function enterRestMode(instant = false, benchObj = null) {
       const room = ROOMS[currentRoomId];
-      if (!room.benchX) return;
+      const b = benchObj || (activeBenches.length > 0
+        ? activeBenches.reduce((best, cur) => Math.abs(cur.x - player.x) < Math.abs(best.x - player.x) ? cur : best, activeBenches[0])
+        : (room.benchX ? { x: room.benchX, seatY: room.benchSeatY || 0.54 } : null));
+      if (!b) return;
+      player.activeBenchX = b.x;
+      player.activeBenchSeatY = b.seatY || 0.54;
       player.isResting = true;
       player.vx = 0; player.vy = 0; player.healTimer = 0; pillMesh.visible = false;
       player.dashTimer = 0; player.dashRecoverTimer = 0;
@@ -3766,16 +3927,16 @@
       player.restBubbleTimer = 0.7;
       player.restFireflyTimer = 0.1;
       if (instant) {
-        player.x = room.benchX; player.y = room.benchSeatY;
+        player.x = player.activeBenchX; player.y = player.activeBenchSeatY;
       }
-      player.hp = player.maxHp; player.pills = player.maxPills;
+      player.hp = player.maxHp; player.pills = player.maxPills; player.oxygen = player.maxOxygen;
       player.meropenemLeft = 3; player.renal = 0; player.flora = 0;
       applyPlayerPoseTexture('player_sit');
       playSFX('rest_chime');
       document.getElementById('rest-banner').classList.remove('hidden');
       document.getElementById('rest-vignette').classList.add('active');
       document.getElementById('world-action-prompt').classList.add('hidden');
-      spawnBurst(room.benchX, room.benchSeatY + 1.2, 0xfef08a, 10);
+      spawnBurst(player.activeBenchX, player.activeBenchSeatY + 1.2, 0xfef08a, 10);
       updateHUD(); renderSkillBar();
     }
 
@@ -3927,7 +4088,8 @@
         // Increment Ender Lilies Combo Chain & Damage Bonus
         game.comboCount = (game.comboTimer > 0 ? game.comboCount : 0) + 1;
         game.comboTimer = 2.8;
-        const comboMult = 1 + Math.min(0.24, (game.comboCount - 1) * 0.02);
+        const comboCap = game.ownedRelics.has('requiem_seal') ? 0.36 : 0.24;
+        const comboMult = 1 + Math.min(comboCap, (game.comboCount - 1) * 0.02);
         updateComboHUD(true);
 
         const st = getPlayerStats();
@@ -3971,32 +4133,58 @@
       return false;
     }
 
+    function damageSecretWalls(hitX, hitY, reach = 4.5, dmg = 1) {
+      for (let i = activeSecretWalls.length - 1; i >= 0; i--) {
+        const sw = activeSecretWalls[i];
+        const cx = sw.x;
+        const cy = sw.y + sw.h * 0.5;
+        if (Math.abs(cx - hitX) <= reach + sw.w * 0.5 && Math.abs(cy - hitY) <= sw.h * 0.65 + 1.8) {
+          sw.hp -= dmg;
+          sw.shakeTimer = 0.22;
+          playSFX('clang_immune');
+          spawnBurst(cx, cy, sw.tint || 0xfde047, 8);
+          if (sw.hp <= 0) {
+            game.brokenWalls.add(sw.id);
+            roomGroup.remove(sw.mesh);
+            activeSecretWalls.splice(i, 1);
+            game.shake = 0.34;
+            playSFX('atk_vancomycin');
+            spawnBurst(cx, cy, sw.tint || 0xfde047, 26);
+            spawnFloat(cx, cy + 1.1, '💥 隱藏暗壁碎裂！發現秘密通道！', '#fde047');
+            renderMinimap();
+          } else {
+            spawnFloat(cx, cy + 0.8, `裂紋擴大 (${sw.hp}/${sw.maxHp})`, '#fef08a');
+          }
+        }
+      }
+    }
+
     function spawnAnimatedSpirit(spiritKey, opts) {
       const grp = new THREE.Group();
       const size = opts.size || 3.0;
       const facing = opts.facing || player.facing;
       const hex = opts.hex || 0x7dd3fc;
+      const flipX = (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.getSpiritFlipX)
+        ? window.REQUIEM_COMBAT_3D.getSpiritFlipX(spiritKey, facing)
+        : ((spiritKey === 'spirit_ceftri' || spiritKey === 'spirit_tazocin') ? -facing : facing);
 
       const mat = new THREE.MeshBasicMaterial({
         map: spriteTextures[spiritKey] || spriteTextures.spirit_cefazolin,
         transparent: true, opacity: 0.98, side: THREE.DoubleSide, depthWrite: false
       });
       const spritePlane = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
-      spritePlane.scale.set(facing, 1, 1);
+      spritePlane.scale.set(flipX, 1, 1);
       grp.add(spritePlane);
 
+      // Clean, restrained Ender Lilies moonlit mist halo (no noisy spinning rune clutter behind every spirit!)
       let glyph = null, auraSprite = null;
       if (window.REQUIEM_3D) {
-        auraSprite = window.REQUIEM_3D.createGlowParticleMesh(hex, size * 1.15);
+        auraSprite = window.REQUIEM_3D.createGlowParticleMesh(hex, size * 0.95);
         auraSprite.position.set(0, 0, -0.08);
-        auraSprite.material.opacity = 0.42;
+        auraSprite.material.opacity = 0.24;
         grp.add(auraSprite);
 
-        glyph = window.REQUIEM_3D.createRuneCircle(size * 0.44, hex, 0xffffff);
-        glyph.position.set(0, 0, -0.10);
-        grp.add(glyph);
-
-        window.REQUIEM_3D.flashSpellLight(opts.x, opts.y, hex, 2.2, Math.min(0.42, opts.life || 0.45), 11);
+        window.REQUIEM_3D.flashSpellLight(opts.x, opts.y, hex, 1.8, Math.min(0.36, opts.life || 0.42), 10);
       }
 
       grp.position.set(opts.x, opts.y, opts.z || 0.34);
@@ -4045,10 +4233,14 @@
       const dir = player.facing;
       const style = drug.attackStyle || 'sword_combo3';
       const isMelee = MELEE_LUNGE_STYLES.has(style);
+      const cdMul = getPlayerStats().cdMult || 1.0;
 
-      // Special Move 1: Aerial Down-Plunge Slam (S + J while airborne!)
-      if (slotIdx === 0 && !player.grounded && player.y > 1.1 && (keys['s'] || keys['arrowdown'])) {
-        player.cooldowns[drugId] = Math.max(0.32, drug.cd);
+      // Check breakable cracked secret walls right in front of the attack!
+      damageSecretWalls(player.x + dir * 2.2, player.y + 1.25, isMelee ? 3.8 : 6.2, 1);
+
+      // Special Move 1: Aerial Down-Plunge Slam (S + J while airborne & not swimming!)
+      if (slotIdx === 0 && !player.grounded && !player.inWater && player.y > 1.1 && (keys['s'] || keys['arrowdown'])) {
+        player.cooldowns[drugId] = Math.max(0.30, drug.cd * cdMul);
         player.plungeActive = true;
         player.plungeDrug = drug;
         player.vy = -26.5;
@@ -4071,31 +4263,33 @@
         player.attackLean = -dir * 0.30;
         player.attackSquash = 1.0;
         camKickX = dir * 0.45;
-        if (window.REQUIEM_3D) {
-          const dashArc = window.REQUIEM_3D.createSlashRibbon(2.4, 0.78, Math.PI * 1.15, 0xffffff, drug.hex);
-          dashArc.position.set(player.x + dir * 1.6, player.y + 1.35, 0.44);
+        if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createCalligraphicSlash) {
+          const dashArc = window.REQUIEM_COMBAT_3D.createCalligraphicSlash(2.35, 0.72, Math.PI * 1.15, 0xffffff, drug.hex);
+          dashArc.position.set(player.x + dir * 1.8, player.y + 1.35, 0.46);
           if (dir < 0) dashArc.scale.x = -1;
           fxGroup.add(dashArc);
-          activeParticles.push({ mesh: dashArc, life: 0.24, maxLife: 0.24, vx: dir * 10, vy: 0, spinZ: -dir * 8, grow: 1.6 });
+          activeParticles.push({
+            mesh: dashArc, life: 0.24, maxLife: 0.24, vx: dir * 9.5, vy: 0, spinZ: -dir * 4.5, grow: 0.5,
+            onUpdate: (pt) => { dashArc.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife); }
+          });
         }
         spawnFloat(player.x + dir * 1.1, player.y + 2.55, '✦ 疾風突刺!', '#7dd3fc');
       } else {
         // Standard Kinetic Protagonist Motion: crisp forward lunge on melee, agile recoil on ranged/heavy!
-        player.attackImpulseVx = isMelee ? (dir * 9.8) : (-dir * 3.8);
+        player.attackImpulseVx = isMelee ? (dir * 9.2) : (-dir * 3.4);
         player.attackLean = isMelee ? (-dir * 0.22) : (dir * 0.12);
         player.attackSquash = isMelee ? 0.85 : 0.55;
       }
 
-      // Lantern Summon Pulse Wave right around the White Coat Pharmacist's hand!
-      const castRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.28, 0.52, 20),
-        new THREE.MeshBasicMaterial({ color: drug.hex, transparent: true, opacity: 0.78, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
-      );
-      castRing.position.set(player.x + dir * 0.72, player.y + 1.28, 0.36);
-      fxGroup.add(castRing);
-      activeParticles.push({ mesh: castRing, life: 0.22, maxLife: 0.22, vx: dir * 2.0, vy: 0.2, grow: 3.6 });
+      // Delicate anime star-flash around the lantern on spirit summon
+      if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createAnimeStarFlash) {
+        const star = window.REQUIEM_COMBAT_3D.createAnimeStarFlash(1.35, 0xffffff, drug.hex);
+        star.position.set(player.x + dir * 0.72, player.y + 1.28, 0.42);
+        fxGroup.add(star);
+        activeParticles.push({ mesh: star, life: 0.20, maxLife: 0.20, vx: dir * 1.4, vy: 0.2, grow: 1.5, spinZ: 2.2 });
+      }
 
-      player.cooldowns[drugId] = drug.cd;
+      player.cooldowns[drugId] = drug.cd * cdMul;
       player.attackAnim = 0.28;
       if (!player.grounded || player.y > 0.08) {
         if (player.airHoverCount < 3) {
@@ -5240,19 +5434,21 @@
         if (e.stunTimer > 0) {
           e.stunTimer -= dt; e.x += e.vx * dt; e.vx *= 0.88;
         } else if (!player.isDead && !lymphWarp.active) {
-          e.atkCd -= dt;
+          const aggroRange = e.isBoss ? 28 : 24;
+          const inAggro = Math.abs(dx) <= aggroRange && Math.abs(player.y - e.y) <= 10;
+          if (inAggro) e.atkCd -= dt;
           if (e.state === 'idle') {
             if (Math.abs(e.vx) > 0.15) {
               e.x += e.vx * dt;
               e.vx *= Math.pow(0.04, dt * 4);
             }
-            if (!player.isResting && Math.abs(dx) > (e.isBoss ? 5.5 : 3.2)) {
+            if (inAggro && !player.isResting && Math.abs(dx) > (e.isBoss ? 5.5 : 3.2)) {
               const stepX = e.x + Math.sign(dx) * PATHOGENS[e.type].speed * 0.65 * dt;
               const intoGap = !e.flying && (room.gaps || []).some(gp => stepX > gp.x1 - 0.6 && stepX < gp.x2 + 0.6);
               if (!intoGap) e.x = stepX;
             }
-            if (e.flying) e.y = 2.8 + Math.sin(nowMs * 0.003 + e.x) * 0.6;
-            if (!player.isResting && e.atkCd <= 0 && Math.abs(dx) < (e.isBoss ? 18 : 11)) startEnemyAttack(e);
+            if (e.flying) e.y = (e.baseFlyY || 3.2) + Math.sin(nowMs * 0.003 + e.x) * 0.55;
+            if (inAggro && !player.isResting && e.atkCd <= 0 && Math.abs(dx) < (e.isBoss ? 18 : 11)) startEnemyAttack(e);
           } else if (e.state === 'windup') {
             e.stateTimer -= dt;
             if (e.stateTimer <= 0) executeEnemyAttack(e);
@@ -5593,8 +5789,18 @@
       ensureAudio();
       if (player.isDead || player.healTimer > 0 || lymphWarp.active) return;
       if (player.isResting) { exitRestMode(); return; }
+      const jm = getPlayerStats().jumpMult || 1.0;
+      if (player.inWater) {
+        const swimUp = game.ownedRelics.has('alveolar_mask') ? 9.6 : 7.8;
+        player.vy = swimUp;
+        player.grounded = false;
+        player.jumpsLeft = 2;
+        spawnBurst(player.x, player.y + 0.7, 0xbae6fd, 4);
+        playSFX('jump_dash');
+        return;
+      }
       if (player.jumpsLeft > 0) {
-        player.vy = player.jumpsLeft === 2 ? 12.6 : 11.0;
+        player.vy = (player.jumpsLeft === 2 ? 12.6 : 11.0) * jm;
         player.grounded = false; player.jumpsLeft--;
         player.airHoverTimer = 0; player.plungeActive = false;
         if (player.jumpsLeft === 0) player.airHoverCount = 0;
@@ -5608,7 +5814,7 @@
       player.dashTimer = 0.24; player.dashCd = 0.50; player.invuln = 0.38;
       player.dashGhostTimer = 0; player.dashRecoverTimer = 0; player.dashAttackWindow = 0.42;
       player.airHoverTimer = 0; player.plungeActive = false;
-      player.vx = player.facing * 17.5; player.vy = 0;
+      player.vx = player.facing * (player.inWater ? 13.5 : 17.5); player.vy = 0;
       applyPlayerPoseTexture('player_dash');
       const dir = player.facing;
       const ring = new THREE.Mesh(
@@ -5631,20 +5837,64 @@
       playSFX('jump_dash');
     }
 
+    function collectTreasure(tr) {
+      if (!tr || game.collectedTreasures.has(tr.id)) return;
+      game.collectedTreasures.add(tr.id);
+      playSFX('pickup');
+      spawnBurst(tr.x, tr.y + 0.9, tr.type === 'relic' ? 0xfde047 : (tr.type === 'lore' ? 0x7dd3fc : 0xfbbf24), 22);
+      if (tr.type === 'relic' && tr.relicId) {
+        game.ownedRelics.add(tr.relicId);
+        recalcPlayerStats(false);
+        showBanner(tr.title, tr.desc);
+        spawnFloat(tr.x, tr.y + 2.0, `✨ 聖物獲得！`, '#fde047');
+      } else {
+        const c = tr.coins || 80;
+        const ex = tr.exp || 70;
+        gainRewards(ex, c, tr.x, tr.y + 1.8);
+        showBanner(`${tr.type === 'lore' ? '📜' : '🎁'} ${tr.title}`, `${tr.desc}（+${c} 金幣・+${ex} EXP）`);
+      }
+      updateHUD();
+      renderMinimap();
+    }
+
+    function pullLever(lv) {
+      if (!lv || lv.pulled) return;
+      lv.pulled = true;
+      game.pulledLevers.add(lv.id);
+      playSFX('parry_success');
+      game.shake = 0.26;
+      if (lv.leverMesh) {
+        const arm = lv.leverMesh.getObjectByName('leverArm');
+        if (arm) arm.rotation.z = -0.46;
+        const orb = lv.leverMesh.getObjectByName('leverOrb');
+        if (orb && orb.material) orb.material.color.setHex(0x34d399);
+        const glow = lv.leverMesh.getObjectByName('leverGlow');
+        if (glow && glow.material) glow.material.color.setHex(0x34d399);
+      }
+      spawnBurst(lv.x, lv.y + 1.2, 0x34d399, 16);
+      showBanner('⚙️ 捷徑鐵閘已開啟！', '方才受阻的通道已永久暢通，可自由往返休憩長椅');
+    }
+
     function triggerInteract() {
       ensureAudio();
       if (player.isDead || lymphWarp.active) return;
       const room = ROOMS[currentRoomId];
       if (player.isResting) { exitRestMode(); return; }
-      if (room.benchX && Math.abs(player.x - room.benchX) < 3.6) {
-        enterRestMode(false);
+      const nearBench = activeBenches.find(b => Math.abs(player.x - b.x) < 3.6 && Math.abs(player.y - (b.seatY || 0)) < 3.0);
+      if (nearBench) {
+        enterRestMode(false, nearBench);
         return;
       }
-      if (room.shopX && Math.abs(player.x - room.shopX) < 3.4) {
+      const nearLever = activeLevers.find(lv => !lv.pulled && Math.abs(player.x - lv.x) < 3.0 && Math.abs(player.y - lv.y) < 3.2);
+      if (nearLever) {
+        pullLever(nearLever);
+        return;
+      }
+      if (room.shopX && Math.abs(player.x - room.shopX) < 3.4 && Math.abs(player.y) < 3.0) {
         openShopModal();
         return;
       }
-      if (activeLymphNodeObj && Math.abs(player.x - activeLymphNodeObj.x) < 3.4) {
+      if (activeLymphNodeObj && Math.abs(player.x - activeLymphNodeObj.x) < 3.4 && Math.abs(player.y) < 3.2) {
         const nid = activeLymphNodeObj.meta.id;
         if (!game.litLymphNodes.has(nid)) {
           igniteLymphNode(nid, false);
@@ -5653,8 +5903,8 @@
         }
         return;
       }
-      const vertEx = room.exits.find(ex => (ex.side === 'up' || ex.side === 'down') && Math.abs(player.x - ex.x) < 3.2 && Math.abs(player.y - (ex.y || 0)) < 4.8);
-      if (vertEx) loadRoom(vertEx.target, vertEx.spawnX);
+      const vertEx = room.exits.find(ex => (ex.side === 'up' || ex.side === 'down') && Math.abs(player.x - ex.x) < 3.4 && Math.abs(player.y - (ex.y || 0)) < 4.8);
+      if (vertEx) glideToRoom(vertEx.target, vertEx.spawnX);
     }
 
     function autoEquipUnlockedDrug(drugId) {
@@ -5826,13 +6076,15 @@
           }
         }
       } else if (player.isResting) {
+        const bx = player.activeBenchX != null ? player.activeBenchX : (room.benchX || 16.5);
+        const by = player.activeBenchSeatY != null ? player.activeBenchSeatY : (room.benchSeatY || 0.54);
         if (player.restHopTimer > 0) {
           player.restHopTimer = Math.max(0, player.restHopTimer - dt);
           const u = 1 - player.restHopTimer / 0.28;
-          player.x = player.restStartX + (room.benchX - player.restStartX) * u;
-          player.y = player.restStartY + (room.benchSeatY - player.restStartY) * u + Math.sin(u * Math.PI) * 0.85;
+          player.x = player.restStartX + (bx - player.restStartX) * u;
+          player.y = player.restStartY + (by - player.restStartY) * u + Math.sin(u * Math.PI) * 0.85;
         } else {
-          player.x = room.benchX; player.y = room.benchSeatY;
+          player.x = bx; player.y = by;
           player.restBubbleTimer -= dt;
           if (player.restBubbleTimer <= 0) {
             spawnDaydreamBubble();
@@ -5841,64 +6093,125 @@
           player.restFireflyTimer -= dt;
           if (player.restFireflyTimer <= 0) {
             const m = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.9 }));
-            m.position.set(room.benchX + (Math.random() - 0.5) * 4.5, 0.6 + Math.random() * 2.2, 0.4);
+            m.position.set(bx + (Math.random() - 0.5) * 4.5, 0.6 + Math.random() * 2.2, 0.4);
             fxGroup.add(m);
             activeParticles.push({ mesh: m, life: 1.8, maxLife: 1.8, vx: (Math.random() - 0.5) * 0.45, vy: 0.55 + Math.random() * 0.4 });
             player.restFireflyTimer = 0.28;
           }
         }
       } else {
-        // Normal Movement
-        let moveX = 0;
+        // Normal Movement + Underwater Swimming + Updraft Wind Tunnel Flight!
+        let moveX = 0, moveY = 0;
         if (keys['a'] || keys['arrowleft']) moveX -= 1;
         if (keys['d'] || keys['arrowright']) moveX += 1;
+        if (keys['w'] || keys[' '] || keys['arrowup']) moveY += 1;
+        if (keys['s'] || keys['arrowdown']) moveY -= 1;
         if (Math.abs(joy.nx) > 0.10) {
           const mag = Math.min(1, (Math.abs(joy.nx) - 0.10) / 0.28);
           moveX = Math.sign(joy.nx) * mag;
         }
+        if (Math.abs(joy.ny) > 0.16) {
+          moveY = -Math.sign(joy.ny) * Math.min(1, (Math.abs(joy.ny) - 0.16) / 0.35);
+        }
+
+        // Check Swimmable Underwater Basin
+        const curWater = (room.waterZones || []).find(wz =>
+          player.x >= wz.x1 && player.x <= wz.x2 && player.y <= wz.surfaceY + 0.12 && player.y >= wz.bottomY - 0.4
+        );
+        const wasInWater = player.inWater;
+        player.inWater = !!curWater;
+        const uwEl = document.getElementById('underwater-vignette');
+        const oxEl = document.getElementById('oxygen-hud');
+        const tjLbl = document.getElementById('touch-jump-label');
+        if (player.inWater && !wasInWater) {
+          player.plungeActive = false;
+          player.jumpsLeft = 2;
+          spawnBurst(player.x, curWater.surfaceY + 0.2, 0x7dd3fc, 14);
+          spawnFloat(player.x, curWater.surfaceY + 1.4, '🌊 潛入水窟（W/S 自由潛泳）', '#7dd3fc');
+          playSFX('jump_dash');
+        }
+        if (uwEl) uwEl.classList.toggle('active', player.inWater);
+        if (oxEl) oxEl.classList.toggle('hidden', !player.inWater && player.oxygen >= 99.5);
+        if (tjLbl) tjLbl.textContent = player.inWater ? '上浮' : '跳躍';
+
+        // Check Updraft & Horizontal Wind Tunnels
+        const curWind = (room.windZones || []).find(wz =>
+          player.x >= wz.x1 && player.x <= wz.x2 && player.y >= wz.y1 && player.y <= wz.y2
+        );
+        player.inWind = !!curWind;
 
         const renalSlow = (game.difficulty !== 'intern' && player.renal >= 80) ? 0.65 : 1.0;
         if (player.healTimer > 0) {
           player.airHoverTimer = 0;
           player.dashTimer = 0;
-          player.vx *= 0.78; player.vy -= 28 * dt;
+          player.vx *= 0.78; player.vy -= (player.inWater ? 4.5 : 28) * dt;
         } else if (player.dashTimer > 0) {
           player.dashTimer = Math.max(0, player.dashTimer - dt);
           if (player.currentPose !== 'player_dash') applyPlayerPoseTexture('player_dash');
           player.dashGhostTimer -= dt;
           if (player.dashGhostTimer <= 0) {
             player.dashGhostTimer = 0.045;
-            const use3D = !!(window.REQUIEM_3D && window.REQUIEM_3D.state.use3DCharacters && window.REQUIEM_3D.state.playerRig);
-            if (use3D) {
-              const ring = new THREE.Mesh(
-                new THREE.TorusGeometry(0.65, 0.055, 8, 22),
-                new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false })
-              );
-              ring.rotation.y = Math.PI / 2;
-              ring.position.set(player.x - player.facing * 0.2, player.y + 1.1, 0.22);
-              fxGroup.add(ring);
-              activeParticles.push({ mesh: ring, life: 0.26, maxLife: 0.26, vx: -player.facing * 2.5, vy: 0, grow: 2.2 });
-            } else {
-              const ghost = new THREE.Mesh(
-                new THREE.PlaneGeometry(2.35, 2.35),
-                new THREE.MeshBasicMaterial({
-                  map: spriteTextures.player_dash, color: 0x7dd3fc,
-                  transparent: true, opacity: 0.54, side: THREE.DoubleSide, depthWrite: false
-                })
-              );
-              ghost.position.set(player.x, player.y + 1.28, 0.16);
-              ghost.scale.set(player.facing * 1.15, 0.89, 1);
-              ghost.rotation.z = -player.facing * 0.22;
-              fxGroup.add(ghost);
-              activeParticles.push({ mesh: ghost, life: 0.24, maxLife: 0.24, vx: -player.facing * 1.2, vy: 0 });
-            }
+            const ghost = new THREE.Mesh(
+              new THREE.PlaneGeometry(2.35, 2.35),
+              new THREE.MeshBasicMaterial({
+                map: spriteTextures.player_dash, color: player.inWater ? 0x38bdf8 : 0x7dd3fc,
+                transparent: true, opacity: 0.50, side: THREE.DoubleSide, depthWrite: false
+              })
+            );
+            ghost.position.set(player.x, player.y + 1.28, 0.16);
+            ghost.scale.set(player.facing * 1.15, 0.89, 1);
+            ghost.rotation.z = -player.facing * 0.22;
+            fxGroup.add(ghost);
+            activeParticles.push({ mesh: ghost, life: 0.24, maxLife: 0.24, vx: -player.facing * 1.2, vy: 0 });
           }
           if (Math.random() < 0.55) spawnBurst(player.x - player.facing * 0.5, player.y + 0.8 + Math.random() * 0.9, 0xbae6fd, 1);
           if (player.dashTimer <= 0) {
             player.dashRecoverTimer = 0.14;
             applyPlayerPoseTexture('player');
           }
+        } else if (player.inWater) {
+          // 360-degree Buoyant Underwater Swimming!
+          if (player.currentPose !== 'player') applyPlayerPoseTexture('player');
+          const swimMul = game.ownedRelics.has('alveolar_mask') ? 1.28 : 1.0;
+          player.vx = moveX * 6.8 * swimMul * renalSlow + player.attackImpulseVx * 0.55;
+          player.attackImpulseVx *= Math.pow(0.01, dt * 5);
+          if (Math.abs(moveX) > 0.08) player.facing = moveX > 0 ? 1 : -1;
+          const targetSwimVy = moveY !== 0 ? (moveY * 6.4 * swimMul) : -1.25;
+          player.vy += (targetSwimVy - player.vy) * Math.min(1, dt * 6.5);
+          // Crisp water surface leap when pressing Up near top of water!
+          if (moveY > 0.2 && player.y >= curWater.surfaceY - 0.35) {
+            player.vy = 13.0 * (getPlayerStats().jumpMult || 1.0);
+            player.inWater = false;
+            player.jumpsLeft = 2;
+            spawnBurst(player.x, curWater.surfaceY + 0.2, 0xe0f2fe, 12);
+          }
+          // Underwater oxygen & rising air bubbles
+          const drainRate = game.ownedRelics.has('alveolar_mask') ? 2.4 : 7.0;
+          player.oxygen = Math.max(0, player.oxygen - drainRate * dt);
+          if (player.oxygen <= 0) {
+            player.oxygenTick -= dt;
+            if (player.oxygenTick <= 0) {
+              player.oxygenTick = 0.9;
+              player.hp = Math.max(1, player.hp - 6);
+              spawnFloat(player.x, player.y + 2.1, '🫧 缺氧 (-6 HP) 請上浮換氣！', '#fb7185');
+              updateHUD();
+            }
+          }
+          player.bubbleTimer -= dt;
+          if (player.bubbleTimer <= 0) {
+            player.bubbleTimer = 0.24;
+            const bub = new THREE.Mesh(
+              new THREE.SphereGeometry(0.08 + Math.random() * 0.06, 6, 6),
+              new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.72 })
+            );
+            bub.position.set(player.x + player.facing * 0.25, player.y + 1.5, 0.36);
+            fxGroup.add(bub);
+            activeParticles.push({ mesh: bub, life: 0.9, maxLife: 0.9, vx: (Math.random() - 0.5) * 0.4, vy: 2.2 + Math.random() * 0.9 });
+          }
         } else {
+          if (player.oxygen < player.maxOxygen) {
+            player.oxygen = Math.min(player.maxOxygen, player.oxygen + 36 * dt);
+          }
           if (player.currentPose !== 'player') applyPlayerPoseTexture('player');
           player.vx = moveX * 9.8 * renalSlow * getPlayerStats().spd + player.attackImpulseVx;
           player.attackImpulseVx *= Math.pow(0.015, dt * 4.5);
@@ -5907,6 +6220,27 @@
           if (player.plungeActive) {
             player.vy = -26.5;
             if (Math.random() < 0.7) spawnBurst(player.x, player.y + 1.0, (player.plungeDrug?.hex || 0x7dd3fc), 1);
+          } else if (curWind) {
+            // Updraft Air Shaft / Horizontal Wind Tunnel Glide!
+            player.jumpsLeft = 2;
+            player.airHoverCount = 0;
+            if (Math.abs(curWind.vy || 0) > 2) {
+              const targetUp = (curWind.vy || 14) * 0.68;
+              player.vy += (targetUp - player.vy) * Math.min(1, dt * 6.5);
+            } else {
+              player.vy = Math.max(-2.0, player.vy + (curWind.vy || 1.2) * dt * 8 - 10 * dt);
+            }
+            if (curWind.vx) player.vx += curWind.vx * 0.68;
+            if (Math.random() < 0.45) {
+              const streak = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.10, 0.85),
+                new THREE.MeshBasicMaterial({ color: curWind.tint || 0x7dd3fc, transparent: true, opacity: 0.65, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+              );
+              streak.position.set(player.x + (Math.random() - 0.5) * 1.8, player.y + 0.5, 0.35);
+              if (Math.abs(curWind.vx || 0) > Math.abs(curWind.vy || 0)) streak.rotation.z = Math.PI / 2;
+              fxGroup.add(streak);
+              activeParticles.push({ mesh: streak, life: 0.32, maxLife: 0.32, vx: (curWind.vx || 0) * 0.5, vy: (curWind.vy || 6) * 0.45 });
+            }
           } else if (!player.grounded && player.airHoverTimer > 0 && player.dropTimer <= 0) {
             player.airHoverTimer = Math.max(0, player.airHoverTimer - dt);
             player.vy *= Math.pow(0.08, dt * 6);
@@ -5916,17 +6250,32 @@
           }
         }
 
+        // Sync Oxygen HUD bar
+        if (oxEl && !oxEl.classList.contains('hidden')) {
+          const pct = Math.round((player.oxygen / player.maxOxygen) * 100);
+          const ob = document.getElementById('oxygen-bar');
+          const ov = document.getElementById('oxygen-val');
+          if (ob) ob.style.width = pct + '%';
+          if (ov) ov.textContent = pct + '%';
+        }
+
         const prevX = player.x;
         const prevY = player.y;
         player.x += player.vx * dt;
         player.y += player.vy * dt;
         if (player.dropTimer > 0) player.dropTimer -= dt;
 
+        // Clamp underwater floor & flanking basin edges smoothly
+        if (curWater && player.y < curWater.bottomY + 0.15) {
+          player.y = curWater.bottomY + 0.15;
+          if (player.vy < 0) player.vy = 0;
+        }
+
         // Horizontal solid terrace wall collision (with forgiving 0.55u step-up so stairs feel silky!)
         const solids = room.solids || [];
         for (const s of solids) {
           const halfW = s.w * 0.5 + 0.42;
-          if (Math.abs(player.x - s.x) < halfW && player.y < s.h - 0.12) {
+          if (Math.abs(player.x - s.x) < halfW && player.y < s.h - 0.12 && player.y > -1.0) {
             if (s.h - player.y <= 0.55 && player.vy <= 2) {
               player.y = s.h;
             } else if (prevX <= s.x - halfW + 0.25) {
@@ -5939,11 +6288,31 @@
           }
         }
 
+        // Intact Breakable Secret Walls act as solid blockers until shattered!
+        for (const sw of activeSecretWalls) {
+          const halfW = sw.w * 0.5 + 0.42;
+          if (Math.abs(player.x - sw.x) < halfW && player.y + 1.6 > sw.y && player.y < sw.y + sw.h - 0.1) {
+            if (prevX <= sw.x) player.x = sw.x - halfW;
+            else player.x = sw.x + halfW;
+            player.attackImpulseVx = 0;
+          }
+        }
+
+        // Closed Shortcut Portcullis Gates act as solid blockers until lever is pulled!
+        for (const lv of activeLevers) {
+          if (lv.pulled) continue;
+          const halfW = 0.72;
+          if (Math.abs(player.x - lv.gateX) < halfW && player.y + 1.6 > lv.gateY && player.y < lv.gateY + lv.gateH) {
+            if (prevX <= lv.gateX) player.x = lv.gateX - halfW;
+            else player.x = lv.gateX + halfW;
+          }
+        }
+
         const gaps = room.gaps || [];
         const overGap = gaps.some(gp => player.x > gp.x1 + 0.28 && player.x < gp.x2 - 0.28);
 
         player.grounded = false;
-        // 1. Main bridge deck (only solid when NOT over a chasm gap!)
+        // 1. Main bridge deck (only solid when NOT over a chasm or water gap!)
         if (!overGap && player.y <= 0 && prevY >= -0.45) {
           player.y = 0; player.vy = 0; player.grounded = true; player.jumpsLeft = 2;
           player.airHoverTimer = 0; player.airHoverCount = 0;
@@ -5967,37 +6336,40 @@
           });
         }
 
-        // Track last safe grounded ledge for Chasm Mist Rescue!
-        if (player.grounded && !overGap) {
+        // Track last safe grounded ledge for non-water Chasm Mist Rescue!
+        if (player.grounded && !overGap && !player.inWater) {
           player.safeX = player.x;
           player.safeY = player.y;
         }
 
-        // Plunge Slam Landing Impact (S + J airborne -> explosive shockwave + rebound!)
+        // Plunge Slam Landing Impact (S + J airborne -> explosive shockwave + instant secret wall shatter + rebound!)
         if (player.plungeActive && player.grounded) {
           player.plungeActive = false;
           const pDrug = player.plungeDrug || DRUGS[0];
           game.hitstop = 0.052; game.shake = 0.32; camPunchZoom = 0.65;
           playSFX('atk_vancomycin');
-          if (window.REQUIEM_3D) {
-            window.REQUIEM_3D.flashSpellLight(player.x, player.y + 0.8, pDrug.hex, 3.8, 0.32, 13);
-            const pRing = window.REQUIEM_3D.createRuneCircle(2.6, pDrug.hex, 0xffffff);
-            pRing.rotation.x = -Math.PI / 2;
-            pRing.position.set(player.x, player.y + 0.12, 0.32);
-            fxGroup.add(pRing);
-            activeParticles.push({ mesh: pRing, life: 0.38, maxLife: 0.38, vx: 0, vy: 0, grow: 2.8, spinY: 6, fadeChildren: true });
+          damageSecretWalls(player.x, player.y + 1.0, 4.6, 3);
+          if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createCathedralSeal) {
+            const pSeal = window.REQUIEM_COMBAT_3D.createCathedralSeal(2.8, pDrug.hex, 0xffffff);
+            pSeal.rotation.x = -Math.PI / 2;
+            pSeal.position.set(player.x, player.y + 0.10, 0.32);
+            fxGroup.add(pSeal);
+            activeParticles.push({
+              mesh: pSeal, life: 0.40, maxLife: 0.40, vx: 0, vy: 0, grow: 1.4,
+              onUpdate: (pt) => { pSeal.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife); }
+            });
           }
-          spawnBurst(player.x, player.y + 0.4, pDrug.hex, 18);
+          spawnBurst(player.x, player.y + 0.4, pDrug.hex, 16);
           activeEnemies.slice().forEach(e => {
-            if (Math.abs(e.x - player.x) <= 4.2 && Math.abs(e.y - player.y) <= 2.4) {
+            if (Math.abs(e.x - player.x) <= 4.4 && Math.abs(e.y - player.y) <= 2.4) {
               applyAntibioticHit(pDrug, e, 1.35);
             }
           });
-          player.vy = 5.4; player.grounded = false; // Agile Ender Lilies bounce rebound!
+          player.vy = 5.4; player.grounded = false;
         }
 
-        // Chasm Abyss Mist Rescue (classic Metroidvania mercy respawn onto last safe stone ledge)
-        if (player.y < -4.2) {
+        // Chasm Abyss Mist Rescue (only for non-water bottomless chasms!)
+        if (!player.inWater && player.y < -4.5) {
           player.plungeActive = false;
           player.x = player.safeX; player.y = player.safeY + 0.6;
           player.vx = 0; player.vy = 2.0; player.invuln = 1.2;
@@ -6006,6 +6378,30 @@
           spawnFloat(player.x, player.y + 2.4, '⚠ 墜入深淵迷霧・提燈拉回安全處 (-10 HP)', '#5eead4');
           playSFX('lymph_warp');
           updateHUD();
+        }
+
+        // Seamless Sub-Zone Landmark Whisper Banner (No black screen inside an organ!)
+        if (room.subZones && room.subZones.length) {
+          const szIdx = room.subZones.findIndex(z => player.x >= z.x1 && player.x < z.x2);
+          if (szIdx !== -1) {
+            const szKey = `${room.id}:${szIdx}`;
+            if (game.currentSubZoneKey !== szKey) {
+              game.currentSubZoneKey = szKey;
+              const isNewZone = !game.discoveredSubZones.has(szKey);
+              game.discoveredSubZones.add(szKey);
+              const sz = room.subZones[szIdx];
+              const roomShortEl = document.getElementById('hud-room-short');
+              if (roomShortEl) roomShortEl.textContent = `${room.regionId}-${szIdx + 1} ${sz.name}`;
+              if (szIdx > 0 || isNewZone) {
+                showBanner(`${room.regionId}-${szIdx + 1} ${sz.name}`, ORGAN_REGIONS[room.regionId - 1]?.name || room.name);
+              }
+              renderMinimap();
+            }
+          }
+        }
+        // Dynamic Blood-Brain Barrier activation inside Organ 4
+        if (room.bbbFromX != null) {
+          room.bbbShield = player.x >= room.bbbFromX;
         }
 
         // Auto-ignite Regional Lymphatic Node when walking close to it for the first time!
@@ -6019,22 +6415,28 @@
         }
         player.x = Math.max(1.5, Math.min(room.width - 1.5, player.x));
 
-        // Unified Context Prompt & Interact Button Glow
-        const nearBench = !!(room.benchX && Math.abs(player.x - room.benchX) < 3.6);
-        const nearShop = !!(room.shopX && !nearBench && Math.abs(player.x - room.shopX) < 3.4);
-        const nearLymph = !!(activeLymphNodeObj && !nearBench && !nearShop && Math.abs(player.x - activeLymphNodeObj.x) < 3.4);
-        const vertEx = (!nearBench && !nearShop && !nearLymph) ? room.exits.find(ex => (ex.side === 'up' || ex.side === 'down') && Math.abs(player.x - ex.x) < 3.2 && Math.abs(player.y - (ex.y || 0)) < 4.8) : null;
+        // Unified Context Prompt & Contextual Mobile Interact Button Glow
+        const nearBench = activeBenches.find(b => Math.abs(player.x - b.x) < 3.6 && Math.abs(player.y - (b.seatY || 0)) < 3.0);
+        const nearLever = activeLevers.find(lv => !lv.pulled && Math.abs(player.x - lv.x) < 3.0 && Math.abs(player.y - lv.y) < 3.2);
+        const nearShop = !!(room.shopX && !nearBench && Math.abs(player.x - room.shopX) < 3.4 && Math.abs(player.y) < 3.0);
+        const nearLymph = !!(activeLymphNodeObj && !nearBench && !nearShop && Math.abs(player.x - activeLymphNodeObj.x) < 3.4 && Math.abs(player.y) < 3.2);
+        const vertEx = (!nearBench && !nearLever && !nearShop && !nearLymph) ? room.exits.find(ex => (ex.side === 'up' || ex.side === 'down') && Math.abs(player.x - ex.x) < 3.4 && Math.abs(player.y - (ex.y || 0)) < 4.8) : null;
 
         const promptEl = document.getElementById('world-action-prompt');
         const btnInt = document.getElementById('btn-interact');
-        const hasInteract = nearBench || nearShop || nearLymph || !!vertEx;
+        const hasInteract = !!(nearBench || nearLever || nearShop || nearLymph || vertEx);
         btnInt.classList.toggle('bench-ready', hasInteract);
 
         if (nearBench) {
-          const bp = worldToScreen(room.benchX, 2.85);
+          const bp = worldToScreen(nearBench.x, 2.85);
           promptEl.textContent = '🪑 [E] 坐上白百合長椅休憩';
           promptEl.classList.remove('hidden');
           promptEl.style.left = bp.x + 'px'; promptEl.style.top = bp.y + 'px';
+        } else if (nearLever) {
+          const lp = worldToScreen(nearLever.x, nearLever.y + 2.2);
+          promptEl.textContent = `⚙️ [E] ${nearLever.label}`;
+          promptEl.classList.remove('hidden');
+          promptEl.style.left = lp.x + 'px'; promptEl.style.top = lp.y + 'px';
         } else if (nearShop) {
           const sp = worldToScreen(room.shopX, 3.6);
           promptEl.textContent = '🏪 [E] 開啟藥局商店與裝備';
@@ -6052,6 +6454,48 @@
           promptEl.style.left = vp.x + 'px'; promptEl.style.top = vp.y + 'px';
         } else {
           promptEl.classList.add('hidden');
+        }
+      }
+
+      // Animate & Auto-Collect Hidden Treasures, Relics & White-Lily Lore Shards
+      for (let i = activeTreasures.length - 1; i >= 0; i--) {
+        const tr = activeTreasures[i];
+        const fl = tr.mesh && tr.mesh.getObjectByName && tr.mesh.getObjectByName('treasureFloat');
+        if (fl) {
+          fl.rotation.y += dt * 2.2;
+          fl.position.y = 1.2 + Math.sin(ts * 0.004 + i) * 0.16;
+        }
+        if (!player.isDead && !lymphWarp.active && Math.hypot(player.x - tr.x, (player.y + 0.9) - (tr.y + 0.7)) < 2.2) {
+          roomGroup.remove(tr.mesh);
+          activeTreasures.splice(i, 1);
+          collectTreasure(tr);
+        }
+      }
+      // Shake cracked secret walls when hit
+      activeSecretWalls.forEach(sw => {
+        if (sw.shakeTimer > 0) {
+          sw.shakeTimer = Math.max(0, sw.shakeTimer - dt);
+          sw.mesh.position.x = sw.x + (Math.random() - 0.5) * 0.24;
+        } else if (sw.mesh) {
+          sw.mesh.position.x = sw.x;
+        }
+      });
+      // Smoothly lift iron portcullis gate when shortcut lever is pulled
+      activeLevers.forEach(lv => {
+        if (lv.pulled && lv.openProg < 1 && lv.gateMesh) {
+          lv.openProg = Math.min(1, lv.openProg + dt * 1.4);
+          lv.gateMesh.position.y = lv.gateY + lv.openProg * (lv.gateH + 0.6);
+        }
+      });
+
+      // Live Boss Proximity HUD & Live Minimap Player Dot (~10Hz)
+      if (!player.isDead) {
+        if (Math.floor(ts / 120) !== Math.floor((ts - rawDt * 1000) / 120)) {
+          updateBossHUD();
+          const dot = document.getElementById('minimap-player-dot');
+          if (dot && room.width > 0) {
+            dot.style.left = `${Math.max(2, Math.min(97, (player.x / room.width) * 100)).toFixed(1)}%`;
+          }
         }
       }
 
@@ -6197,7 +6641,7 @@
       camKickX *= Math.pow(0.01, rawDt * 4.5);
       camPunchZoom *= Math.pow(0.01, rawDt * 4.0);
       camX += (player.x - camX) * 0.14;
-      const targetCamY = player.isResting ? 2.85 : (player.y * 0.62 + 3.4);
+      const targetCamY = player.isResting ? 2.85 : (player.inWater ? (player.y * 0.72 + 1.8) : (player.y * 0.65 + 3.4));
       camY += (targetCamY - camY) * 0.11;
       const targetZoom = player.isDead ? 2.6 : (player.isResting ? 2.3 : 0);
       camZoom += (targetZoom - camZoom) * 0.06;
@@ -6291,6 +6735,7 @@
         }
 
         activeEnemies.slice().forEach(e => {
+          if (!p.hitIds) p.hitIds = new Set();
           if (p.life > 0 && !p.hitIds.has(e) && Math.hypot(e.x - p.x, (e.y + e.h * 0.5) - p.y) < e.w * 0.55 + (p.hitPad || 0.52)) {
             p.hitIds.add(e);
             const effHit = applyAntibioticHit(p.drug, e, p.dmgMult, p.showImmune !== false);
@@ -6567,7 +7012,7 @@
     }
 
     function updateBossHUD() {
-      const boss = activeEnemies.find(e => e.isBoss);
+      const boss = activeEnemies.find(e => e.isBoss && Math.abs(e.x - player.x) <= 32);
       const wrap = document.getElementById('boss-hud');
       if (!wrap) return;
       if (!boss) { wrap.classList.add('hidden'); return; }
@@ -6585,9 +7030,7 @@
     }
 
     const SLOT_KEYS = ['J', 'K', 'L'];
-    const ARCHETYPE_BADGES = {
-      sanctuary: '聖殿', terrace: '石階', chasm: '斷橋', spire: '鐘塔', gauntlet: '長殿', boss: 'Boss殿'
-    };
+    const TOUCH_SLOT_IDS = ['btn-atk', 'btn-atk-k', 'btn-atk-l'];
 
     function getSpiritThumbUrl(drug) {
       if (!drug) return '';
@@ -6596,33 +7039,57 @@
 
     function renderSkillBar() {
       const bar = document.getElementById('skill-bar');
-      if (!bar) return;
-      const nearEnemy = activeEnemies[0];
+      const nearEnemy = activeEnemies.find(e => Math.abs(e.x - player.x) <= 22) || activeEnemies[0];
       const curSet = game.loadout[game.activeSet] || game.loadout[0];
 
-      bar.innerHTML = [0, 1, 2].map(idx => {
+      if (bar) {
+        bar.innerHTML = [0, 1, 2].map(idx => {
+          const drugId = curSet[idx];
+          const d = drugId ? DRUGS.find(x => x.id === drugId) : null;
+          const unlocked = !!(d && game.unlocked.has(d.id));
+          const glow = unlocked && game.difficulty === 'intern' && nearEnemy && evaluateAntibiotic(d.id, nearEnemy.type, ROOMS[currentRoomId]?.regionId || 1).eff;
+          const cd = d ? (player.cooldowns[d.id] || 0) : 0;
+          const thumb = unlocked ? getSpiritThumbUrl(d) : '';
+          const chgHtml = (d && d.id === 'meropenem' && unlocked)
+            ? `<span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full ${player.meropenemLeft > 0 ? 'bg-amber-400 text-slate-950' : 'bg-rose-600 text-white'} border border-white text-[9px] font-black flex items-center justify-center shadow pointer-events-none">${player.meropenemLeft}</span>`
+            : '';
+          return `
+            <button type="button" id="el-slot-${idx}"
+              onpointerdown="if (${unlocked}) { triggerSlotAttack(${idx}); } else { openLoadoutModal(); } event.stopPropagation();"
+              class="el-spirit-slot ${idx === 0 ? 'main-slot' : ''} ${glow ? 'effective-glow' : ''} ${cd > 0.05 ? 'on-cd' : ''}"
+              title="${unlocked ? (d.name + ' — ' + d.zhTitle + ' [' + SLOT_KEYS[idx] + ']') : '空槽位：點擊或按 C 裝備精靈'}">
+              ${unlocked
+                ? `<img src="${thumb}" alt="${d.short}" class="el-spirit-img" />`
+                : `<div class="w-full h-full flex items-center justify-center text-slate-500 text-lg font-bold pointer-events-none">＋</div>`}
+              <div id="el-cd-${idx}" class="el-cd-mask ${cd > 0.05 ? '' : 'hidden'}">${cd > 0.05 ? cd.toFixed(1) : ''}</div>
+              ${chgHtml}
+              <span class="el-keycap" style="border-color:${unlocked ? d.color : 'rgba(148,163,184,0.45)'}">${SLOT_KEYS[idx]}${unlocked ? '·' + d.short : ''}</span>
+            </button>`;
+        }).join('');
+      }
+
+      // Sync Mobile Right-Thumb 3-Spirit Portrait Buttons (J / K / L + ⇄ I/II)!
+      [0, 1, 2].forEach(idx => {
+        const btn = document.getElementById(TOUCH_SLOT_IDS[idx]);
+        if (!btn) return;
         const drugId = curSet[idx];
         const d = drugId ? DRUGS.find(x => x.id === drugId) : null;
         const unlocked = !!(d && game.unlocked.has(d.id));
-        const glow = unlocked && game.difficulty === 'intern' && nearEnemy && evaluateAntibiotic(d.id, nearEnemy.type, ROOMS[currentRoomId]?.regionId || 1).eff;
         const cd = d ? (player.cooldowns[d.id] || 0) : 0;
         const thumb = unlocked ? getSpiritThumbUrl(d) : '';
         const chgHtml = (d && d.id === 'meropenem' && unlocked)
-          ? `<span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full ${player.meropenemLeft > 0 ? 'bg-amber-400 text-slate-950' : 'bg-rose-600 text-white'} border border-white text-[9px] font-black flex items-center justify-center shadow pointer-events-none">${player.meropenemLeft}</span>`
-          : '';
-        return `
-          <button type="button" id="el-slot-${idx}"
-            onpointerdown="if (${unlocked}) { triggerSlotAttack(${idx}); } else { openLoadoutModal(); } event.stopPropagation();"
-            class="el-spirit-slot ${idx === 0 ? 'main-slot' : ''} ${glow ? 'effective-glow' : ''} ${cd > 0.05 ? 'on-cd' : ''}"
-            title="${unlocked ? (d.name + ' — ' + d.zhTitle + ' [' + SLOT_KEYS[idx] + ']') : '空槽位：點擊或按 C 裝備精靈'}">
-            ${unlocked
-              ? `<img src="${thumb}" alt="${d.short}" class="el-spirit-img" />`
-              : `<div class="w-full h-full flex items-center justify-center text-slate-500 text-lg font-bold pointer-events-none">＋</div>`}
-            <div id="el-cd-${idx}" class="el-cd-mask ${cd > 0.05 ? '' : 'hidden'}">${cd > 0.05 ? cd.toFixed(1) : ''}</div>
-            ${chgHtml}
-            <span class="el-keycap" style="border-color:${unlocked ? d.color : 'rgba(148,163,184,0.45)'}">${SLOT_KEYS[idx]}${unlocked ? '·' + d.short : ''}</span>
-          </button>`;
-      }).join('');
+          ? `<span class="ts-badge">${player.meropenemLeft}</span>` : '';
+        btn.style.borderColor = unlocked ? d.color : 'rgba(148,163,184,0.45)';
+        btn.classList.toggle('on-cd', cd > 0.05);
+        btn.innerHTML = unlocked
+          ? `<img src="${thumb}" alt="${d.short}" />
+             <div id="ts-cd-${idx}" class="ts-cd ${cd > 0.05 ? '' : 'hidden'}">${cd > 0.05 ? cd.toFixed(1) : ''}</div>
+             ${chgHtml}
+             <span class="ts-tag" ${idx === 0 ? 'id="atk-drug-label"' : ''} style="border-color:${d.color}">${SLOT_KEYS[idx]}·${d.short}</span>`
+          : `<span class="text-slate-400 text-lg font-light pointer-events-none">＋</span>
+             <div id="ts-cd-${idx}" class="ts-cd hidden"></div>
+             <span class="ts-tag">${SLOT_KEYS[idx]}</span>`;
+      });
 
       const swapBtn = document.getElementById('btn-set-swap');
       if (swapBtn) {
@@ -6630,24 +7097,28 @@
         swapBtn.classList.toggle('border-amber-300/80', game.activeSet === 0);
         swapBtn.classList.toggle('border-sky-300/80', game.activeSet === 1);
       }
-      updateAttackBtnLabel();
+      const touchSwapLbl = document.getElementById('touch-set-label');
+      if (touchSwapLbl) {
+        touchSwapLbl.textContent = `⇄ ${game.activeSet === 0 ? '靈組I' : '靈組II'}`;
+      }
     }
 
     function updateSkillCooldownOverlays() {
       const curSet = game.loadout[game.activeSet] || game.loadout[0];
       for (let idx = 0; idx < 3; idx++) {
         const drugId = curSet[idx];
+        const cd = drugId ? (player.cooldowns[drugId] || 0) : 0;
         const el = document.getElementById(`el-cd-${idx}`);
         const slotBtn = document.getElementById(`el-slot-${idx}`);
-        if (!el || !slotBtn) continue;
-        const cd = drugId ? (player.cooldowns[drugId] || 0) : 0;
-        if (cd > 0.05) {
-          el.classList.remove('hidden');
-          el.textContent = cd.toFixed(1);
-          slotBtn.classList.add('on-cd');
-        } else {
-          el.classList.add('hidden');
-          slotBtn.classList.remove('on-cd');
+        if (el && slotBtn) {
+          if (cd > 0.05) { el.classList.remove('hidden'); el.textContent = cd.toFixed(1); slotBtn.classList.add('on-cd'); }
+          else { el.classList.add('hidden'); slotBtn.classList.remove('on-cd'); }
+        }
+        const tEl = document.getElementById(`ts-cd-${idx}`);
+        const tBtn = document.getElementById(TOUCH_SLOT_IDS[idx]);
+        if (tEl && tBtn) {
+          if (cd > 0.05) { tEl.classList.remove('hidden'); tEl.textContent = cd.toFixed(1); tBtn.classList.add('on-cd'); }
+          else { tEl.classList.add('hidden'); tBtn.classList.remove('on-cd'); }
         }
       }
     }
@@ -6655,7 +7126,7 @@
     let _lastSetSwapAt = 0;
     function toggleLoadoutSet() {
       const now = performance.now();
-      if (now - _lastSetSwapAt < 160) return;
+      if (now - _lastSetSwapAt < 220) return;
       _lastSetSwapAt = now;
       game.activeSet = game.activeSet === 0 ? 1 : 0;
       const curMain = game.loadout[game.activeSet][0];
@@ -6680,7 +7151,6 @@
     function assignDrugToLoadout(drugId) {
       if (!game.unlocked.has(drugId)) return;
       const { setIdx, slotIdx } = game.loadoutEditTarget || { setIdx: game.activeSet, slotIdx: 0 };
-      // If already in another slot of the SAME set, swap cleanly!
       const curSet = game.loadout[setIdx];
       const existing = curSet.indexOf(drugId);
       if (existing !== -1 && existing !== slotIdx) {
@@ -6754,46 +7224,43 @@
       applyTouchMode();
     }
 
-    // Top-right Local Organ Region Radar Minimap (Shows current organ's 6 connected architectural zones)
+    // Top-right Continuous Organ Radar Minimap (Live scrolling position + water/wind/secret landmarks!)
     function renderMinimap() {
       const grid = document.getElementById('minimap-grid');
       if (!grid) return;
       const curRoom = ROOMS[currentRoomId];
       const curReg = ORGAN_REGIONS.find(r => r.id === curRoom.regionId);
       const lbl = document.getElementById('minimap-region-lbl');
-      if (lbl && curReg) lbl.textContent = `🗺️ ${curReg.short || curReg.name} [M]`;
+      if (lbl && curReg) lbl.textContent = `🗺️ ${curReg.short}・💎${game.ownedRelics.size}/8`;
 
-      const regRooms = Object.values(ROOMS).filter(r => r.regionId === curRoom.regionId);
-      const minX = Math.min(...regRooms.map(r => r.mapRect.x)) - 14;
-      const maxX = Math.max(...regRooms.map(r => r.mapRect.x + r.mapRect.w)) + 14;
-      const minY = Math.min(...regRooms.map(r => r.mapRect.y)) - 10;
-      const maxY = Math.max(...regRooms.map(r => r.mapRect.y + r.mapRect.h)) + 10;
-      const sx = 132 / Math.max(1, maxX - minX);
-      const sy = 44 / Math.max(1, maxY - minY);
-      const regIds = new Set(regRooms.map(r => r.id));
-
-      const linesSvg = `<svg class="absolute inset-0 w-full h-full pointer-events-none">${MAP_CONNECTIONS.map(([a, b]) => {
-        if (!regIds.has(a) || !regIds.has(b)) return '';
-        const ra = ROOMS[a].mapRect, rb = ROOMS[b].mapRect;
-        return `<line x1="${(ra.x + ra.w / 2 - minX) * sx}" y1="${(ra.y + ra.h / 2 - minY) * sy}" x2="${(rb.x + rb.w / 2 - minX) * sx}" y2="${(rb.y + rb.h / 2 - minY) * sy}" stroke="rgba(148,163,184,0.62)" stroke-width="1.5"/>`;
-      }).join('')}</svg>`;
-
-      const nodesHtml = regRooms.map(r => {
-        const visited = game.visitedRooms.has(r.id);
-        const cur = currentRoomId === r.id;
-        const cleared = game.clearedRooms.has(r.id);
-        const litLymph = r.lymphId && game.litLymphNodes.has(r.lymphId);
-        const x = (r.mapRect.x - minX) * sx, y = (r.mapRect.y - minY) * sy;
-        const w = Math.max(12, r.mapRect.w * sx), h = Math.max(10, r.mapRect.h * sy);
-        const bg = cur ? 'bg-sky-400 ring-1 ring-white' : (cleared ? 'bg-amber-400/85' : (visited ? 'bg-slate-500' : 'bg-slate-800/75 border border-slate-700/60'));
-        const dot = litLymph ? `<span class="w-1.5 h-1.5 rounded-full bg-teal-300 shadow-[0_0_4px_#2dd4bf] absolute -top-0.5 -right-0.5"></span>` : '';
-        return `<div style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;" class="absolute rounded-[3px] ${bg}">${dot}</div>`;
+      const zones = curRoom.subZones || [];
+      const w = curRoom.width || 260;
+      const segsHtml = zones.map((z, idx) => {
+        const leftPct = (z.x1 / w) * 100;
+        const wPct = ((z.x2 - z.x1) / w) * 100;
+        const disc = game.discoveredSubZones.has(`${curRoom.id}:${idx}`);
+        const isWaterSeg = idx === 2;
+        const isWindSeg = idx === 3;
+        const isBossSeg = idx === 5;
+        const bg = disc
+          ? (isWaterSeg ? 'bg-cyan-500/45 border-cyan-300/60' : (isWindSeg ? 'bg-indigo-500/40 border-sky-300/60' : (isBossSeg ? 'bg-rose-500/40 border-rose-300/60' : 'bg-slate-600/65 border-slate-400/50')))
+          : 'bg-slate-900/75 border-slate-700/50';
+        return `<div style="left:${leftPct.toFixed(1)}%;width:${Math.max(8, wPct - 1).toFixed(1)}%;top:10px;height:20px;" class="absolute rounded-[3px] border ${bg}"></div>`;
       }).join('');
-      grid.innerHTML = linesSvg + nodesHtml;
+
+      // Secret treasure & spirit markers inside current organ
+      const secretDots = (curRoom.treasures || []).filter(t => !game.collectedTreasures.has(t.id)).map(t => {
+        const px = (t.x / w) * 100;
+        return `<span style="left:${px.toFixed(1)}%;top:${t.y < 0 ? 27 : 6}px;" class="absolute w-1.5 h-1.5 rounded-full ${t.type === 'relic' ? 'bg-amber-300 shadow-[0_0_5px_#fde047]' : 'bg-sky-300/80'} -translate-x-1/2"></span>`;
+      }).join('');
+
+      const playerPct = Math.max(2, Math.min(97, (player.x / w) * 100));
+      const playerDot = `<span id="minimap-player-dot" style="left:${playerPct.toFixed(1)}%;top:17px;" class="absolute w-2.5 h-2.5 rounded-full bg-white ring-2 ring-sky-400 shadow-[0_0_8px_#38bdf8] -translate-x-1/2 -translate-y-1/2 z-10"></span>`;
+      grid.innerHTML = segsHtml + secretDots + playerDot;
       updateHUD();
     }
 
-    // Full 1120x520 Connected 48-Zone Organ World Map Modal
+    // Full Continuous 8-Organ World Map Modal (Live position, Exploration %, 8 Clinical Relics!)
     function openWorldMapModal() {
       renderWorldMap();
       document.getElementById('worldmap-modal').classList.remove('hidden');
@@ -6801,8 +7268,8 @@
       const curR = ROOMS[currentRoomId];
       if (sc && curR) {
         setTimeout(() => {
-          sc.scrollLeft = Math.max(0, curR.mapRect.x - sc.clientWidth / 2 + 50);
-          sc.scrollTop = Math.max(0, curR.mapRect.y - sc.clientHeight / 2 + 20);
+          sc.scrollLeft = 0;
+          sc.scrollTop = Math.max(0, curR.mapRect.y - sc.clientHeight / 2 + 24);
         }, 20);
       }
     }
@@ -6812,60 +7279,75 @@
     function renderWorldMap() {
       const canvas = document.getElementById('worldmap-canvas');
       if (!canvas) return;
-      const totalRooms = Object.keys(ROOMS).length;
+      const totalSecrets = Object.values(ROOMS).reduce((s, r) => s + (r.treasures ? r.treasures.length : 0), 0);
+      const totalSubZones = Object.values(ROOMS).reduce((s, r) => s + (r.subZones ? r.subZones.length : 1), 0);
+      const expPct = Math.round(((game.discoveredSubZones.size + game.collectedTreasures.size) / Math.max(1, totalSubZones + totalSecrets)) * 100);
       const sealEl = document.getElementById('map-seals-status');
-      if (sealEl) sealEl.textContent = `已探索：${game.visitedRooms.size}/${totalRooms} 區・區域 Boss 淨化：${game.defeatedBosses.size}/9 ${game.defeatedBosses.has('crab') ? '・👑 ICU 終局已淨化' : ''}`;
+      if (sealEl) {
+        sealEl.textContent = `探索度：${expPct}%・臨床聖物：${game.ownedRelics.size}/8・隱藏秘寶：${game.collectedTreasures.size}/${totalSecrets}・Boss 淨化：${game.defeatedBosses.size}/9`;
+      }
 
-      const linesSvg = `<svg class="absolute inset-0 w-full h-full pointer-events-none">${MAP_CONNECTIONS.map(([a, b]) => {
-        if (!ROOMS[a] || !ROOMS[b]) return '';
-        const ra = ROOMS[a].mapRect, rb = ROOMS[b].mapRect;
-        const vis = game.visitedRooms.has(a) || game.visitedRooms.has(b);
-        return `<line x1="${ra.x + ra.w / 2}" y1="${ra.y + ra.h / 2}" x2="${rb.x + rb.w / 2}" y2="${rb.y + rb.h / 2}" stroke="${vis ? 'rgba(226,232,240,0.72)' : 'rgba(71,85,105,0.42)'}" stroke-width="2.2" ${vis ? '' : 'stroke-dasharray="4 3"'}/>`;
-      }).join('')}</svg>`;
+      const rowsHtml = ORGAN_REGIONS.map(reg => {
+        const r = ROOMS[reg.id];
+        if (!r) return '';
+        const isCur = currentRoomId === r.id;
+        const w = r.width || 260;
+        const barX = 185, barW = 820, barY = reg.rowY, barH = 44;
 
-      const labelsHtml = ORGAN_REGIONS.map(reg => {
-        const lp = reg.labelPos || { x: 16, y: (reg.rowY || 28) + 8 };
-        return `<div style="left:${lp.x}px;top:${lp.y}px;color:${reg.color};" class="absolute text-[11px] font-black tracking-wide drop-shadow pointer-events-none">${reg.name}</div>`;
-      }).join('');
+        const segs = (r.subZones || []).map((z, idx) => {
+          const sx = (z.x1 / w) * barW;
+          const sw = ((z.x2 - z.x1) / w) * barW - 3;
+          const disc = game.discoveredSubZones.has(`${r.id}:${idx}`);
+          const tag = idx === 2 ? '🌊' : (idx === 3 ? '🌬️' : (idx === 5 ? '☠️' : ''));
+          return `
+            <div style="left:${sx.toFixed(1)}px;width:${sw.toFixed(1)}px;top:3px;height:${barH - 6}px;"
+              onmouseenter="document.getElementById('worldmap-hover-info').textContent='${reg.name} — ${z.name}'"
+              class="absolute rounded border px-1.5 flex flex-col justify-center ${disc ? (isCur ? 'bg-sky-500/30 border-sky-300/80 text-white' : 'bg-slate-800/90 border-slate-400/60 text-slate-200') : 'bg-slate-950/75 border-slate-800 text-slate-600'}">
+              <div class="text-[9px] font-black truncate">${tag}${z.name}</div>
+            </div>`;
+        }).join('');
 
-      const roomsHtml = Object.values(ROOMS).map(r => {
-        const visited = game.visitedRooms.has(r.id);
-        const cur = currentRoomId === r.id;
-        const cleared = game.clearedRooms.has(r.id);
-        const hasPickup = r.pickups.some(pk => !game.unlocked.has(pk.drugId));
-        const hasBoss = r.enemies.some(en => PATHOGENS[en.type]?.isBoss && !game.defeatedBosses.has(en.type));
-        let cls = 'bg-slate-900/75 border-slate-700/70 text-slate-500';
-        if (cur) cls = 'bg-sky-500/85 border-white text-white shadow-[0_0_14px_rgba(56,189,248,0.9)]';
-        else if (cleared) cls = 'bg-amber-500/45 border-amber-300/90 text-amber-100';
-        else if (visited) cls = 'bg-slate-800/90 border-slate-400/75 text-slate-200';
+        const secretMarkers = (r.treasures || []).map(t => {
+          const tx = (t.x / w) * barW;
+          const got = game.collectedTreasures.has(t.id);
+          return `<span title="${got ? '已取得：' + t.title : '隱藏秘寶'}" style="left:${tx.toFixed(1)}px;top:${t.y < 0 ? 31 : 4}px;" class="absolute text-[9px] -translate-x-1/2 ${got ? 'opacity-30' : ''}">${t.type === 'relic' ? '💎' : (t.type === 'lore' ? '📜' : '🎁')}</span>`;
+        }).join('');
 
-        const archTag = ARCHETYPE_BADGES[r.archetype] || '';
-        const badges = `${hasPickup ? ' <span class="text-amber-300">●</span>' : ''}${hasBoss ? ' <span class="text-rose-400">★</span>' : ''}`;
+        const playerPin = isCur
+          ? `<div style="left:${((player.x / w) * barW).toFixed(1)}px;top:${barH / 2}px;" class="absolute w-3.5 h-3.5 rounded-full bg-white ring-2 ring-sky-400 shadow-[0_0_12px_#38bdf8] -translate-x-1/2 -translate-y-1/2 z-20"></div>`
+          : '';
+
+        const ln = LYMPH_NODES[reg.lymphId];
+        const isLit = ln && game.litLymphNodes.has(ln.id);
+        const lymphBtn = ln ? `
+          <button onclick="startLymphaticWarp('${ln.id}')"
+            style="left:${barX - 34}px;top:${barY + 9}px;"
+            class="absolute w-[26px] h-[26px] rounded-full flex items-center justify-center text-[11px] border-2 transition-transform hover:scale-125 z-20 ${isLit ? 'bg-teal-950/95 border-teal-300 text-teal-200 shadow-[0_0_12px_#2dd4bf] cursor-pointer' : 'bg-slate-950 border-slate-700 text-slate-600 opacity-70 cursor-not-allowed'}"
+            title="${ln.name} (${isLit ? '點擊淋巴傳送' : '尚未點亮'})">🌿</button>` : '';
+
         return `
-          <div title="${r.name}" style="left:${r.mapRect.x}px;top:${r.mapRect.y}px;width:${r.mapRect.w}px;height:${r.mapRect.h}px;"
-            onmouseenter="document.getElementById('worldmap-hover-info').textContent='${(r.name + ' — ' + r.desc).split(String.fromCharCode(39)).join('')}'"
-            class="absolute rounded-md border flex flex-col items-center justify-center px-1 leading-tight select-none ${cls}">
-            <div class="text-[9px] font-black truncate max-w-full">${r.regionId}-${r.subId} ${archTag}${badges}</div>
-            <div class="text-[8px] opacity-80 truncate max-w-full">${visited ? r.short.replace(/^\d+-\d+\s*/, '') : '未探索'}</div>
+          <div style="left:14px;top:${barY + 12}px;color:${reg.color};" class="absolute text-[11px] font-black tracking-wide pointer-events-none truncate max-w-[132px]">${reg.name}</div>
+          ${lymphBtn}
+          <div style="left:${barX}px;top:${barY}px;width:${barW}px;height:${barH}px;" class="absolute rounded-lg border ${isCur ? 'border-sky-300/70 bg-sky-950/25 shadow-[0_0_16px_rgba(56,189,248,0.22)]' : 'border-slate-700/60 bg-slate-950/50'}">
+            ${segs}${secretMarkers}${playerPin}
           </div>`;
       }).join('');
 
-      const lymphHtml = Object.values(LYMPH_NODES).map(ln => {
-        const isLit = game.litLymphNodes.has(ln.id);
-        const isHere = currentRoomId === ln.roomId;
-        return `
-          <button onclick="startLymphaticWarp('${ln.id}')"
-            onmouseenter="document.getElementById('worldmap-hover-info').textContent='${isLit ? ('🌿 ' + ln.name + '（已點亮・點擊搭乘淋巴液流傳送）：' + ln.desc) : ('🌑 ' + ln.name + '（尚未點亮・需先徒步探索抵達）')}'"
-            style="left:${ln.mapX - 13}px;top:${ln.mapY - 13}px;"
-            class="absolute w-[26px] h-[26px] rounded-full flex items-center justify-center text-[11px] border-2 transition-transform hover:scale-125 active:scale-95 z-10
-            ${isLit ? 'bg-teal-950/95 border-teal-300 text-teal-200 shadow-[0_0_14px_rgba(45,212,191,0.95)] cursor-pointer' : 'bg-slate-950/90 border-slate-600 text-slate-500 opacity-75 cursor-not-allowed'}
-            ${isHere ? 'ring-2 ring-amber-300' : ''}"
-            title="${ln.name} (${isLit ? '點擊淋巴傳送' : '未點亮'})">
-            🌿
-          </button>`;
-      }).join('');
+      // 8 Clinical Relics Collection Showcase Strip at Bottom of Map!
+      const relicsBar = `
+        <div style="left:16px;right:16px;bottom:8px;" class="absolute flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-amber-300/35">
+          <span class="text-[10px] font-black text-amber-200 shrink-0">💎 臨床聖物 (${game.ownedRelics.size}/8)</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${Object.values(RELICS).map(rl => {
+              const has = game.ownedRelics.has(rl.id);
+              return `<span title="${has ? (rl.name + '：' + rl.effect) : '未發現的隱藏聖物'}"
+                onmouseenter="document.getElementById('worldmap-hover-info').textContent='${has ? (rl.icon + ' ' + rl.name + ' — ' + rl.effect + '（' + rl.desc + '）') : '🔒 尚未發現的臨床聖物（藏於水下暗窟、高空風道或裂紋暗牆後方）'}'"
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${has ? 'bg-amber-500/20 border-amber-300/80 text-amber-100' : 'bg-slate-900/80 border-slate-700 text-slate-500'}">${has ? (rl.icon + ' ' + rl.name) : '🔒 ？？？'}</span>`;
+            }).join('')}
+          </div>
+        </div>`;
 
-      canvas.innerHTML = linesSvg + labelsHtml + roomsHtml + lymphHtml;
+      canvas.innerHTML = rowsHtml + relicsBar;
     }
 
     let bannerTimer = null;
@@ -7073,6 +7555,9 @@
       game.visitedRooms = new Set([1]); game.clearedRooms = new Set();
       game.litLymphNodes = new Set(['lymph_skin']);
       game.defeatedBosses = new Set();
+      game.brokenWalls = new Set(); game.collectedTreasures = new Set();
+      game.ownedRelics = new Set(); game.pulledLevers = new Set();
+      game.discoveredSubZones = new Set(['1:0']); game.currentSubZoneKey = '1:0';
       game.stats = { parries: 0, kills: 0 };
       player.level = 1; player.exp = 0; player.expToNext = 100; player.coins = 60;
       player.bonusPills = 0; player.ownedItems = new Set();

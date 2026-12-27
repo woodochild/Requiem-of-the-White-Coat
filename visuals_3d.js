@@ -419,9 +419,15 @@
       const fl = state.flickerLights[i];
       fl.light.intensity = fl.base + Math.sin(t * 5.2 + fl.phase) * fl.amp + Math.sin(t * 11.7 + fl.phase * 1.9) * (fl.amp * 0.45);
     }
-    // Volumetric god-rays
+    // Volumetric god-rays, animated water caustics & wind currents
     for (let i = 0; i < state.godRayMats.length; i++) {
       state.godRayMats[i].uniforms.uTime.value = t;
+    }
+    if (state.waterMats) {
+      for (let i = 0; i < state.waterMats.length; i++) state.waterMats[i].uniforms.uTime.value = t;
+    }
+    if (state.windMats) {
+      for (let i = 0; i < state.windMats.length; i++) state.windMats[i].uniforms.uTime.value = t;
     }
     // Transient spell impact lights
     for (let i = 0; i < state.spellLights.length; i++) {
@@ -521,6 +527,8 @@
 
   function buildGothicRoom(roomGroup, room, scene) {
     state.godRayMats = [];
+    state.waterMats = [];
+    state.windMats = [];
     state.parallaxLayers = [];
     state.flickerLights = [];
     const regionId = room.regionId || 1;
@@ -540,9 +548,9 @@
     const midX = room.width * 0.5;
 
     // 1) PAINTERLY 16:9 CATHEDRAL BACKDROP MURAL (Seamless mirrored repeat + gentle 2.5D parallax!)
-    const muralH = 20.5;
+    const muralH = 22.5;
     const muralTileW = muralH * (16 / 9);
-    const muralSpanW = Math.max(totalW + 24, muralTileW * 2);
+    const muralSpanW = Math.max(totalW + 40, muralTileW * 2);
     const repU = muralSpanW / muralTileW;
 
     const muralMat = new THREE.MeshBasicMaterial({
@@ -569,27 +577,27 @@
     }
 
     const muralPlane = new THREE.Mesh(new THREE.PlaneGeometry(muralSpanW, muralH), muralMat);
-    muralPlane.position.set(midX, 7.6, -10.5);
+    muralPlane.position.set(midX, 8.2, -10.5);
     roomGroup.add(muralPlane);
-    state.parallaxLayers.push({ obj: muralPlane, baseX: midX, factor: 0.34 });
+    state.parallaxLayers.push({ obj: muralPlane, baseX: midX, factor: 0.32 });
 
     // Soft Ender Lilies lower depth-mist veil separating background art from playable foreground!
     const mistVeil = new THREE.Mesh(
-      new THREE.PlaneGeometry(totalW + 20, 9.5),
+      new THREE.PlaneGeometry(totalW + 30, 10.5),
       new THREE.MeshBasicMaterial({
         color: mood.mistCol,
         map: buildMistGradientTexture(),
         transparent: true,
-        opacity: 0.50,
+        opacity: 0.48,
         depthWrite: false,
         fog: false,
       })
     );
-    mistVeil.position.set(midX, 3.2, -3.6);
+    mistVeil.position.set(midX, 3.4, -3.6);
     roomGroup.add(mistVeil);
     state.parallaxLayers.push({ obj: mistVeil, baseX: midX, factor: 0.14 });
 
-    // 2) PAINTERLY NORMAL-MAPPED MOSSY COBBLESTONE BRIDGE (Segmented around real chasm gaps!)
+    // 2) PAINTERLY NORMAL-MAPPED MOSSY COBBLESTONE BRIDGE (Segmented around real chasm & water gaps!)
     const gaps = (room.gaps || []).slice().sort((a, b) => a.x1 - b.x1);
     const segments = [];
     let curX = -ext;
@@ -617,8 +625,8 @@
       roomGroup.add(bridgeDeck);
 
       const underWallMat = makeCobbleMaterial(mood, Math.max(1, segW / 4.0), 1.4, 0.28);
-      const underWall = new THREE.Mesh(new THREE.BoxGeometry(segW, 5.2, 4.2), underWallMat);
-      underWall.position.set(segMid, -3.45, 0.0);
+      const underWall = new THREE.Mesh(new THREE.BoxGeometry(segW, 5.6, 4.2), underWallMat);
+      underWall.position.set(segMid, -3.65, 0.0);
       underWall.receiveShadow = true;
       roomGroup.add(underWall);
 
@@ -634,7 +642,7 @@
       const botRail = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.07, 0.07), ironMat);
       botRail.position.set(segMid, 0.22, -2.18);
       roomGroup.add(botRail);
-      for (let px = seg.x1 + 1.5; px <= seg.x2 - 1.2; px += 4.2) {
+      for (let px = seg.x1 + 1.5; px <= seg.x2 - 1.2; px += 4.6) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.05, 0.12), ironMat);
         post.position.set(px, 0.52, -2.18);
         roomGroup.add(post);
@@ -644,8 +652,8 @@
       }
     });
 
-    // Swirling abyssal mist & broken ledge warning rims inside chasm gaps!
-    gaps.forEach(gp => {
+    // Swirling abyssal mist for non-water chasm gaps
+    gaps.filter(gp => !gp.isWater).forEach(gp => {
       const gw = gp.x2 - gp.x1;
       const gMid = (gp.x1 + gp.x2) * 0.5;
       const chasmGlow = new THREE.Mesh(
@@ -654,14 +662,13 @@
           color: mood.rimCol,
           map: buildMistGradientTexture(),
           transparent: true,
-          opacity: 0.34,
+          opacity: 0.30,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         })
       );
       chasmGlow.position.set(gMid, -1.65, 0.4);
       roomGroup.add(chasmGlow);
-      // Warning stone bollards flanking chasm edges
       [gp.x1 - 0.35, gp.x2 + 0.35].forEach(bx => {
         const bollard = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.42), lipMat);
         bollard.position.set(bx, 0.36, 1.85);
@@ -669,7 +676,103 @@
       });
     });
 
-    // 2B) SOLID STEPPED GOTHIC STONE TERRACES (Multi-elevation playable architecture!)
+    // 2A) SWIMMABLE UNDERWATER AQUEDUCT BASINS (Animated GLSL caustics + submerged stone floor!)
+    (room.waterZones || []).forEach(wz => {
+      const ww = wz.x2 - wz.x1;
+      const wMid = (wz.x1 + wz.x2) * 0.5;
+      const wDepth = Math.max(2.0, wz.surfaceY - wz.bottomY);
+      const floorMat = makeCobbleMaterial(mood, Math.max(2, ww / 3.8), 1.1, 0.52);
+      const basinFloor = new THREE.Mesh(new THREE.BoxGeometry(ww + 2.4, 1.0, 4.6), floorMat);
+      basinFloor.position.set(wMid, wz.bottomY - 0.5, 0);
+      basinFloor.receiveShadow = true;
+      roomGroup.add(basinFloor);
+
+      // Deep submerged backdrop wall behind the pool
+      const backMat = makeCobbleMaterial(mood, Math.max(2, ww / 4.2), 1.5, 0.22);
+      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(ww + 1.0, wDepth + 1.0), backMat);
+      backWall.position.set(wMid, wz.bottomY + wDepth * 0.5, -2.1);
+      roomGroup.add(backWall);
+
+      // Shimmering animated watercolor + caustic water front veil
+      const waterMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uColor: { value: new THREE.Color(wz.tint || 0x0ea5e9) },
+          uTime: { value: 0 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform float uTime;
+          varying vec2 vUv;
+          void main() {
+            float waveY = 0.96 + 0.018 * sin(vUv.x * 22.0 + uTime * 2.8) + 0.010 * cos(vUv.x * 39.0 - uTime * 2.1);
+            if (vUv.y > waveY) discard;
+            float foam = smoothstep(waveY - 0.055, waveY, vUv.y);
+            float caustic = pow(max(0.0, sin(vUv.x * 32.0 + vUv.y * 8.0 + uTime * 2.0) * cos(vUv.x * 19.0 - vUv.y * 12.0 - uTime * 1.5)), 2.0) * smoothstep(0.0, 0.85, vUv.y);
+            float depthGrad = mix(0.62, 0.24, vUv.y);
+            vec3 col = mix(uColor * 0.45, uColor * 1.25, vUv.y) + vec3(0.75, 0.95, 1.0) * (foam * 0.72 + caustic * 0.28);
+            gl_FragColor = vec4(col, clamp(depthGrad + foam * 0.45 + caustic * 0.14, 0.0, 0.82));
+          }
+        `
+      });
+      state.waterMats.push(waterMat);
+      const waterVeil = new THREE.Mesh(new THREE.PlaneGeometry(ww, wDepth + 0.35), waterMat);
+      waterVeil.position.set(wMid, wz.bottomY + (wDepth + 0.35) * 0.5, 1.85);
+      roomGroup.add(waterVeil);
+    });
+
+    // 2B) GLOWING UPDRAFT AIR VENTS & HORIZONTAL WIND TUNNELS (Animated GLSL flowing air ribbons!)
+    (room.windZones || []).forEach(wz => {
+      const ww = wz.x2 - wz.x1;
+      const wh = wz.y2 - wz.y1;
+      const wMidX = (wz.x1 + wz.x2) * 0.5;
+      const wMidY = (wz.y1 + wz.y2) * 0.5;
+      const isHoriz = Math.abs(wz.vx || 0) > Math.abs(wz.vy || 0);
+      const windMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uColor: { value: new THREE.Color(wz.tint || 0x7dd3fc) },
+          uTime: { value: 0 },
+          uHoriz: { value: isHoriz ? 1.0 : 0.0 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform float uTime;
+          uniform float uHoriz;
+          varying vec2 vUv;
+          void main() {
+            vec2 p = uHoriz > 0.5 ? vec2(vUv.y, vUv.x) : vUv;
+            float edge = sin(p.x * 3.14159265) * smoothstep(0.0, 0.14, p.y) * smoothstep(1.0, 0.84, p.y);
+            float flow = fract(p.y * 3.5 - uTime * 1.45 + sin(p.x * 9.0) * 0.15);
+            float streak1 = exp(-pow(sin(p.x * 16.0 + uTime * 1.8) * 1.4, 2.0)) * smoothstep(0.0, 0.35, flow) * smoothstep(1.0, 0.55, flow);
+            float streak2 = exp(-pow(sin(p.x * 26.0 - uTime * 2.4 + p.y * 6.0) * 1.6, 2.0)) * 0.55;
+            float alpha = edge * (0.14 + (streak1 + streak2) * 0.38);
+            if (alpha < 0.015) discard;
+            vec3 col = mix(uColor, vec3(0.95, 0.99, 1.0), clamp(streak1 * 0.7, 0.0, 1.0));
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.58));
+          }
+        `
+      });
+      state.windMats.push(windMat);
+      const windPlane = new THREE.Mesh(new THREE.PlaneGeometry(ww, wh), windMat);
+      windPlane.position.set(wMidX, wMidY, -0.45);
+      roomGroup.add(windPlane);
+    });
+
+    // 2C) SOLID STEPPED GOTHIC STONE TERRACES (Multi-elevation playable architecture!)
     (room.solids || []).forEach(s => {
       const sTopMat = makeCobbleMaterial(mood, Math.max(1, s.w / 3.4), 1.05, 1.02);
       const sSideMat = makeCobbleMaterial(mood, Math.max(1, s.w / 3.4), Math.max(0.4, s.h / 2.2), 0.52);
@@ -691,7 +794,7 @@
 
     // 3) VOLUMETRIC MOONLIGHT GOD-RAYS & WARM GOTHIC CANDLELIGHT POOLS
     const rayCol = room.bbbShield ? 0xa5b4fc : mood.rayCol;
-    const rayStep = 18;
+    const rayStep = room.width > 120 ? 26 : 18;
     let sconceCount = 0;
     for (let rx = 8; rx < room.width - 2; rx += rayStep) {
       const ray = createGodRayMesh(5.6, 18, rayCol, 0.10);
@@ -700,7 +803,7 @@
       roomGroup.add(ray);
 
       if (sconceCount < 3) {
-        const scLight = new THREE.PointLight(mood.sconceCol || 0xffc66d, 0.42, 11, 2.0);
+        const scLight = new THREE.PointLight(mood.sconceCol || 0xffc66d, 0.42, 12, 2.0);
         scLight.position.set(rx, 3.6, -1.6);
         roomGroup.add(scLight);
         state.flickerLights.push({ light: scLight, base: 0.42, amp: 0.08, phase: rx * 0.7 });
@@ -1137,6 +1240,139 @@
   function updateEnemyRig() { return false; }
   function spawnSpirit3D() { return null; }
 
+  // ---------------------------------------------------------------------------
+  // 7B. METROIDVANIA INTERACTIVE PROPS: Secret Walls, Relics/Chests, Levers & Gates
+  // ---------------------------------------------------------------------------
+  function buildSecretWall3D(sw) {
+    const grp = new THREE.Group();
+    const mood = ORGAN_MOODS[state.currentRegionId] || ORGAN_MOODS[1];
+    const stoneMat = makeCobbleMaterial(mood, 0.7, Math.max(1, sw.h / 1.8), 0.72);
+    const block = new THREE.Mesh(new THREE.BoxGeometry(sw.w, sw.h, 3.6), stoneMat);
+    block.position.y = sw.h * 0.5;
+    block.castShadow = true;
+    block.receiveShadow = true;
+    grp.add(block);
+
+    // Subtle luminous fracture cracks hinting this wall is breakable!
+    const crackMat = new THREE.MeshBasicMaterial({
+      color: sw.tint || 0xfde047, transparent: true, opacity: 0.72,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    const cracks = [
+      [0.0, sw.h * 0.62, 0.35, sw.h * 0.42],
+      [-0.22, sw.h * 0.36, -0.42, sw.h * 0.34],
+      [0.24, sw.h * 0.48, 0.58, sw.h * 0.28]
+    ];
+    cracks.forEach(([ox, oy, rz, len]) => {
+      const c = new THREE.Mesh(new THREE.PlaneGeometry(0.09, len), crackMat);
+      c.position.set(ox, oy, 1.82);
+      c.rotation.z = rz;
+      grp.add(c);
+    });
+    const shimmer = createGlowParticleMesh(sw.tint || 0xfde047, 1.6);
+    shimmer.position.set(0, sw.h * 0.5, 1.88);
+    shimmer.material.opacity = 0.28;
+    grp.add(shimmer);
+
+    grp.position.set(sw.x, sw.y, 0);
+    return grp;
+  }
+
+  function buildTreasure3D(tr) {
+    const grp = new THREE.Group();
+    if (tr.type === 'relic') {
+      // Ornate floating golden-moonlight Clinical Relic Shrine
+      const ped = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.56, 0.52, 8),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.25 })
+      );
+      ped.position.y = 0.26;
+      const orb = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.42, 0),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.6 })
+      );
+      orb.position.y = 1.25;
+      orb.name = 'treasureFloat';
+      const halo = createGlowParticleMesh(0xfef08a, 2.4);
+      halo.position.y = 1.25;
+      halo.material.opacity = 0.62;
+      grp.add(ped, orb, halo);
+    } else if (tr.type === 'lore') {
+      // Luminous White-Lily Memory Crystal Shard
+      const crystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.38, 0),
+        new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.85, roughness: 0.1, metalness: 0.3 })
+      );
+      crystal.scale.set(0.75, 1.45, 0.75);
+      crystal.position.y = 1.15;
+      crystal.name = 'treasureFloat';
+      const halo = createGlowParticleMesh(0x7dd3fc, 2.0);
+      halo.position.y = 1.15;
+      halo.material.opacity = 0.55;
+      grp.add(crystal, halo);
+    } else {
+      // Ornate Gothic Apothecary Treasure Chest
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x452b1f, roughness: 0.82, metalness: 0.15 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x92400e, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.75 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.62, 0.74), woodMat);
+      base.position.y = 0.31;
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 1.15, 8, 1, false, 0, Math.PI), woodMat);
+      lid.rotation.z = Math.PI / 2;
+      lid.position.y = 0.62;
+      const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.78), goldMat);
+      clasp.position.y = 0.58;
+      const halo = createGlowParticleMesh(0xfbbf24, 1.85);
+      halo.position.set(0, 0.85, 0.15);
+      halo.material.opacity = 0.36;
+      grp.add(base, lid, clasp, halo);
+    }
+    grp.position.set(tr.x, tr.y, 0.12);
+    return grp;
+  }
+
+  function buildLever3D(lv) {
+    const grp = new THREE.Group();
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.65 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.26, 0.5), ironMat);
+    base.position.y = 0.13;
+    const arm = new THREE.Group();
+    arm.position.y = 0.24;
+    arm.rotation.z = 0.42;
+    arm.name = 'leverArm';
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.15, 6), ironMat);
+    rod.position.y = 0.55;
+    const orbMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), orbMat);
+    orb.position.y = 1.15;
+    orb.name = 'leverOrb';
+    arm.add(rod, orb);
+    const glow = createGlowParticleMesh(0xf43f5e, 1.15);
+    glow.position.y = 1.2;
+    glow.material.opacity = 0.48;
+    glow.name = 'leverGlow';
+    grp.add(base, arm, glow);
+    grp.position.set(lv.x, lv.y, -0.35);
+    return grp;
+  }
+
+  function buildShortcutGate3D(lv) {
+    const grp = new THREE.Group();
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x243042, roughness: 0.48, metalness: 0.72 });
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, 3.6), ironMat);
+    topBar.position.y = lv.gateH;
+    grp.add(topBar);
+    for (let z = -1.4; z <= 1.41; z += 0.56) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, lv.gateH, 6), ironMat);
+      bar.position.set(0, lv.gateH * 0.5, z);
+      grp.add(bar);
+    }
+    const midBar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 3.5), ironMat);
+    midBar.position.y = lv.gateH * 0.5;
+    grp.add(midBar);
+    grp.position.set(lv.gateX, lv.gateY, 0);
+    return grp;
+  }
+
   function toggleHDMode() {
     state.hdEnabled = !state.hdEnabled;
     return state.hdEnabled;
@@ -1159,6 +1395,10 @@
     buildShopStall3D,
     buildLymphPortal3D,
     buildSpiritVial3D,
+    buildSecretWall3D,
+    buildTreasure3D,
+    buildLever3D,
+    buildShortcutGate3D,
     buildPlayerRig3D,
     updatePlayerRig,
     createEnemyMesh3D,
