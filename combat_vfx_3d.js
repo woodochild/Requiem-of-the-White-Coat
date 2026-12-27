@@ -20,15 +20,15 @@
     spirit_cefazolin:   1,
     spirit_cefepime:    1,
     spirit_ceftri:     -1,
-    spirit_colistin:    1,
+    spirit_colistin:   -1, // Fixed: CST faces left!
     spirit_dapto:       1,
     spirit_doxy:        1,
     spirit_fluco:       1,
-    spirit_levo:       -1, // Fixed: lunging left in PNG!
+    spirit_levo:       -1, // Fixed: LVX faces left!
     spirit_linezolid:   1,
     spirit_mero:        1,
     spirit_metro:       1,
-    spirit_tazocin:    -1,
+    spirit_tazocin:    -1, // Verified in live QA: TZP raw PNG faces left (-1), flip to face attack dir!
     spirit_vanco:       1
   };
 
@@ -660,10 +660,68 @@
       `
     });
     const wardMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.35, 3.35), mat);
+    wardMesh.renderOrder = 32;
     grp.add(wardMesh);
+    grp.renderOrder = 32;
     grp.userData.wardMat = mat;
     grp.visible = false;
     return grp;
+  }
+
+  // Exquisite Ender Lilies Ethereal Spirit Shader (100% undistorted face/body, crisp sRGB->Linear, wispy moonlight materialize & dissolve!)
+  function createSpiritAuraMaterial(tex, accentHex) {
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uMap:      { value: tex || null },
+        uTint:     { value: new THREE.Color(accentHex || 0x7dd3fc) },
+        uAlpha:    { value: 0.98 },
+        uProgress: { value: 0.0 },
+        uTime:     { value: 0.0 }
+      },
+      vertexShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec3 pos = position;
+          // Delicate whisper-sway ONLY on the very bottom trailing hem (zero face/body distortion!)
+          float wHem = smoothstep(0.28, 0.02, uv.y);
+          pos.x += wHem * sin(uTime * 6.0 + uv.x * 8.0) * 0.032;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform vec3 uTint;
+        uniform float uAlpha;
+        uniform float uProgress;
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          vec4 tex = texture2D(uMap, vUv);
+          if (tex.a < 0.05) discard;
+          // Proper sRGB -> Linear decode so summoned spirit art stays razor-sharp & rich!
+          vec3 col = pow(tex.rgb, vec3(2.2)) * 0.94;
+          // Smooth moonlight materialize-in (0..0.16) & ethereal mist dissolve-out (0.76..1.0)
+          float appear = smoothstep(0.0, 0.16, uProgress);
+          float vanish = 1.0 - smoothstep(0.76, 1.0, uProgress);
+          float mistNoise = 0.5 + 0.5 * sin(vUv.x * 22.0 + uTime * 3.0) * cos(vUv.y * 19.0 - uTime * 2.4);
+          float dissolveCut = smoothstep(0.76, 1.0, uProgress);
+          float edgeGlow = smoothstep(0.0, 0.18, 1.0 - appear) * 0.55 + dissolveCut * 0.65;
+          float alphaMask = appear * vanish;
+          if (dissolveCut > 0.02) {
+            alphaMask *= smoothstep(dissolveCut * 0.85, dissolveCut * 0.85 + 0.28, mistNoise + (1.0 - vUv.y) * 0.35);
+          }
+          // Subtle ghostly silver-cyan edge rim around sprite silhouette
+          float rim = smoothstep(0.95, 0.35, tex.a) * 0.65 + edgeGlow;
+          col += uTint * rim * 0.42;
+          gl_FragColor = vec4(col, tex.a * uAlpha * alphaMask);
+        }
+      `
+    });
   }
 
   function spawnPerfectParryVFX(fxGroup, activeParticles, x, y, facing, isReflected) {
@@ -1053,16 +1111,18 @@
 
           if (p < 0.22) {
             const w = p / 0.22;
-            bodyEase = -0.22 * Math.sin(w * Math.PI * 0.5);
+            const popS = 0.90 + 0.10 * Math.sin(w * Math.PI * 0.5);
+            bodyEase = -0.18 * Math.sin(w * Math.PI * 0.5);
             swingU = 0;
-            wepPivot.rotation.z = startAng + Math.sin(w * Math.PI * 0.5) * (startAng > endAng ? 0.18 : -0.18);
-            if (wepPivot2) wepPivot2.rotation.z = startAng2 + Math.sin(w * Math.PI * 0.5) * (startAng2 > endAng2 ? 0.18 : -0.18);
-            s.mesh.rotation.z = dir * 0.16 * w;
-            s.mesh.scale.set(1 - 0.08 * w, 1 + 0.06 * w, 1);
+            wepPivot.rotation.z = startAng + Math.sin(w * Math.PI * 0.5) * (startAng > endAng ? 0.16 : -0.16);
+            if (wepPivot2) wepPivot2.rotation.z = startAng2 + Math.sin(w * Math.PI * 0.5) * (startAng2 > endAng2 ? 0.16 : -0.16);
+            // Strictly uniform 1:1 scale & dignified micro-poise (ZERO image distortion!)
+            s.mesh.rotation.z = dir * 0.045 * w;
+            s.mesh.scale.set(popS, popS, 1);
           } else if (p < 0.58) {
             const c = (p - 0.22) / 0.36;
             const quart = 1 - Math.pow(1 - c, 4);
-            bodyEase = -0.22 + 1.22 * quart;
+            bodyEase = -0.18 + 1.18 * quart;
             swingU = quart;
             wepPivot.rotation.z = startAng + (endAng - startAng) * quart;
             if (wepPivot2) {
@@ -1070,19 +1130,18 @@
               if (cfg.secondThrust) wepPivot2.position.x = -0.25 + (0.25 + cfg.secondThrust) * quart;
             }
             if (thrustDist > 0) wepPivot.position.x = -0.45 + (0.45 + thrustDist) * quart;
-            s.mesh.rotation.z = dir * (0.16 - 0.42 * quart);
-            const stretch = Math.sin(c * Math.PI) * 0.16;
-            s.mesh.scale.set(1 + stretch, 1 - stretch * 0.65, 1);
+            s.mesh.rotation.z = dir * (0.045 - 0.10 * quart);
+            s.mesh.scale.set(1, 1, 1);
             if (!apexFired && c >= 0.16) {
               apexFired = true;
               if (onApex) onApex(s);
             }
           } else {
             const f = (p - 0.58) / 0.42;
-            bodyEase = 1.0 + f * 0.10;
-            wepPivot.rotation.z = endAng + (endAng > startAng ? 0.08 : -0.08) * f;
-            if (wepPivot2) wepPivot2.rotation.z = endAng2 + (endAng2 > startAng2 ? 0.08 : -0.08) * f;
-            s.mesh.rotation.z = -dir * 0.26 * (1 - f * 0.55);
+            bodyEase = 1.0 + f * 0.08;
+            wepPivot.rotation.z = endAng + (endAng > startAng ? 0.06 : -0.06) * f;
+            if (wepPivot2) wepPivot2.rotation.z = endAng2 + (endAng2 > startAng2 ? 0.06 : -0.06) * f;
+            s.mesh.rotation.z = -dir * 0.055 * (1 - f * 0.65);
             s.mesh.scale.set(1, 1, 1);
             if (wepWrap.userData.planeMat) wepWrap.userData.planeMat.opacity = Math.max(0, (1 - f) * 0.98);
             if (wepWrap2 && wepWrap2.userData.planeMat) wepWrap2.userData.planeMat.opacity = Math.max(0, (1 - f) * 0.98);
@@ -1487,9 +1546,9 @@
         x: cx - dir * 1.0, y: cy,
         lungeX: dir * 1.4, lungeY: 0.28, life: 0.72, size: 3.1,
         weaponKind: 'winged_twin', weaponLen: 3.7, hex: 0x38bdf8,
-        startAng: 3.6, endAng: -3.2,
+        startAng: 1.38, endAng: -1.15,
         secondWeapon: 'winged_twin', secondLen: 3.45, secondHex: 0xbae6fd,
-        wep2OffX: -0.25, wep2OffY: 0.14, startAng2: -3.4, endAng2: 3.4
+        wep2OffX: 0.22, wep2OffY: 0.14, startAng2: -1.38, endAng2: 1.15
       });
       spawnGroundSeal(cx, player.y, 2.9, 0x7dd3fc, 0.68);
       R3D.flashSpellLight(cx, cy, 0x7dd3fc, 3.0, 0.42, 12);
@@ -1719,6 +1778,7 @@
     createBossHazardMesh,
     createBossBeamMesh,
     createSacredParryWard,
+    createSpiritAuraMaterial,
     spawnPerfectParryVFX,
     createCalligraphicSlash,
     createAstralBeam,

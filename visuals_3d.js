@@ -1012,6 +1012,7 @@
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     mesh.position.set(0, h * 0.5 - 0.03, zOff);
+    mesh.renderOrder = 2;
     mesh.castShadow = false;
     mesh.receiveShadow = true;
     if (!tex && ENV_URLS[texKey]) {
@@ -1501,6 +1502,7 @@
     });
 
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 2.35, 36, 36), mat);
+    mesh.renderOrder = 20;
     mesh.userData.isPuppet25D = true;
     mesh.userData.runPhase = 0;
     mesh.userData.smoothSpeed = 0;
@@ -1522,6 +1524,87 @@
     u.uParryPulse.value = Math.max(0, Math.min(1, (params.parryTimer || 0) * 3.5));
     u.uPoseMode.value = params.poseMode || 0;
     if (params.opacity != null) u.uOpacity.value = params.opacity;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. METROIDVANIA INTERACTIVE LEVEL MECHANISMS (Crumble Bridges, Bounce Pads, Acid Pools)
+  // ---------------------------------------------------------------------------
+  function buildCrumblePlatform3D(cp) {
+    const grp = new THREE.Group();
+    const slabMat = new THREE.MeshStandardMaterial({
+      color: 0x3b485e, roughness: 0.92, metalness: 0.08, transparent: true, opacity: 0.96
+    });
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(cp.w, 0.56, 2.8), slabMat);
+    slab.position.y = -0.28;
+    grp.add(slab);
+    // Glowing warning fracture veins across the crumbling flagstone
+    const crackMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.72 });
+    [-cp.w * 0.25, 0, cp.w * 0.24].forEach((ox, i) => {
+      const cr = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.60, 2.88), crackMat);
+      cr.position.set(ox, -0.28, 0);
+      cr.rotation.z = (i - 1) * 0.22;
+      grp.add(cr);
+    });
+    grp.position.set(cp.x, cp.y, 0);
+    grp.userData.slabMat = slabMat;
+    grp.userData.crackMat = crackMat;
+    return grp;
+  }
+
+  function buildBouncePad3D(bp) {
+    const grp = new THREE.Group();
+    const tint = bp.tint || 0x2dd4bf;
+    // Stone base pedestal
+    const ped = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 1.25, 0.34, 12),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.25 })
+    );
+    ped.position.y = 0.17;
+    grp.add(ped);
+    // Glowing elastic alveolar spore dome cushion
+    const capMat = new THREE.MeshStandardMaterial({
+      color: tint, emissive: tint, emissiveIntensity: 0.65, roughness: 0.32, metalness: 0.1
+    });
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1.02, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), capMat);
+    cap.scale.set(1.15, 0.62, 1.0);
+    cap.position.y = 0.24;
+    cap.name = 'bounceCap';
+    grp.add(cap);
+    // Hovering upward spring rings
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.85, 0.055, 8, 22),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.82;
+    ring.name = 'bounceRing';
+    grp.add(ring);
+    const glow = createGlowParticleMesh(tint, 2.2);
+    glow.position.set(0, 0.72, 0.1);
+    glow.material.opacity = 0.45;
+    grp.add(glow);
+    grp.position.set(bp.x, bp.y, 0.08);
+    return grp;
+  }
+
+  function buildHazardPool3D(hz) {
+    const grp = new THREE.Group();
+    const w = hz.x2 - hz.x1;
+    const cx = (hz.x1 + hz.x2) * 0.5;
+    const tint = hz.tint || 0xa855f7;
+    const pool = new THREE.Mesh(
+      new THREE.BoxGeometry(w, hz.h || 1.4, 4.2),
+      new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    pool.position.set(cx, hz.y + (hz.h || 1.4) * 0.5, 0);
+    grp.add(pool);
+    const crust = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, 0.28),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+    );
+    crust.position.set(cx, hz.y + (hz.h || 1.4) - 0.04, 0.45);
+    grp.add(crust);
+    return grp;
   }
 
   function toggleHDMode() {
@@ -1551,6 +1634,9 @@
     buildTreasure3D,
     buildLever3D,
     buildShortcutGate3D,
+    buildCrumblePlatform3D,
+    buildBouncePad3D,
+    buildHazardPool3D,
     createPlayerPuppet25D,
     updatePlayerPuppet25D,
     buildPlayerRig3D,

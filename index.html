@@ -1083,11 +1083,11 @@
   </script>
 
   <!-- MODULAR DATA, PAINTERLY HD-2D VISUALS & STUDIO SFX FILES (External-first with Cache Busting + Built-in Full Fallback) -->
-  <script src="./data_entities.js?v=20261227j" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
-  <script src="./data_world.js?v=20261227j" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
-  <script src="./visuals_3d.js?v=20261227j" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
-  <script src="./combat_vfx_3d.js?v=20261227j" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
-  <script src="./audio_sfx.js?v=20261227j" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
+  <script src="./data_entities.js?v=20261227l" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
+  <script src="./data_world.js?v=20261227l" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
+  <script src="./visuals_3d.js?v=20261227l" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
+  <script src="./combat_vfx_3d.js?v=20261227l" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
+  <script src="./audio_sfx.js?v=20261227l" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
   <script>
     if (!window.REQUIEM_ENTITIES) {
       console.info('[Requiem] 啟用內建 data_entities 完整備援資料');
@@ -3099,6 +3099,7 @@
     let camKickX = 0, camPunchZoom = 0;
     let activeEnemies = [], activePickups = [], activePortals = [], activeLymphNodes = [], activeProjectiles = [], activePlayerProj = [], activeDotFields = [], activeHazards = [], activeBeams = [], activeParticles = [], activeSpirits = [], activeFloating = [];
     let activeSecretWalls = [], activeTreasures = [], activeLevers = [], activeBenches = [], activeShops = [];
+    let activeCrumblePlatforms = [], activeBouncePads = [], activeHazardZones = [];
     let currentRoomId = 1;
     let currentShopTab = 'equip';
 
@@ -3115,7 +3116,7 @@
       touchMode: 'auto', // 'auto' | 'on' | 'off'
       visitedRooms: new Set([1]),
       clearedRooms: new Set(),
-      litLymphNodes: new Set(['lymph_skin']),
+      litLymphNodes: new Set(),
       defeatedBosses: new Set(),
       brokenWalls: new Set(),
       collectedTreasures: new Set(),
@@ -3173,6 +3174,18 @@
       startX: 0,
       startY: 0,
       streamMoteTimer: 0
+    };
+
+    // First-Time Lymph Node Awakening Ritual Cutscene ("第一次到葉子瞬移點互動動畫")
+    const lymphAwaken = {
+      active: false,
+      timer: 0,
+      duration: 1.65,
+      nodeId: null,
+      x: 0,
+      y: 0,
+      climaxFired: false,
+      moteTimer: 0
     };
 
     const lanternPropState = { active: false, x: 0, y: 0, vx: 0, vy: 0, rot: 0, vrot: 0 };
@@ -3365,7 +3378,7 @@
           el.className = 'portal-tag';
           el.innerHTML = isLit
             ? `<div class="px-2.5 py-0.5 rounded-full text-[9px] font-black border bg-teal-950/90 border-teal-300/80 text-teal-100 shadow-[0_0_12px_rgba(45,212,191,0.55)]">🌿 淋巴節點・${nodeMeta.name} [E]</div>`
-            : `<div class="px-2.5 py-0.5 rounded-full text-[9px] font-bold border bg-slate-900/85 border-slate-500/60 text-slate-300">🌑 未點亮淋巴・靠近或按 E 點亮</div>`;
+            : `<div class="px-2.5 py-0.5 rounded-full text-[9px] font-bold border bg-slate-900/85 border-slate-500/60 text-slate-300">🌑 未覺醒淋巴葉脈・按 [E] 喚醒</div>`;
           document.getElementById('world-overlay').appendChild(el);
           activeLymphNodes.push({
             meta: nodeMeta, x: nodeMeta.x, y: ny, grp: p3d.grp, core: p3d.core, ring1: p3d.ring1, ring2: p3d.ring2,
@@ -3416,7 +3429,7 @@
       el.className = 'portal-tag';
       el.innerHTML = isLit
         ? `<div class="px-2.5 py-0.5 rounded-full text-[9px] font-black border bg-teal-950/90 border-teal-300/80 text-teal-100 shadow-[0_0_12px_rgba(45,212,191,0.55)]">🌿 淋巴節點・${nodeMeta.name} [E]</div>`
-        : `<div class="px-2.5 py-0.5 rounded-full text-[9px] font-bold border bg-slate-900/85 border-slate-500/60 text-slate-300">🌑 未點亮淋巴・靠近或按 E 點亮</div>`;
+        : `<div class="px-2.5 py-0.5 rounded-full text-[9px] font-bold border bg-slate-900/85 border-slate-500/60 text-slate-300">🌑 未覺醒淋巴葉脈・按 [E] 喚醒</div>`;
       document.getElementById('world-overlay').appendChild(el);
 
       activeLymphNodes.push({ meta: nodeMeta, x: nodeMeta.x, y: ny, grp, core, ring1, ring2, streamPlane, vesselMat, coreMat, light, el, moteTimer: 0 });
@@ -3459,6 +3472,31 @@
         ln.el.innerHTML = `<div class="px-2.5 py-0.5 rounded-full text-[9px] font-black border bg-teal-950/90 border-teal-300/80 text-teal-100 shadow-[0_0_12px_rgba(45,212,191,0.55)]">🌿 淋巴節點・${meta.name} [E]</div>`;
       }
       renderMinimap();
+      return true;
+    }
+
+    function startLymphAwakenCutscene(nodeId) {
+      const meta = LYMPH_NODES[nodeId];
+      if (!meta || game.litLymphNodes.has(nodeId) || lymphAwaken.active || lymphWarp.active || player.isDead) return false;
+      if (player.isResting) exitRestMode(true);
+      player.healTimer = 0; pillMesh.visible = false;
+      player.dashTimer = 0; player.airHoverTimer = 0; player.plungeActive = false;
+      player.vx = 0; player.vy = 0;
+      player.facing = (meta.x >= player.x) ? 1 : -1;
+      player.attackAnim = 0.45;
+      lymphAwaken.active = true;
+      lymphAwaken.timer = 0;
+      lymphAwaken.duration = 1.65;
+      lymphAwaken.nodeId = nodeId;
+      lymphAwaken.x = meta.x;
+      lymphAwaken.y = meta.y || 0;
+      lymphAwaken.climaxFired = false;
+      lymphAwaken.moteTimer = 0;
+      playSFX('parry_start');
+      if (navigator.vibrate) try { navigator.vibrate(18); } catch (err) {}
+      spawnFloat(meta.x, (meta.y || 0) + 3.1, '🌿 淨化脈管覺醒中…', '#a7f3d0');
+      const promptEl = document.getElementById('world-action-prompt');
+      if (promptEl) promptEl.classList.add('hidden');
       return true;
     }
 
@@ -3734,6 +3772,7 @@
       activeLymphNodes = [];
       activeEnemies = []; activePickups = []; activePortals = []; activeProjectiles = []; activePlayerProj = []; activeDotFields = []; activeHazards = []; activeBeams = []; activeParticles = []; activeSpirits = [];
       activeSecretWalls = []; activeTreasures = []; activeLevers = []; activeBenches = []; activeShops = [];
+      activeCrumblePlatforms = []; activeBouncePads = []; activeHazardZones = [];
       activeFloating.forEach(f => f.el?.remove()); activeFloating = [];
       benchLampLight = null;
       document.getElementById('world-overlay').innerHTML = '';
@@ -3751,7 +3790,7 @@
 
     let isRoomFading = false;
     function glideToRoom(targetId, spawnX) {
-      if (isRoomFading || lymphWarp.active || player.isDead) return;
+      if (isRoomFading || lymphWarp.active || lymphAwaken.active || player.isDead) return;
       isRoomFading = true;
       const curtain = document.getElementById('room-fade-curtain');
       if (curtain) curtain.classList.add('active');
@@ -3867,6 +3906,35 @@
           roomGroup.add(gateMesh);
         }
         activeLevers.push({ ...lv, pulled, leverMesh, gateMesh, openProg: pulled ? 1 : 0 });
+      });
+
+      // Crumbling Ancient Stone Bridges (Metroidvania platforming)
+      (room.crumblePlatforms || []).forEach(cp => {
+        const mesh = (window.REQUIEM_3D && window.REQUIEM_3D.buildCrumblePlatform3D)
+          ? window.REQUIEM_3D.buildCrumblePlatform3D(cp)
+          : new THREE.Mesh(new THREE.BoxGeometry(cp.w, 0.56, 2.8), new THREE.MeshStandardMaterial({ color: 0x3b485e }));
+        if (!window.REQUIEM_3D || !window.REQUIEM_3D.buildCrumblePlatform3D) mesh.position.set(cp.x, cp.y - 0.28, 0);
+        roomGroup.add(mesh);
+        activeCrumblePlatforms.push({ ...cp, state: 'solid', timer: 0, mesh });
+      });
+
+      // Elastic Alveolar Spore Bounce Pads (Vertical shortcut & secret vault launch!)
+      (room.bouncePads || []).forEach(bp => {
+        const mesh = (window.REQUIEM_3D && window.REQUIEM_3D.buildBouncePad3D)
+          ? window.REQUIEM_3D.buildBouncePad3D(bp)
+          : new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 0.45, 12), new THREE.MeshStandardMaterial({ color: bp.tint || 0x2dd4bf }));
+        if (!window.REQUIEM_3D || !window.REQUIEM_3D.buildBouncePad3D) mesh.position.set(bp.x, bp.y + 0.22, 0.08);
+        roomGroup.add(mesh);
+        activeBouncePads.push({ ...bp, mesh, bounceAnim: 0, cd: 0 });
+      });
+
+      // Bubbling Acid / Septic Hazard Trenches
+      (room.hazardZones || []).forEach(hz => {
+        const mesh = (window.REQUIEM_3D && window.REQUIEM_3D.buildHazardPool3D)
+          ? window.REQUIEM_3D.buildHazardPool3D(hz)
+          : null;
+        if (mesh) roomGroup.add(mesh);
+        activeHazardZones.push({ ...hz, mesh, bubbleTimer: Math.random() * 0.4 });
       });
 
       room.pickups.forEach(pk => {
@@ -4251,14 +4319,18 @@
       const hex = opts.hex || 0x7dd3fc;
       const flipX = (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.getSpiritFlipX)
         ? window.REQUIEM_COMBAT_3D.getSpiritFlipX(spiritKey, facing)
-        : ((spiritKey === 'spirit_ceftri' || spiritKey === 'spirit_tazocin' || spiritKey === 'spirit_levo') ? -facing : facing);
+        : ((spiritKey === 'spirit_ceftri' || spiritKey === 'spirit_levo' || spiritKey === 'spirit_colistin' || spiritKey === 'spirit_tazocin') ? -facing : facing);
 
-      const mat = new THREE.MeshBasicMaterial({
-        map: spriteTextures[spiritKey] || spriteTextures.spirit_cefazolin,
-        transparent: true, opacity: 0.98, side: THREE.DoubleSide, depthWrite: false
-      });
+      const tex = spriteTextures[spiritKey] || spriteTextures.spirit_cefazolin;
+      const mat = (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createSpiritAuraMaterial)
+        ? window.REQUIEM_COMBAT_3D.createSpiritAuraMaterial(tex, hex)
+        : new THREE.MeshBasicMaterial({
+            map: tex,
+            transparent: true, opacity: 0.98, side: THREE.DoubleSide, depthWrite: false
+          });
       const spritePlane = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
       spritePlane.scale.set(flipX, 1, 1);
+      spritePlane.renderOrder = 24;
       grp.add(spritePlane);
 
       // Clean, restrained Ender Lilies moonlit mist halo (no noisy spinning rune clutter behind every spirit!)
@@ -4303,7 +4375,7 @@
 
     function triggerAttack(forcedDrugId = null, slotIdx = 0) {
       ensureAudio();
-      if (player.isDead || player.healTimer > 0 || lymphWarp.active) return;
+      if (player.isDead || player.healTimer > 0 || lymphWarp.active || lymphAwaken.active) return;
       if (player.isResting) exitRestMode();
       const drugId = forcedDrugId || (game.loadout[game.activeSet] && game.loadout[game.activeSet][0]) || game.selectedDrug;
       if (!drugId || !game.unlocked.has(drugId)) return;
@@ -5420,7 +5492,7 @@
 
     function triggerParry() {
       ensureAudio();
-      if (player.isDead || player.healTimer > 0 || lymphWarp.active || player.parryCd > 0 || player.parryTimer > 0) return;
+      if (player.isDead || player.healTimer > 0 || lymphWarp.active || lymphAwaken.active || player.parryCd > 0 || player.parryTimer > 0) return;
       if (player.isResting) exitRestMode();
       player.parryTimer = 0.38;
       player.parryGrace = 0.56;
@@ -5435,7 +5507,8 @@
           new THREE.PlaneGeometry(0.18, 0.09),
           new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffffff : 0x5eead4, transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
         );
-        pMesh.position.set(player.x + player.facing * 0.4 + Math.cos(a) * 0.65, player.y + 1.25 + Math.sin(a) * 0.65, 0.50);
+        pMesh.position.set(player.x + Math.cos(a) * 0.72, player.y + 1.18 + Math.sin(a) * 0.72, 0.56);
+        pMesh.renderOrder = 33;
         fxGroup.add(pMesh);
         activeParticles.push({ mesh: pMesh, life: 0.38, maxLife: 0.38, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8 + 0.6, spinZ: 6 });
       }
@@ -5460,7 +5533,7 @@
       } else {
         spawnBurst(player.x, player.y + 1.2, 0x5eead4, 18);
       }
-      if (window.REQUIEM_3D) window.REQUIEM_3D.flashSpellLight(player.x + player.facing * 0.5, player.y + 1.3, 0x5eead4, 4.5, 0.34, 15);
+      if (window.REQUIEM_3D) window.REQUIEM_3D.flashSpellLight(player.x, player.y + 1.25, 0x5eead4, 4.5, 0.34, 15);
       spawnFloat(player.x, player.y + 2.55, reflectedProj ? '✦ 完美彈反！反彈 2.2x' : `✦ 完美格擋！破防暈眩 +${pHeal}HP`, '#5eead4');
       if (sourceEnemy && !reflectedProj) {
         sourceEnemy.stunTimer = 2.0; sourceEnemy.state = 'idle'; sourceEnemy.telegraph = null;
@@ -5471,7 +5544,7 @@
     }
 
     function damagePlayer(amount, parryable = false, sourceEnemy = null) {
-      if (player.isDead || lymphWarp.active) return;
+      if (player.isDead || lymphWarp.active || lymphAwaken.active) return;
       if (player.parryTimer > 0) {
         if (parryable) { onPerfectParry(sourceEnemy, false); return; }
         else {
@@ -5485,7 +5558,7 @@
         game.hitstop = 0.04; game.shake = 0.18;
         if (navigator.vibrate) try { navigator.vibrate(22); } catch (err) {}
         playSFX('clang_immune');
-        spawnBurst(player.x + player.facing * 0.4, player.y + 1.25, 0xbae6fd, 10);
+        spawnBurst(player.x, player.y + 1.2, 0xbae6fd, 10);
         spawnFloat(player.x, player.y + 2.4, '✦ 聖盾緩震 (-65% 傷)', '#bae6fd');
       }
       if (player.invuln > 0) return;
@@ -5545,6 +5618,7 @@
     }
 
     function updateEnemies(dt) {
+      if (lymphAwaken.active) return;
       const room = ROOMS[currentRoomId];
       const nowMs = performance.now();
       activeEnemies.forEach(e => {
@@ -6037,7 +6111,7 @@
 
     function triggerJump() {
       ensureAudio();
-      if (player.isDead || player.healTimer > 0 || lymphWarp.active) return;
+      if (player.isDead || player.healTimer > 0 || lymphWarp.active || lymphAwaken.active) return;
       if (player.isResting) { exitRestMode(); return; }
       const jm = getPlayerStats().jumpMult || 1.0;
       if (player.inWater) {
@@ -6059,7 +6133,7 @@
     }
     function triggerDash() {
       ensureAudio();
-      if (player.isDead || player.healTimer > 0 || lymphWarp.active || player.dashCd > 0) return;
+      if (player.isDead || player.healTimer > 0 || lymphWarp.active || lymphAwaken.active || player.dashCd > 0) return;
       if (player.isResting) exitRestMode();
       player.dashTimer = 0.24; player.dashCd = 0.50; player.invuln = 0.38;
       player.dashGhostTimer = 0; player.dashRecoverTimer = 0; player.dashAttackWindow = 0.42;
@@ -6127,7 +6201,7 @@
 
     function triggerInteract() {
       ensureAudio();
-      if (player.isDead || lymphWarp.active) return;
+      if (player.isDead || lymphWarp.active || lymphAwaken.active) return;
       const room = ROOMS[currentRoomId];
       if (player.isResting) { exitRestMode(); return; }
       const nearBench = activeBenches.find(b => Math.abs(player.x - b.x) < 3.6 && Math.abs(player.y - (b.y || 0)) < 3.2);
@@ -6149,7 +6223,7 @@
       if (nearLymph) {
         const nid = nearLymph.meta.id;
         if (!game.litLymphNodes.has(nid)) {
-          igniteLymphNode(nid, false);
+          startLymphAwakenCutscene(nid);
         } else {
           openWorldMapModal();
         }
@@ -6342,6 +6416,137 @@
             syncBGM();
             renderMinimap();
           }
+        }
+      } else if (lymphAwaken.active) {
+        // First-Time Lymph Node Sacred Awakening Cutscene (1.65s ritual with GLSL Sacred Veil + Cathedral Seals + Spiraling Leaves!)
+        lymphAwaken.timer += rawDt;
+        const lx = lymphAwaken.x;
+        const ly = lymphAwaken.y;
+        const standX = lx + (player.x >= lx ? 1.45 : -1.45);
+        player.x += (standX - player.x) * Math.min(1, rawDt * 6.5);
+        player.facing = (lx >= player.x) ? 1 : -1;
+        player.attackAnim = Math.max(player.attackAnim, 0.28);
+
+        // Phase 1 (0..0.52s): Gathering emerald-moonlight spirit motes swirling into the dormant leaf shrine
+        if (!lymphAwaken.climaxFired) {
+          lymphAwaken.moteTimer -= rawDt;
+          if (lymphAwaken.moteTimer <= 0) {
+            lymphAwaken.moteTimer = 0.032;
+            const ang = Math.random() * Math.PI * 2;
+            const rad = 2.6 + Math.random() * 2.2;
+            const mx = lx + Math.cos(ang) * rad;
+            const my = ly + 2.2 + Math.sin(ang) * rad * 0.65;
+            const mote = new THREE.Mesh(
+              new THREE.PlaneGeometry(0.18, 0.10),
+              new THREE.MeshBasicMaterial({
+                color: Math.random() > 0.35 ? 0x5eead4 : 0xffffff,
+                transparent: true, opacity: 0.92, side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending, depthWrite: false
+              })
+            );
+            mote.position.set(mx, my, 0.42);
+            mote.renderOrder = 30;
+            fxGroup.add(mote);
+            activeParticles.push({
+              mesh: mote, life: 0.42, maxLife: 0.42,
+              vx: (lx - mx) * 2.5, vy: ((ly + 2.2) - my) * 2.5, spinZ: 7.5
+            });
+          }
+        }
+
+        // Climax at t >= 0.52s: Awaken the Lymph Node with Sacred Light Pillar, Double Seals & Leaf Petal Storm!
+        if (lymphAwaken.timer >= 0.52 && !lymphAwaken.climaxFired) {
+          lymphAwaken.climaxFired = true;
+          igniteLymphNode(lymphAwaken.nodeId, true);
+          playSFX('lymph_warp');
+          playSFX('rest_chime');
+          game.shake = 0.28;
+          camPunchZoom = 0.95;
+          if (navigator.vibrate) try { navigator.vibrate([25, 30, 65]); } catch (err) {}
+          flashParryScreen();
+
+          // Towering GLSL Sacred Emerald-White Light Veil
+          if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createSacredVeil) {
+            const veil = window.REQUIEM_COMBAT_3D.createSacredVeil(4.4, 14.0, 0xffffff, 0x2dd4bf);
+            veil.position.set(lx, ly + 6.8, 0.34);
+            veil.renderOrder = 29;
+            fxGroup.add(veil);
+            activeParticles.push({
+              mesh: veil, life: 1.15, maxLife: 1.15, vx: 0, vy: 0,
+              onUpdate: (pt) => {
+                if (veil.material && veil.material.uniforms) {
+                  if (veil.material.uniforms.uProgress) {
+                    veil.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife);
+                  }
+                  if (veil.material.uniforms.uAlpha) {
+                    veil.material.uniforms.uAlpha.value = Math.sin(Math.min(1, pt.life / pt.maxLife) * Math.PI) * 0.95;
+                  }
+                }
+              }
+            });
+          }
+
+          // Double Expanding Cathedral Sacred Seals (Ground + Vertical Halo)
+          if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createCathedralSeal) {
+            const gSeal = window.REQUIEM_COMBAT_3D.createCathedralSeal(3.4, 0x2dd4bf, 0xffffff);
+            gSeal.rotation.x = -Math.PI / 2;
+            gSeal.position.set(lx, ly + 0.12, 0.30);
+            gSeal.renderOrder = 28;
+            fxGroup.add(gSeal);
+            activeParticles.push({
+              mesh: gSeal, life: 0.95, maxLife: 0.95, vx: 0, vy: 0, grow: 1.05,
+              onUpdate: (pt) => { gSeal.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife); }
+            });
+
+            const hSeal = window.REQUIEM_COMBAT_3D.createCathedralSeal(2.6, 0xa7f3d0, 0xffffff);
+            hSeal.position.set(lx, ly + 2.25, 0.44);
+            hSeal.renderOrder = 31;
+            fxGroup.add(hSeal);
+            activeParticles.push({
+              mesh: hSeal, life: 0.85, maxLife: 0.85, vx: 0, vy: 0, grow: 1.25, spinZ: 1.8,
+              onUpdate: (pt) => { hSeal.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife); }
+            });
+          }
+
+          // 28 Spiraling Emerald Leaf & White-Lily Petals
+          for (let i = 0; i < 28; i++) {
+            const a = (i / 28) * Math.PI * 2;
+            const spd = 2.6 + Math.random() * 4.2;
+            const leaf = new THREE.Mesh(
+              new THREE.PlaneGeometry(0.24 + Math.random() * 0.14, 0.11 + Math.random() * 0.06),
+              new THREE.MeshBasicMaterial({
+                color: i % 3 === 0 ? 0xffffff : (i % 2 === 0 ? 0x5eead4 : 0x34d399),
+                transparent: true, opacity: 0.95, side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending, depthWrite: false
+              })
+            );
+            leaf.position.set(lx + Math.cos(a) * 0.5, ly + 1.8 + (Math.random() - 0.5) * 1.2, 0.48);
+            leaf.renderOrder = 32;
+            fxGroup.add(leaf);
+            activeParticles.push({
+              mesh: leaf, life: 1.05 + Math.random() * 0.35, maxLife: 1.4,
+              vx: Math.cos(a) * spd, vy: 1.8 + Math.random() * 3.8,
+              grav: 1.4, spinZ: (Math.random() - 0.5) * 10
+            });
+          }
+
+          if (window.REQUIEM_3D) window.REQUIEM_3D.flashSpellLight(lx, ly + 2.4, 0x2dd4bf, 5.2, 0.72, 18);
+
+          // Sacred Awakening Blessing (+35% HP)
+          const blessHeal = Math.round(player.maxHp * 0.35);
+          player.hp = Math.min(player.maxHp, player.hp + blessHeal);
+          updateHUD();
+
+          const meta = LYMPH_NODES[lymphAwaken.nodeId];
+          spawnFloat(lx, ly + 3.4, `🌿 淋巴覺醒！+${blessHeal} HP`, '#5eead4');
+          if (meta) {
+            showBanner(`🌿 淋巴脈管節點已覺醒：【${meta.name}】`, '脈管光幕已連通・按 [E] 或 [M] 隨時搭乘淋巴液流跨層傳送！');
+          }
+        }
+
+        if (lymphAwaken.timer >= lymphAwaken.duration) {
+          lymphAwaken.active = false;
+          lymphAwaken.nodeId = null;
         }
       } else if (player.isResting) {
         const bx = player.activeBenchX != null ? player.activeBenchX : (room.benchX || 16.5);
@@ -6617,6 +6822,53 @@
             }
           });
         }
+        // 4. Crumbling Ancient Stone Bridges (solid -> 0.68s shake -> 3.0s gone -> reforms!)
+        if (player.vy <= 0 && player.dropTimer <= 0) {
+          for (const cp of activeCrumblePlatforms) {
+            if (cp.state === 'gone') continue;
+            if (Math.abs(player.x - cp.x) <= cp.w * 0.5 + 0.25 && prevY >= cp.y - 0.28 && player.y <= cp.y) {
+              player.y = cp.y; player.vy = 0; player.grounded = true; player.jumpsLeft = 2;
+              player.airHoverTimer = 0; player.airHoverCount = 0;
+              if (cp.state === 'solid') {
+                cp.state = 'shaking';
+                cp.timer = 0.68;
+                spawnBurst(cp.x, cp.y - 0.15, 0xfbbf24, 5);
+                if (navigator.vibrate) try { navigator.vibrate(10); } catch (err) {}
+              }
+            }
+          }
+        }
+        // 5. Elastic Alveolar Spore Bounce Pads (Spring catapult + double-jump reset!)
+        for (const bp of activeBouncePads) {
+          if (bp.cd > 0) continue;
+          if (Math.abs(player.x - bp.x) <= 1.38 && Math.abs(player.y - bp.y) <= 1.05 && player.vy <= 3.0) {
+            player.vy = bp.power || 19.5;
+            player.grounded = false;
+            player.jumpsLeft = 2;
+            player.airHoverTimer = 0;
+            player.airHoverCount = 0;
+            player.plungeActive = false;
+            bp.bounceAnim = 0.36;
+            bp.cd = 0.24;
+            playSFX('jump_dash');
+            spawnBurst(bp.x, bp.y + 0.85, bp.tint || 0x2dd4bf, 14);
+            if (navigator.vibrate) try { navigator.vibrate(18); } catch (err) {}
+          }
+        }
+        // 6. Bubbling Acid / Septic Hazard Trenches (Damage + upward escape hop!)
+        for (const hz of activeHazardZones) {
+          const hh = hz.h || 1.4;
+          if (player.x >= hz.x1 && player.x <= hz.x2 && player.y <= hz.y + hh - 0.15 && player.y >= hz.y - 0.8) {
+            if (player.invuln <= 0) {
+              damagePlayer(hz.dmg || 14, false, null);
+              spawnFloat(player.x, player.y + 2.2, `☣️ ${hz.label || '強酸溝壑'}！`, '#c084fc');
+            }
+            player.vy = Math.max(player.vy, 11.8);
+            player.grounded = false;
+            player.jumpsLeft = 2;
+            spawnBurst(player.x, hz.y + hh, hz.tint || 0xa855f7, 10);
+          }
+        }
 
         // Track last safe grounded ledge for bottomless Abyss Mist Rescue!
         if (player.grounded && !overGap && !player.inWater) {
@@ -6704,13 +6956,6 @@
           }
         }
 
-        // Auto-ignite any nearby Regional Lymphatic Node when walking close to it for the first time!
-        for (const ln of activeLymphNodes) {
-          if (!game.litLymphNodes.has(ln.meta.id) && Math.abs(player.x - ln.x) < 2.8 && Math.abs(player.y - (ln.y || 0)) < 3.0) {
-            igniteLymphNode(ln.meta.id, false);
-          }
-        }
-
         for (const ex of (room.exits || [])) {
           if (ex.side === 'right' && player.x >= ex.x) { glideToRoom(ex.target, ex.spawnX); return; }
           if (ex.side === 'left' && player.x <= ex.x) { glideToRoom(ex.target, ex.spawnX); return; }
@@ -6746,7 +6991,10 @@
           promptEl.style.left = sp.x + 'px'; promptEl.style.top = sp.y + 'px';
         } else if (nearLymph) {
           const lp = worldToScreen(nearLymph.x, (nearLymph.y || 0) + 4.4);
-          promptEl.textContent = `🌿 [E] 展開淋巴傳送網 (${nearLymph.meta.name})`;
+          const isLit = game.litLymphNodes.has(nearLymph.meta.id);
+          promptEl.textContent = isLit
+            ? `🌿 [E] 展開淋巴傳送網 (${nearLymph.meta.name})`
+            : `✨ [E] 喚醒淋巴葉脈節點 (${nearLymph.meta.name})`;
           promptEl.classList.remove('hidden');
           promptEl.style.left = lp.x + 'px'; promptEl.style.top = lp.y + 'px';
         } else if (vertEx) {
@@ -6767,7 +7015,7 @@
           fl.rotation.y += dt * 2.2;
           fl.position.y = 1.2 + Math.sin(ts * 0.004 + i) * 0.16;
         }
-        if (!player.isDead && !lymphWarp.active && Math.hypot(player.x - tr.x, (player.y + 0.9) - (tr.y + 0.7)) < 2.2) {
+        if (!player.isDead && !lymphWarp.active && !lymphAwaken.active && Math.hypot(player.x - tr.x, (player.y + 0.9) - (tr.y + 0.7)) < 2.2) {
           roomGroup.remove(tr.mesh);
           activeTreasures.splice(i, 1);
           collectTreasure(tr);
@@ -6787,6 +7035,69 @@
         if (lv.pulled && lv.openProg < 1 && lv.gateMesh) {
           lv.openProg = Math.min(1, lv.openProg + dt * 1.4);
           lv.gateMesh.position.y = lv.gateY + lv.openProg * (lv.gateH + 0.6);
+        }
+      });
+      // Update Crumbling Stone Bridges (shake -> collapse -> reform)
+      activeCrumblePlatforms.forEach(cp => {
+        if (!cp.mesh) return;
+        if (cp.state === 'shaking') {
+          cp.timer -= dt;
+          cp.mesh.position.x = cp.x + (Math.random() - 0.5) * 0.22;
+          cp.mesh.position.y = cp.y + (Math.random() - 0.5) * 0.06;
+          if (cp.mesh.userData && cp.mesh.userData.crackMat) {
+            cp.mesh.userData.crackMat.opacity = 0.65 + Math.sin(ts * 0.045) * 0.35;
+          }
+          if (cp.timer <= 0) {
+            cp.state = 'gone';
+            cp.timer = 3.0;
+            cp.mesh.visible = false;
+            spawnBurst(cp.x, cp.y - 0.2, 0x94a3b8, 12);
+          }
+        } else if (cp.state === 'gone') {
+          cp.timer -= dt;
+          if (cp.timer <= 0) {
+            cp.state = 'solid';
+            cp.mesh.visible = true;
+            cp.mesh.position.set(cp.x, cp.y, 0);
+            if (Math.abs(cp.x - camX) < 26) spawnBurst(cp.x, cp.y, 0x7dd3fc, 8);
+          }
+        }
+      });
+      // Animate Elastic Bounce Pads (cap spring rebound + levitating ring)
+      activeBouncePads.forEach((bp, idx) => {
+        if (bp.cd > 0) bp.cd = Math.max(0, bp.cd - dt);
+        if (!bp.mesh || Math.abs(bp.x - camX) > 34) return;
+        const cap = bp.mesh.getObjectByName && bp.mesh.getObjectByName('bounceCap');
+        const ring = bp.mesh.getObjectByName && bp.mesh.getObjectByName('bounceRing');
+        if (bp.bounceAnim > 0) {
+          bp.bounceAnim = Math.max(0, bp.bounceAnim - dt);
+          const p = bp.bounceAnim / 0.36;
+          const stretch = Math.sin(p * Math.PI * 2.5) * 0.34 * p;
+          if (cap) cap.scale.set(1.15 - stretch * 0.45, 0.62 + stretch, 1.0);
+        } else if (cap) {
+          const pulse = Math.sin(ts * 0.005 + idx) * 0.04;
+          cap.scale.set(1.15 - pulse * 0.4, 0.62 + pulse, 1.0);
+        }
+        if (ring) {
+          ring.position.y = 0.82 + Math.sin(ts * 0.006 + idx) * 0.14;
+          ring.rotation.z += dt * 1.8;
+        }
+      });
+      // Animate Bubbling Acid / Septic Hazard Trenches
+      activeHazardZones.forEach(hz => {
+        if (Math.abs((hz.x1 + hz.x2) * 0.5 - camX) > 30) return;
+        hz.bubbleTimer -= dt;
+        if (hz.bubbleTimer <= 0) {
+          hz.bubbleTimer = 0.24 + Math.random() * 0.22;
+          const bx = hz.x1 + Math.random() * (hz.x2 - hz.x1);
+          const by = hz.y + (hz.h || 1.4);
+          const bMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.11 + Math.random() * 0.08, 6, 6),
+            new THREE.MeshBasicMaterial({ color: hz.tint || 0xa855f7, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending })
+          );
+          bMesh.position.set(bx, by, 0.32);
+          fxGroup.add(bMesh);
+          activeParticles.push({ mesh: bMesh, life: 0.72, maxLife: 0.72, vx: (Math.random() - 0.5) * 0.4, vy: 1.4 + Math.random() * 1.1 });
         }
       });
 
@@ -6922,10 +7233,11 @@
       }
       if (player.mesh) {
         player.mesh.visible = true;
+        player.mesh.renderOrder = 20;
         const seatedX = player.isResting ? (player.x - 0.24) : player.x;
         const seatedY = player.isDead ? (player.y + 0.95) : (player.isResting ? (player.y + 1.18) : (player.y + 1.18 + bob));
-        const seatedZ = player.isResting ? -0.34 : 0.2;
-        const invAlpha = (!player.isDead && !lymphWarp.active && player.invuln > 0) ? (Math.sin(ts * 0.04) > 0 ? 0.5 : 1) : 1;
+        const seatedZ = player.isResting ? 0.18 : 0.22;
+        const invAlpha = (!player.isDead && !lymphWarp.active && !lymphAwaken.active && player.invuln > 0) ? (Math.sin(ts * 0.04) > 0 ? 0.5 : 1) : 1;
         player.mesh.position.set(seatedX, seatedY, seatedZ);
         player.mesh.scale.set(sxScale, syScale, 1);
         player.mesh.rotation.z = rotZ;
@@ -6942,7 +7254,7 @@
       }
       if (player.isResting && player.restHopTimer <= 0) {
         const seatFloorY = (player.activeBenchSeatY != null ? player.activeBenchSeatY : 0.54) - 0.51;
-        player.shadow.position.set(player.x - 0.06, seatFloorY, -0.34);
+        player.shadow.position.set(player.x - 0.06, seatFloorY, 0.14);
         player.shadow.scale.set(0.85, 0.55, 1);
       } else {
         const hideShadow = lymphWarp.active || player.inWater || !player.grounded;
@@ -6950,13 +7262,14 @@
         player.shadow.scale.set(hideShadow ? 0.01 : 1, hideShadow ? 0.01 : 1, 1);
       }
 
-      // Sacred White-Lily Parry Barrier (replaces ugly flat teal RingGeometry!)
+      // Sacred White-Lily Parry Barrier (strictly centered directly on the protagonist!)
       if (player.parryMesh) {
         const parryActive = player.parryTimer > 0 || player.parryGrace > 0;
+        player.parryMesh.renderOrder = 32;
         if (player.parryMesh.userData && player.parryMesh.userData.wardMat) {
           player.parryMesh.visible = parryActive;
           if (parryActive) {
-            player.parryMesh.position.set(player.x + player.facing * 0.42, player.y + 1.25, 0.48);
+            player.parryMesh.position.set(player.x, player.y + 1.18, 0.55);
             player.parryMesh.scale.set(player.facing, 1, 1);
             const wm = player.parryMesh.userData.wardMat;
             wm.uniforms.uTime.value = ts * 0.001;
@@ -6964,7 +7277,7 @@
             wm.uniforms.uAlpha.value = alpha;
           }
         } else {
-          player.parryMesh.position.set(player.x, player.y + 1.15, 0.35);
+          player.parryMesh.position.set(player.x, player.y + 1.18, 0.55);
           player.parryMesh.material.opacity = player.parryTimer > 0 ? 0.85 : 0;
         }
       }
@@ -6974,10 +7287,11 @@
       // Smooth Ender Lilies Camera with 1:1 Vertical Tier Tracking + Impact Kick + Zoom Punch
       camKickX *= Math.pow(0.01, rawDt * 4.5);
       camPunchZoom *= Math.pow(0.01, rawDt * 4.0);
-      camX += (player.x - camX) * 0.14;
-      const targetCamY = player.isResting ? (player.y + 2.35) : (player.inWater ? (player.y + 1.85) : (player.y + 3.15));
+      const targetCamX = lymphAwaken.active ? ((player.x + lymphAwaken.x) * 0.5) : player.x;
+      camX += (targetCamX - camX) * 0.14;
+      const targetCamY = lymphAwaken.active ? (lymphAwaken.y + 2.55) : (player.isResting ? (player.y + 2.35) : (player.inWater ? (player.y + 1.85) : (player.y + 3.15)));
       camY += (targetCamY - camY) * 0.12;
-      const targetZoom = player.isDead ? 2.6 : (player.isResting ? 2.3 : 0);
+      const targetZoom = player.isDead ? 2.6 : (lymphAwaken.active ? 2.65 : (player.isResting ? 2.3 : 0));
       camZoom += (targetZoom - camZoom) * 0.06;
       const effZoom = camZoom + camPunchZoom;
       const sx = game.shake > 0 ? (Math.random() - 0.5) * game.shake : 0;
@@ -7212,15 +7526,20 @@
         sp.mesh.position.x += sp.vx * dt; sp.mesh.position.y += sp.vy * dt;
         if (sp.onUpdate) sp.onUpdate(sp, dt);
         const u = Math.max(0, Math.min(1, sp.life / sp.maxLife));
+        const prog = 1 - u;
         // Smooth ethereal Ender Lilies fade-in (first 15%) and graceful fade-out
         const fade = u > 0.85 ? ((1 - u) / 0.15) : Math.min(1, u * 1.45);
-        if (sp.spriteMat) {
+        if (sp.spriteMat && sp.spriteMat.uniforms && sp.spriteMat.uniforms.uProgress) {
+          sp.spriteMat.uniforms.uProgress.value = prog;
+          sp.spriteMat.uniforms.uTime.value = performance.now() * 0.001;
+          sp.spriteMat.uniforms.uAlpha.value = 0.98;
+        } else if (sp.spriteMat) {
           sp.spriteMat.opacity = Math.max(0, fade * 0.98);
         } else if (sp.mesh.material) {
           sp.mesh.material.opacity = Math.max(0, fade * 0.96);
         }
         if (sp.auraSprite && sp.auraSprite.material) {
-          sp.auraSprite.material.opacity = fade * 0.42;
+          sp.auraSprite.material.opacity = fade * 0.34;
         }
         if (sp.glyph) {
           sp.glyph.rotation.z += dt * 4.2;
@@ -7666,16 +7985,16 @@
         sealEl.textContent = `探索度：${expPct}%・閃金區域：${completedZones}/${zones.length}・聖物：${game.ownedRelics.size}/8・秘寶：${game.collectedTreasures.size}/${totalSecrets}・Boss：${game.defeatedBosses.size}/9`;
       }
 
-      // 1. Subtle Blueprint Tier Axis Labels
+      // 1. Subtle Blueprint Tier Axis Labels (20-Zone Multi-Tier Interconnected Labyrinth)
       const tierLabels = [
-        { y: 58,  txt: '✦ 高空星界 (+26m)', col: '#a5b4fc' },
-        { y: 146, txt: '🌬️ 二層高塔 (+13m)', col: '#5eead4' },
-        { y: 228, txt: '⛪ 中層聖殿 (0m)',   col: '#7dd3fc' },
-        { y: 310, txt: '🌊 地下深窖 (-12m)', col: '#c084fc' },
-        { y: 394, txt: '☠️ ICU 深淵 (-24m)', col: '#fda4af' }
+        { y: 34,  txt: '✦ 高空星界 (+26m)', col: '#a5b4fc' },
+        { y: 120, txt: '🌬️ 二層高塔 (+13m)', col: '#5eead4' },
+        { y: 212, txt: '⛪ 中層聖殿 (0m)',   col: '#7dd3fc' },
+        { y: 316, txt: '🌊 地下深窖 (-12m)', col: '#c084fc' },
+        { y: 416, txt: '☠️ ICU 深淵 (-24m)', col: '#fda4af' }
       ].map(t => `<div style="right:14px;top:${t.y}px;color:${t.col};" class="absolute text-[10px] font-black tracking-wider opacity-75 pointer-events-none">${t.txt}</div>`).join('');
 
-      // 2. Interconnected Passage Lines (SVG Layer connecting all 16 zones!)
+      // 2. Interconnected Passage Lines (SVG Layer connecting all 20 zones!)
       const svgLines = conns.map(([aId, bId]) => {
         const a = zoneById[aId], b = zoneById[bId];
         if (!a || !b) return '';
@@ -7743,11 +8062,10 @@
           done ? '100% 探索完成' : `${aliveBoss ? '☠️Boss ' : ''}${zoneTreasures.length ? `💎${gotTreasures}/${zoneTreasures.length}` : (reg ? reg.short : '')}`
         );
 
-        // Live white Player Pin inside the active zone
+        // Live white Player Pin inside the active zone (placed top-right so it never covers zone title or 100% badge!)
         let playerPin = '';
         if (isCur) {
-          const fracX = Math.max(hasLymph ? 0.34 : 0.14, Math.min(0.88, (player.x - z.x1) / Math.max(1, z.x2 - z.x1)));
-          playerPin = `<div style="left:${(fracX * z.mw).toFixed(1)}px;top:${(z.mh * 0.5).toFixed(1)}px;" class="absolute w-3.5 h-3.5 rounded-full bg-white ring-2 ring-sky-300 shadow-[0_0_12px_#ffffff] -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none"></div>`;
+          playerPin = `<div style="right:7px;top:7px;" class="absolute w-3 h-3 rounded-full bg-white ring-2 ring-sky-300 shadow-[0_0_12px_#ffffff] z-30 pointer-events-none"></div>`;
         }
 
         const hoverMsg = disc
@@ -7770,10 +8088,10 @@
         const isLit = game.litLymphNodes.has(ln.id);
         return `
           <button onclick="startLymphaticWarp('${ln.id}')"
-            onmouseenter="document.getElementById('worldmap-hover-info').textContent='🌿 ${ln.name}（${ln.desc}）— ${isLit ? '點擊立即搭乘淋巴液流跨層傳送！' : '尚未點亮，徒步靠近即可自動點亮'}'"
+            onmouseenter="document.getElementById('worldmap-hover-info').textContent='🌿 ${ln.name}（${ln.desc}）— ${isLit ? '點擊立即搭乘淋巴液流跨層傳送！' : '尚未覺醒，徒步抵達並按 [E] 喚醒節點'}'"
             style="left:${ln.mapX}px;top:${ln.mapY}px;"
             class="absolute w-[24px] h-[24px] -translate-x-1/2 -translate-y-1/2 rounded-full flex items-center justify-center text-[11px] border-2 transition-transform hover:scale-125 z-30 ${isLit ? 'bg-teal-950/95 border-teal-300 text-teal-200 shadow-[0_0_12px_#2dd4bf] cursor-pointer' : 'bg-slate-950/90 border-slate-700 text-slate-600 opacity-75 cursor-not-allowed'}"
-            title="${ln.name} (${isLit ? '點擊淋巴傳送' : '尚未點亮'})">🌿</button>`;
+            title="${ln.name} (${isLit ? '點擊淋巴傳送' : '尚未覺醒'})">🌿</button>`;
       }).join('');
 
       // 5. 8 Clinical Relics Collection Showcase Strip at Bottom of Map!
@@ -7992,11 +8310,12 @@
     }
     function resetGame() {
       clearDeathVisuals();
+      lymphAwaken.active = false; lymphAwaken.nodeId = null;
       game.unlocked = new Set(['cefazolin']); game.selectedDrug = 'cefazolin';
       game.loadout = [['cefazolin', null, null], [null, null, null]];
       game.activeSet = 0; game.comboCount = 0; game.comboTimer = 0; updateComboHUD(false);
       game.visitedRooms = new Set([1]); game.clearedRooms = new Set();
-      game.litLymphNodes = new Set(['lymph_skin']);
+      game.litLymphNodes = new Set();
       game.defeatedBosses = new Set();
       game.brokenWalls = new Set(); game.collectedTreasures = new Set();
       game.ownedRelics = new Set(); game.pulledLevers = new Set();
