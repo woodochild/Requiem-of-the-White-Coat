@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>白袍鎮魂曲：抗菌譜探險 (HD-2D 模組化完整版)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1220' stroke='%237dd3fc' stroke-width='3'/%3E%3Cpath d='M32 14c7 9 11 16 11 22a11 11 0 1 1-22 0c0-6 4-13 11-22z' fill='%23fef3c7' stroke='%2338bdf8' stroke-width='2'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@700;900&display=swap');
@@ -394,7 +395,6 @@
           <div class="grid grid-cols-2 gap-1.5">
             <button onclick="openWorldMapModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-teal-100 border-teal-300/60 truncate">🗺️ 器官大地圖 / 淋巴傳送</button>
             <button onclick="openShopModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-emerald-100 border-emerald-300/50 truncate">🏪 藥局商店與裝備</button>
-            <button id="btn-3d-char-mode" onclick="toggle3DCharMode()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-indigo-100 border-indigo-300/60 truncate">🧊 角色模式：Blender 3D</button>
             <button onclick="openNameModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-100 border-amber-300/50 truncate">✏️ 更改角色名稱</button>
             <button id="btn-cam-mode" onclick="toggleCameraMode()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-100 truncate">🎥 視角：HD-2D 置中</button>
             <button id="btn-btn-size" onclick="cycleButtonSize()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-200 truncate">🎛️ 按鍵大小：大</button>
@@ -865,11 +865,12 @@
     })();
   </script>
 
-  <!-- MODULAR DATA & BLENDER 3D VISUALS FILES (External-first with Cache Busting + Built-in Full Fallback) -->
-  <script src="./data_entities.js?v=20261226" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
-  <script src="./data_world.js?v=20261226" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
-  <script src="./visuals_3d.js?v=20261226c" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
-  <script src="./combat_vfx_3d.js?v=20261226b" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
+  <!-- MODULAR DATA, PAINTERLY HD-2D VISUALS & STUDIO SFX FILES (External-first with Cache Busting + Built-in Full Fallback) -->
+  <script src="./data_entities.js?v=20261227" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
+  <script src="./data_world.js?v=20261227" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
+  <script src="./visuals_3d.js?v=20261227b" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
+  <script src="./combat_vfx_3d.js?v=20261227b" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
+  <script src="./audio_sfx.js?v=20261227b" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
   <script>
     if (!window.REQUIEM_ENTITIES) {
       console.info('[Requiem] 啟用內建 data_entities 完整備援資料');
@@ -2046,6 +2047,9 @@
           src.buffer = audioState.custom[key].buffer;
           src.connect(audioState.sfxGain); src.start(); return;
         }
+        if (window.REQUIEM_SFX && window.REQUIEM_SFX.playEnhancedSFX(ctx, audioState.sfxGain, key, audioState.theme)) {
+          return;
+        }
         const now = ctx.currentTime;
         const mul = audioState.theme === 'cute' ? 1.28 : (audioState.theme === 'retro' ? 1.0 : 0.95);
         const tone = (w, f1, f2, dur, vol, del = 0) => {
@@ -2109,10 +2113,10 @@
     const hostedSpriteBlobs = {};
     const hostedSpriteDataUrls = {};
     const driveCacheMap = {};
-    let normalStrength = 0.45;
+    let normalStrength = 0.42;
 
     function buildNormalMapFromCanvas(srcCanvas) {
-      const w = 128, h = 128;
+      const w = 256, h = 256;
       const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
       const tctx = tmp.getContext('2d'); tctx.drawImage(srcCanvas, 0, 0, w, h);
       const sd = tctx.getImageData(0, 0, w, h).data;
@@ -2121,20 +2125,26 @@
       const lum = (x, y) => {
         const cx = Math.max(0, Math.min(w - 1, x)), cy = Math.max(0, Math.min(h - 1, y));
         const i = (cy * w + cx) * 4;
-        return (sd[i] * 0.3 + sd[i+1] * 0.59 + sd[i+2] * 0.11) * (sd[i+3] / 255) / 255;
+        return (sd[i] * 0.299 + sd[i+1] * 0.587 + sd[i+2] * 0.114) * (sd[i+3] / 255) / 255;
       };
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
-          const dx = (lum(x + 1, y) - lum(x - 1, y)) * 2.2;
-          const dy = (lum(x, y + 1) - lum(x, y - 1)) * 2.2;
+          const tl = lum(x - 1, y - 1), t = lum(x, y - 1), tr = lum(x + 1, y - 1);
+          const l  = lum(x - 1, y),                        r  = lum(x + 1, y);
+          const bl = lum(x - 1, y + 1), b = lum(x, y + 1), br = lum(x + 1, y + 1);
+          const gx = ((tr + 2 * r + br) - (tl + 2 * l + bl)) * 0.95;
+          const gy = ((bl + 2 * b + br) - (tl + 2 * t + tr)) * 0.95;
+          const inv = 1.0 / Math.hypot(gx, gy, 1.0);
           const i = (y * w + x) * 4;
-          od.data[i] = Math.round((dx * 0.5 + 0.5) * 255);
-          od.data[i+1] = Math.round((-dy * 0.5 + 0.5) * 255);
-          od.data[i+2] = 235; od.data[i+3] = 255;
+          od.data[i]   = Math.round(((-gx * inv) * 0.5 + 0.5) * 255);
+          od.data[i+1] = Math.round(((gy * inv) * 0.5 + 0.5) * 255);
+          od.data[i+2] = Math.round(((1.0 * inv) * 0.5 + 0.5) * 255);
+          od.data[i+3] = 255;
         }
       }
       octx.putImageData(od, 0, 0);
       const nt = new THREE.CanvasTexture(out);
+      nt.encoding = THREE.LinearEncoding;
       nt.minFilter = THREE.LinearFilter;
       return nt;
     }
@@ -2424,6 +2434,8 @@
     function setDefaultSprite(key) {
       const c = drawChibiCanvas(key);
       const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 4;
       tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
       spriteTextures[key] = tex;
       spriteNormalMaps[key] = buildNormalMapFromCanvas(c);
@@ -2517,6 +2529,8 @@
           const tol = parseInt(document.getElementById('cutout-tol')?.value || '44', 10);
           const processed = processImportedImage(img, mode, tol);
           const tex = new THREE.CanvasTexture(processed);
+          tex.encoding = THREE.sRGBEncoding;
+          tex.anisotropy = 4;
           tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
           spriteTextures[key] = tex;
           spriteNormalMaps[key] = buildNormalMapFromCanvas(processed);
@@ -2700,6 +2714,33 @@
         if (st) st.textContent = `⚠ Google 雲端硬碟連線失敗：${err.message || err}`;
         return { ok: false, count: 0, error: err.message || String(err) };
       }
+    }
+
+    async function loadLocalSpritesFolder(onProgress) {
+      if (!window.location || !/^https?:/.test(window.location.protocol)) return 0;
+      const keysToCheck = ALL_SPRITE_KEYS.slice();
+      let loadedCount = 0;
+      let checked = 0;
+      const batchSize = 8;
+      for (let i = 0; i < keysToCheck.length; i += batchSize) {
+        const batch = keysToCheck.slice(i, i + batchSize);
+        const results = await Promise.all(batch.map(async k => {
+          const ok = await fetchHostedSprite(k, false);
+          checked++;
+          if (onProgress) onProgress(checked / keysToCheck.length, k);
+          return ok;
+        }));
+        loadedCount += results.filter(Boolean).length;
+      }
+      const st = document.getElementById('sprite-status-text');
+      if (st) {
+        st.textContent = loadedCount > 0
+          ? `✨ 已載入內建手繪原圖 ${loadedCount}/${ALL_SPRITE_KEYS.length} 張（本機自訂 ${customSpriteKeys.size} 張・可按重掃同步雲端）`
+          : `尚未偵測到 sprites/ 原圖（本機自訂 ${customSpriteKeys.size} 張）`;
+      }
+      const modal = document.getElementById('sprite-modal');
+      if (modal && !modal.classList.contains('hidden')) renderSpriteModal();
+      return loadedCount;
     }
 
     async function loadHostedSpritesFolder(forceRefresh = false) {
@@ -3731,25 +3772,41 @@
     }
 
     function spawnAnimatedSpirit(spiritKey, opts) {
-      const use3D = !!(window.REQUIEM_3D && window.REQUIEM_3D.state.use3DCharacters && !customSpriteKeys.has(spiritKey));
-      if (use3D) {
-        const sp3d = window.REQUIEM_3D.spawnSpirit3D(fxGroup, activeSpirits, spiritKey, {
-          ...opts,
-          facing: opts.facing || player.facing
-        });
-        if (sp3d) return sp3d;
-      }
+      const grp = new THREE.Group();
+      const size = opts.size || 3.0;
+      const facing = opts.facing || player.facing;
+      const hex = opts.hex || 0x7dd3fc;
+
       const mat = new THREE.MeshBasicMaterial({
         map: spriteTextures[spiritKey] || spriteTextures.spirit_cefazolin,
-        transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false
+        transparent: true, opacity: 0.98, side: THREE.DoubleSide, depthWrite: false
       });
-      const size = opts.size || 2.9;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
-      mesh.position.set(opts.x, opts.y, opts.z || 0.34);
-      mesh.scale.set(opts.facing || player.facing, 1, 1);
-      fxGroup.add(mesh);
+      const spritePlane = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+      spritePlane.scale.set(facing, 1, 1);
+      grp.add(spritePlane);
+
+      let glyph = null, auraSprite = null;
+      if (window.REQUIEM_3D) {
+        auraSprite = window.REQUIEM_3D.createGlowParticleMesh(hex, size * 1.15);
+        auraSprite.position.set(0, 0, -0.08);
+        auraSprite.material.opacity = 0.42;
+        grp.add(auraSprite);
+
+        glyph = window.REQUIEM_3D.createRuneCircle(size * 0.44, hex, 0xffffff);
+        glyph.position.set(0, 0, -0.10);
+        grp.add(glyph);
+
+        window.REQUIEM_3D.flashSpellLight(opts.x, opts.y, hex, 2.2, Math.min(0.42, opts.life || 0.45), 11);
+      }
+
+      grp.position.set(opts.x, opts.y, opts.z || 0.34);
+      fxGroup.add(grp);
       const sp = {
-        mesh, life: opts.life || 0.45, maxLife: opts.life || 0.45,
+        mesh: grp,
+        spriteMat: mat,
+        auraSprite,
+        glyph,
+        life: opts.life || 0.45, maxLife: opts.life || 0.45,
         vx: opts.vx || 0, vy: opts.vy || 0,
         onUpdate: opts.onUpdate || null, data: opts.data || {}
       };
@@ -3846,10 +3903,11 @@
         return best;
       };
 
-      // Redesigned Ender Lilies 3D Combat VFX Engine (All 15 Antibiotic Spirits!)
+      // Painterly Ender Lilies 2D-Spirit + Shader Combat VFX Engine (All 15 Antibiotic Spirits!)
       if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.executeAttack(style, {
         drug, dir, castRoomId, roomW,
         player, game, fxGroup, activeEnemies, activeParticles, activePlayerProj, activeDotFields,
+        spriteTextures,
         getCurrentRoomId: () => currentRoomId,
         getRoom: () => ROOMS[currentRoomId],
         spawnAnimatedSpirit, spawnBurst, spawnFloat, applyAntibioticHit, playSFX,
@@ -5636,13 +5694,13 @@
         sxScale = 1.12; syScale = 0.92; rotZ = -0.18;
         lymphCocoonMesh.position.set(player.x, player.y + 1.2, 0.35);
         lanternLight.position.set(player.x, player.y + 1.4, 1.5);
-        lanternLight.intensity = 1.65;
+        lanternLight.intensity = 1.05;
       } else if (player.isResting) {
         sxScale = 0.94;
         syScale = 0.94 + Math.sin(ts * 0.0022) * 0.022;
         rotZ = Math.sin(ts * 0.0014) * 0.03;
         lanternLight.position.set(player.x + 0.55, player.y + 1.05, 1.3);
-        lanternLight.intensity = 1.25 + Math.sin(ts * 0.005) * 0.1;
+        lanternLight.intensity = 0.72 + Math.sin(ts * 0.005) * 0.08;
       } else {
         bob = player.grounded && Math.abs(player.vx) > 0.5 ? Math.abs(Math.sin(ts * 0.015)) * 0.14 : Math.sin(ts * 0.004) * 0.05;
         if (player.dashTimer > 0) {
@@ -5651,7 +5709,7 @@
           rotZ = -player.facing * 0.22;
           bob = 0.12;
           lanternLight.position.set(player.x - player.facing * 0.65, player.y + 1.35, 1.45);
-          lanternLight.intensity = 1.4;
+          lanternLight.intensity = 0.85;
         } else {
           if (player.healTimer > 0) {
             const el = 0.95 - player.healTimer;
@@ -5663,7 +5721,7 @@
             syScale = 1 + 0.08 * r;
           }
           lanternLight.position.set(player.x + player.facing * 0.8, player.y + 1.4, 1.4);
-          lanternLight.intensity = 1.1;
+          lanternLight.intensity = 0.65;
         }
       }
       if (window.REQUIEM_3D && window.REQUIEM_3D.state.use3DCharacters && window.REQUIEM_3D.state.playerRig) {
@@ -5902,18 +5960,24 @@
         sp.mesh.position.x += sp.vx * dt; sp.mesh.position.y += sp.vy * dt;
         if (sp.onUpdate) sp.onUpdate(sp, dt);
         const u = Math.max(0, Math.min(1, sp.life / sp.maxLife));
-        // Smooth ethereal Ender Lilies fade-in (first 15%) and fade-out
-        const fade = u > 0.85 ? ((1 - u) / 0.15) : Math.min(1, u * 1.4);
-        if (sp.is3DSpirit) {
-          if (sp.glyph) { sp.glyph.rotation.z += dt * 4.5; sp.glyph.material.opacity = fade * 0.72; }
-          if (sp.spiritMeshes) {
-            for (let m = 0; m < sp.spiritMeshes.length; m++) {
-              const sm = sp.spiritMeshes[m];
-              sm.material.opacity = fade * (sm.userData._origOp != null ? sm.userData._origOp : 0.88);
-            }
-          }
+        // Smooth ethereal Ender Lilies fade-in (first 15%) and graceful fade-out
+        const fade = u > 0.85 ? ((1 - u) / 0.15) : Math.min(1, u * 1.45);
+        if (sp.spriteMat) {
+          sp.spriteMat.opacity = Math.max(0, fade * 0.98);
         } else if (sp.mesh.material) {
-          sp.mesh.material.opacity = Math.max(0, u * 0.96);
+          sp.mesh.material.opacity = Math.max(0, fade * 0.96);
+        }
+        if (sp.auraSprite && sp.auraSprite.material) {
+          sp.auraSprite.material.opacity = fade * 0.42;
+        }
+        if (sp.glyph) {
+          sp.glyph.rotation.z += dt * 4.2;
+          sp.glyph.traverse(ch => {
+            if (ch.material && ch.material.transparent) {
+              if (ch.userData._bo == null) ch.userData._bo = ch.material.opacity;
+              ch.material.opacity = fade * ch.userData._bo;
+            }
+          });
         }
         if (sp.life <= 0) {
           if (sp.onRemove) sp.onRemove();
@@ -6920,27 +6984,15 @@
         renderSkillBar();
         requestAnimationFrame(animate);
 
-        // Preload Blender 3D GLB Models (Gothic Architecture, Hero Props, Player, Weapons, Spirits & Enemies)
+        // 1. Preload Painterly Gothic Cathedral Backgrounds, Cobblestone Bridge & Sanctuary Props
         if (window.REQUIEM_3D) {
-          setLoadingProgress(18, '🧊 正在載入 Blender 3D 哥德聖殿與白袍藥師模型...');
-          const ok3D = await window.REQUIEM_3D.preloadCoreAndStreamRest((pct) => {
-            setLoadingProgress(18 + Math.round(pct * 76), `🧊 載入 3D 模型資產 (${Math.round(pct * 100)}%)...`);
+          setLoadingProgress(14, '🎨 正在載入哥德聖殿壁畫、青苔石板橋與手繪場景...');
+          await window.REQUIEM_3D.preloadCoreAndStreamRest((pct) => {
+            setLoadingProgress(14 + Math.round(pct * 26), `🎨 載入繪本聖殿場景 (${Math.round(pct * 100)}%)...`);
           });
-          if (ok3D) {
-            window.REQUIEM_3D.buildPlayerRig3D(rqScene);
-            syncPlayer3DVisibility();
-            // Upgrade pill & dropped lantern to sculpted 3D Blender models
-            if (pillMesh) rqScene.remove(pillMesh);
-            pillMesh = create3DCapsulePill();
-            rqScene.add(pillMesh);
-            if (droppedLantern) rqScene.remove(droppedLantern);
-            droppedLantern = create3DDroppedLantern();
-            rqScene.add(droppedLantern);
-            // Rebuild starting sanctuary with full Blender gothic cathedral, props & 3D enemies
-            loadRoom(currentRoomId, player.x, player.isResting, false);
-          }
         }
 
+        // 2. Load any saved local custom sprite overrides & Drive cache metadata from IndexedDB first
         await imgDB.open();
         const savedImgs = await imgDB.getAll();
         savedImgs.forEach(item => {
@@ -6955,6 +7007,16 @@
           }
         });
 
+        // 3. Fast-load all 42 bundled hand-inked PNG sprites directly from ./sprites/
+        setLoadingProgress(42, '🖼️ 正在載入 42 位原創手繪角色、精靈與病原體...');
+        await loadLocalSpritesFolder((pct) => {
+          setLoadingProgress(42 + Math.round(pct * 52), `🖼️ 載入手繪原圖 (${Math.round(pct * 100)}%)...`);
+        });
+
+        // Rebuild starting sanctuary with painterly cathedral backdrop, cobble bridge, bench/shop/lymph & loaded sprites
+        loadRoom(currentRoomId, player.x, player.isResting, false);
+        applyPlayerPoseTexture('player');
+
         await audioDB.open();
         const savedAuds = await audioDB.getAll();
         savedAuds.forEach(item => {
@@ -6963,24 +7025,8 @@
           }
         });
 
-        // With Blender 3D models loaded directly, dismiss loading screen immediately — no external PNG wait needed!
-        if (window.REQUIEM_3D && window.REQUIEM_3D.state.ready) {
-          setLoadingProgress(100, '✨ 3D 哥德聖殿載入完成，歡迎歸來，白袍藥師...');
-          setTimeout(() => dismissLoadingScreen(), 220);
-        } else {
-          const hasDriveBridge = !!getDriveBridgeUrl();
-          const isHttpHost = !!(window.location && /^https?:/.test(window.location.protocol));
-          if (hasDriveBridge || isHttpHost) {
-            setTimeout(() => dismissLoadingScreen(), 18000);
-            loadHostedSpritesFolder(false).then(() => {
-              setLoadingProgress(100, '✨ 準備完成，進入生命聖殿...');
-              setTimeout(() => dismissLoadingScreen(), 220);
-            }).catch(() => dismissLoadingScreen());
-          } else {
-            setLoadingProgress(100, '✨ 載入完成！');
-            setTimeout(() => dismissLoadingScreen(), 180);
-          }
-        }
+        setLoadingProgress(100, '✨ 繪本聖殿載入完成，歡迎歸來，白袍藥師...');
+        setTimeout(() => dismissLoadingScreen(), 220);
       } catch (err) {
         console.error(err);
         if (window.__showRequiemError) window.__showRequiemError('Boot: ' + (err.message || err));
