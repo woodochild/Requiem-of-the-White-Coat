@@ -1,14 +1,19 @@
 // =============================================================================
-// 《白袍鎮魂曲：抗菌譜探險》 模組四 v3：Ender Lilies 實體武器揮砍骨架＋水墨刀鋒引擎 (combat_vfx_3d.js)
-// ・仿《Ender Lilies》黑騎士：為全部 15 位精靈建立 2.5D 實體武器旋轉軸（Pivot Rig）
-//   出招時呈現完整「後仰舉劍蓄力 → 扭身前踏＋實體劍高速揮斬 180° → 刀尖同步水墨月弧 → 收劍停頓」
-// ・三連斬每段揮刀軌跡皆獨立（第1刀高舉下劈 / 第2刀低手上挑 / 第3刀蓄力重橫斬）
-// ・長槍真實後收突刺、戰錘過頂重砸、靈弓真實拉弦放箭、雙刃交叉連揮
-// ・完整保留 15 位原圖正確朝向與 15×23 臨床抗菌譜機制
+// 《白袍鎮魂曲：抗菌譜探險》 模組四 v4：15 種獨立專屬兵器＋水墨刀鋒＋暗黑手繪 Boss 特效＋白百合聖盾格擋 (combat_vfx_3d.js)
+// ・15 位抗生素精靈各有【完全不重複】的手繪哥德實體兵器與獨立揮砍／突刺／雙刃／鎖鏈／重弩骨架：
+//   1.Cefazolin 銀白巨劍 | 2.Augmentin 巨型十字聖盾＋翡翠騎士劍 | 3.Azithromycin 冰晶月弧弓
+//   4.Doxycycline 琥珀重型機械狙擊弩 | 5.Cefepime 螺旋星藍騎槍 | 6.Levofloxacin 雙持疾風彎刀
+//   7.Metronidazole 鎖鏈幽紫魂火提燈 | 8.Vancomycin 熔金聖堂巨錘 | 9.Ceftriaxone 星界穿界細劍
+//   10.Tazocin 銀翼雙長劍 X 字旋舞 | 11.Meropenem 熾天使聖十字長戟 | 12.Daptomycin 多節雷霆鎖鏈長鞭
+//   13.Linezolid 緋紅日冕魔杖＋烈焰法球 | 14.Colistin 暗紫荊棘死神巨鐮 | 15.Fluconazole 翠玉聖杯神環
+// ・完整核對全 15 位精靈原圖朝向（修正 spirit_levo 朝左 -1，確保 15/15 左右出招皆正向）
+// ・全面汰換 Boss 幾何圖形（圓球／圓錐／圓柱／方塊），改為手繪暗黑哥德斬波、骨鐮、菌絲觸手與咒印雷射
+// ・全新《Ender Lilies》白百合聖盾 GLSL 格擋光幕與彈反星芒碎裂特效
 // =============================================================================
 (function (global) {
   'use strict';
 
+  // Verified visually across all 15 PNGs in sprites/spirit_*.png!
   const SPIRIT_NATURAL_FACING = {
     spirit_augmentin:   1,
     spirit_azithro:     1,
@@ -19,7 +24,7 @@
     spirit_dapto:       1,
     spirit_doxy:        1,
     spirit_fluco:       1,
-    spirit_levo:        1,
+    spirit_levo:       -1, // Fixed: lunging left in PNG!
     spirit_linezolid:   1,
     spirit_mero:        1,
     spirit_metro:       1,
@@ -33,8 +38,8 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 1. Hand-Painted Gothic Weapon Texture Factory (Cached 512x160 Metallic Sprites)
-  //    Pivot is anchored cleanly at the handle/grip (x = 0.14 of canvas) pointing +X!
+  // 1. 15-Unique Hand-Painted Gothic Weapon Texture Factory (512x192 Sprites)
+  //    Anchor/Grip sits cleanly near x = 0.14 pointing +X!
   // ---------------------------------------------------------------------------
   const weaponTexCache = new Map();
 
@@ -42,131 +47,374 @@
     const key = `${kind}_${accentHex}`;
     if (weaponTexCache.has(key)) return weaponTexCache.get(key);
     const c = document.createElement('canvas');
-    c.width = 512; c.height = 160;
+    c.width = 512; c.height = 192;
     const g = c.getContext('2d');
     const col = '#' + (accentHex & 0xffffff).toString(16).padStart(6, '0');
-    const cy = 80;
+    const cy = 96;
 
-    g.clearRect(0, 0, 512, 160);
+    g.clearRect(0, 0, 512, 192);
     g.lineCap = 'round'; g.lineJoin = 'round';
 
-    if (kind === 'greatsword' || kind === 'shield_blade') {
-      // Soft runic aura along the steel blade
-      const aura = g.createLinearGradient(110, cy, 495, cy);
+    if (kind === 'greatsword') {
+      // 1. Cefazolin: Ornate Silver-White Cathedral Greatsword
+      const aura = g.createLinearGradient(110, cy, 498, cy);
       aura.addColorStop(0, 'rgba(255,255,255,0)');
       aura.addColorStop(0.55, col + '55');
-      aura.addColorStop(1, '#ffffffaa');
+      aura.addColorStop(1, '#ffffffbb');
       g.fillStyle = aura;
       g.beginPath();
-      g.moveTo(118, cy - 26); g.lineTo(445, cy - 22); g.lineTo(504, cy);
-      g.lineTo(445, cy + 22); g.lineTo(118, cy + 26); g.closePath();
+      g.moveTo(118, cy - 28); g.lineTo(445, cy - 22); g.lineTo(506, cy);
+      g.lineTo(445, cy + 22); g.lineTo(118, cy + 28); g.closePath();
       g.fill();
 
-      // Tempered steel greatsword blade (upper bright bevel + lower dark fuller)
-      const bladeTop = g.createLinearGradient(120, cy - 16, 492, cy);
-      bladeTop.addColorStop(0, '#cbd5e1'); bladeTop.addColorStop(0.65, '#f8fafc'); bladeTop.addColorStop(1, '#ffffff');
-      g.fillStyle = bladeTop;
+      const top = g.createLinearGradient(120, cy - 16, 496, cy);
+      top.addColorStop(0, '#cbd5e1'); top.addColorStop(0.65, '#f8fafc'); top.addColorStop(1, '#ffffff');
+      g.fillStyle = top;
       g.beginPath();
-      g.moveTo(122, cy - 15); g.lineTo(436, cy - 12); g.lineTo(494, cy); g.lineTo(122, cy); g.closePath();
+      g.moveTo(122, cy - 16); g.lineTo(438, cy - 12); g.lineTo(496, cy); g.lineTo(122, cy); g.closePath();
       g.fill();
 
-      const bladeBot = g.createLinearGradient(120, cy, 492, cy + 16);
-      bladeBot.addColorStop(0, '#475569'); bladeBot.addColorStop(0.6, '#94a3b8'); bladeBot.addColorStop(1, '#e2e8f0');
-      g.fillStyle = bladeBot;
+      const bot = g.createLinearGradient(120, cy, 496, cy + 16);
+      bot.addColorStop(0, '#475569'); bot.addColorStop(0.6, '#94a3b8'); bot.addColorStop(1, '#e2e8f0');
+      g.fillStyle = bot;
       g.beginPath();
-      g.moveTo(122, cy); g.lineTo(494, cy); g.lineTo(436, cy + 12); g.lineTo(122, cy + 15); g.closePath();
+      g.moveTo(122, cy); g.lineTo(496, cy); g.lineTo(438, cy + 12); g.lineTo(122, cy + 16); g.closePath();
       g.fill();
 
-      // Glowing central rune fuller
       g.strokeStyle = col; g.lineWidth = 4;
-      g.beginPath(); g.moveTo(132, cy); g.lineTo(430, cy); g.stroke();
+      g.beginPath(); g.moveTo(132, cy); g.lineTo(432, cy); g.stroke();
       g.strokeStyle = '#ffffff'; g.lineWidth = 1.6;
-      g.beginPath(); g.moveTo(135, cy); g.lineTo(458, cy); g.stroke();
+      g.beginPath(); g.moveTo(135, cy); g.lineTo(462, cy); g.stroke();
 
-      // Ornate gothic crossguard & wrapped hilt
-      g.fillStyle = '#334155';
-      g.fillRect(42, cy - 6, 78, 12);
+      g.fillStyle = '#334155'; g.fillRect(40, cy - 6, 80, 12);
       g.fillStyle = '#f8fafc';
       g.beginPath();
-      g.moveTo(112, cy - 42); g.lineTo(130, cy - 18); g.lineTo(130, cy + 18);
-      g.lineTo(112, cy + 42); g.lineTo(104, cy + 16); g.lineTo(104, cy - 16); g.closePath();
+      g.moveTo(112, cy - 46); g.lineTo(130, cy - 18); g.lineTo(130, cy + 18);
+      g.lineTo(112, cy + 46); g.lineTo(104, cy + 16); g.lineTo(104, cy - 16); g.closePath();
+      g.fill(); g.strokeStyle = col; g.lineWidth = 2.5; g.stroke();
+      g.fillStyle = col; g.beginPath(); g.arc(34, cy, 11, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(31, cy - 3, 4, 0, Math.PI * 2); g.fill();
+
+    } else if (kind === 'tower_shield') {
+      // 2a. Augmentin: Giant Gilded Emerald-Cross Cathedral Tower Shield!
+      const glow = g.createRadialGradient(255, cy, 18, 255, cy, 110);
+      glow.addColorStop(0, col + '88'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = glow; g.fillRect(120, 0, 280, 192);
+
+      const sGrad = g.createLinearGradient(170, 20, 340, 172);
+      sGrad.addColorStop(0, '#f8fafc'); sGrad.addColorStop(0.5, '#cbd5e1'); sGrad.addColorStop(1, '#475569');
+      g.fillStyle = sGrad;
+      g.beginPath();
+      g.moveTo(178, 22); g.lineTo(318, 26); g.quadraticCurveTo(356, cy, 318, 166);
+      g.lineTo(178, 170); g.quadraticCurveTo(156, cy, 178, 22); g.closePath();
       g.fill();
-      g.strokeStyle = col; g.lineWidth = 2.5; g.stroke();
-      // Pommel gem
-      g.fillStyle = col; g.beginPath(); g.arc(36, cy, 11, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(33, cy - 3, 4, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#fbbf24'; g.lineWidth = 7; g.stroke();
+      // Emerald inner crest plate
+      g.fillStyle = '#065f46';
+      g.beginPath();
+      g.moveTo(194, 38); g.lineTo(304, 42); g.quadraticCurveTo(334, cy, 304, 150);
+      g.lineTo(194, 154); g.quadraticCurveTo(178, cy, 194, 38); g.closePath();
+      g.fill();
+      // Radiant emerald cathedral cross
+      g.fillStyle = col;
+      g.fillRect(244, 48, 22, 96);
+      g.fillRect(204, cy - 11, 106, 22);
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2.5;
+      g.strokeRect(244, 48, 22, 96);
+
+    } else if (kind === 'emerald_blade') {
+      // 2b. Augmentin: Broad Emerald Crystal-Edged Paladin Broadsword
+      const eGrad = g.createLinearGradient(120, cy, 488, cy);
+      eGrad.addColorStop(0, '#047857'); eGrad.addColorStop(0.45, '#34d399'); eGrad.addColorStop(1, '#ecfdf5');
+      g.fillStyle = eGrad;
+      g.beginPath();
+      g.moveTo(126, cy - 22); g.lineTo(422, cy - 18); g.lineTo(492, cy);
+      g.lineTo(422, cy + 18); g.lineTo(126, cy + 22); g.closePath();
+      g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke();
+      // Golden wing crossguard
+      g.fillStyle = '#fbbf24';
+      g.beginPath();
+      g.moveTo(110, cy - 52); g.lineTo(142, cy - 20); g.lineTo(142, cy + 20);
+      g.lineTo(110, cy + 52); g.lineTo(96, cy); g.closePath();
+      g.fill();
+      g.fillStyle = '#78350f'; g.fillRect(38, cy - 7, 64, 14);
+      g.fillStyle = '#fef08a'; g.beginPath(); g.arc(34, cy, 12, 0, Math.PI * 2); g.fill();
+
+    } else if (kind === 'frost_bow') {
+      // 3. Azithromycin: Crystalline Ice-Blue Crescent Recurve Bow
+      g.shadowColor = col; g.shadowBlur = 14;
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 12;
+      g.beginPath(); g.moveTo(192, 16); g.quadraticCurveTo(345, cy, 192, 176); g.stroke();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 4.5;
+      g.beginPath(); g.moveTo(192, 16); g.quadraticCurveTo(338, cy, 192, 176); g.stroke();
+      // Ice crystal limb fins
+      g.fillStyle = '#bae6fd';
+      g.beginPath(); g.moveTo(260, 44); g.lineTo(295, 22); g.lineTo(278, 62); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(260, 148); g.lineTo(295, 170); g.lineTo(278, 130); g.closePath(); g.fill();
+      // Taut frost string & tri-fletched ice arrow
+      g.shadowBlur = 0;
+      g.strokeStyle = '#e0f2fe'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(192, 16); g.lineTo(144, cy); g.lineTo(192, 176); g.stroke();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(144, cy); g.lineTo(448, cy); g.stroke();
+      g.fillStyle = '#7dd3fc';
+      g.beginPath(); g.moveTo(476, cy); g.lineTo(426, cy - 16); g.lineTo(438, cy); g.lineTo(426, cy + 16); g.closePath(); g.fill();
+
+    } else if (kind === 'crossbow') {
+      // 4. Doxycycline: Amber Mechanical Heavy Sniper Crossbow (completely different from Bow!)
+      // Wooden & brass stock rail
+      g.fillStyle = '#78350f';
+      g.beginPath(); g.roundRect(42, cy - 12, 315, 24, 6); g.fill();
+      g.strokeStyle = '#fbbf24'; g.lineWidth = 3; g.stroke();
+      // Twin metallic crossbow prods angled sharply back
+      g.strokeStyle = '#f59e0b'; g.lineWidth = 10;
+      g.beginPath(); g.moveTo(330, cy - 10); g.quadraticCurveTo(310, 32, 232, 18); g.stroke();
+      g.beginPath(); g.moveTo(330, cy + 10); g.quadraticCurveTo(310, 160, 232, 174); g.stroke();
+      g.strokeStyle = '#fef3c7'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(232, 18); g.lineTo(165, cy); g.lineTo(232, 174); g.stroke();
+      // Brass sniper scope & trigger guard
+      g.fillStyle = '#d97706'; g.fillRect(145, cy - 28, 92, 12);
+      g.fillStyle = '#fef08a'; g.beginPath(); g.arc(240, cy - 22, 7, 0, Math.PI * 2); g.fill();
+      // Glowing heavy amber rail bolt ready to fire
+      g.strokeStyle = '#ffffff'; g.lineWidth = 6;
+      g.beginPath(); g.moveTo(168, cy); g.lineTo(478, cy); g.stroke();
+      g.fillStyle = '#f59e0b';
+      g.beginPath(); g.moveTo(498, cy); g.lineTo(445, cy - 14); g.lineTo(458, cy); g.lineTo(445, cy + 14); g.closePath(); g.fill();
+
     } else if (kind === 'lance') {
-      // Tapered gothic astral jousting lance
+      // 5. Cefepime: Tapered Spiral Astral Jousting Lance
       const shaft = g.createLinearGradient(25, cy, 320, cy);
-      shaft.addColorStop(0, '#334155'); shaft.addColorStop(1, '#cbd5e1');
+      shaft.addColorStop(0, '#1e3a8a'); shaft.addColorStop(1, '#93c5fd');
       g.fillStyle = shaft;
       g.beginPath();
-      g.moveTo(22, cy - 9); g.lineTo(285, cy - 6); g.lineTo(285, cy + 6); g.lineTo(22, cy + 9); g.closePath();
+      g.moveTo(22, cy - 10); g.lineTo(288, cy - 7); g.lineTo(288, cy + 7); g.lineTo(22, cy + 10); g.closePath();
       g.fill();
-      // Ornate lance guard cone
+      // Conical gothic jousting vamplate guard
       g.fillStyle = '#e2e8f0';
       g.beginPath();
-      g.moveTo(125, cy - 28); g.lineTo(175, cy - 12); g.lineTo(175, cy + 12); g.lineTo(125, cy + 28); g.closePath();
-      g.fill();
+      g.moveTo(118, cy - 38); g.lineTo(188, cy - 12); g.lineTo(188, cy + 12); g.lineTo(118, cy + 38); g.closePath();
+      g.fill(); g.strokeStyle = '#60a5fa'; g.lineWidth = 3; g.stroke();
       // Blazing spiral astral spearhead
-      const head = g.createLinearGradient(260, cy, 504, cy);
-      head.addColorStop(0, col); head.addColorStop(0.65, '#ffffff'); head.addColorStop(1, '#ffffff');
+      const head = g.createLinearGradient(250, cy, 506, cy);
+      head.addColorStop(0, '#3b82f6'); head.addColorStop(0.55, '#bae6fd'); head.addColorStop(1, '#ffffff');
       g.fillStyle = head;
       g.beginPath();
-      g.moveTo(275, cy - 22); g.lineTo(506, cy); g.lineTo(275, cy + 22); g.lineTo(295, cy); g.closePath();
+      g.moveTo(268, cy - 26); g.lineTo(506, cy); g.lineTo(268, cy + 26); g.lineTo(292, cy); g.closePath();
       g.fill();
-      g.strokeStyle = col; g.lineWidth = 4;
-      g.beginPath(); g.moveTo(185, cy - 8); g.quadraticCurveTo(310, cy + 14, 465, cy); g.stroke();
-    } else if (kind === 'warhammer') {
-      // Heavy gilded gothic warhammer
-      g.fillStyle = '#475569';
-      g.fillRect(28, cy - 7, 360, 14);
-      g.strokeStyle = '#fbbf24'; g.lineWidth = 2; g.strokeRect(28, cy - 7, 360, 14);
-      // Giant ornate hammer head
-      const hGrad = g.createLinearGradient(355, cy - 62, 465, cy + 62);
-      hGrad.addColorStop(0, '#fef08a'); hGrad.addColorStop(0.5, '#d97706'); hGrad.addColorStop(1, '#78350f');
-      g.fillStyle = hGrad;
+      g.strokeStyle = '#ffffff'; g.lineWidth = 4;
       g.beginPath();
-      g.roundRect(352, cy - 60, 108, 120, 14);
-      g.fill();
-      g.strokeStyle = '#ffffff'; g.lineWidth = 3.5; g.stroke();
-      // Glowing cathedral cross inlay
-      g.fillStyle = '#ffffff';
-      g.fillRect(398, cy - 36, 16, 72);
-      g.fillRect(374, cy - 8, 64, 16);
-    } else if (kind === 'dagger') {
-      // Curved silver-emerald crescent assassin blade
-      const dg = g.createLinearGradient(95, cy, 460, cy);
-      dg.addColorStop(0, col); dg.addColorStop(0.6, '#ffffff'); dg.addColorStop(1, '#ffffff');
+      g.moveTo(192, cy - 10); g.bezierCurveTo(260, cy + 22, 340, cy - 22, 465, cy);
+      g.stroke();
+
+    } else if (kind === 'twin_kukri') {
+      // 6. Levofloxacin: Curved Emerald Gale Kukri Assassin Blade
+      const dg = g.createLinearGradient(95, cy, 480, cy);
+      dg.addColorStop(0, '#0f766e'); dg.addColorStop(0.5, '#2dd4bf'); dg.addColorStop(1, '#ffffff');
       g.fillStyle = dg;
       g.beginPath();
-      g.moveTo(115, cy - 10); g.quadraticCurveTo(300, cy - 34, 468, cy - 4);
-      g.quadraticCurveTo(310, cy + 18, 115, cy + 12); g.closePath();
+      g.moveTo(118, cy - 12);
+      g.quadraticCurveTo(285, cy - 52, 478, cy - 8);
+      g.quadraticCurveTo(335, cy + 44, 118, cy + 16);
+      g.closePath();
       g.fill();
-      g.fillStyle = '#1e293b'; g.fillRect(48, cy - 6, 72, 12);
-      g.fillStyle = col; g.beginPath(); g.arc(116, cy, 12, 0, Math.PI * 2); g.fill();
-    } else if (kind === 'bow') {
-      // Luminous curved celestial recurve bow (oriented vertically at x=250)
-      g.strokeStyle = col; g.lineWidth = 10;
-      g.beginPath(); g.moveTo(190, 16); g.quadraticCurveTo(330, cy, 190, 144); g.stroke();
-      g.strokeStyle = '#ffffff'; g.lineWidth = 4;
-      g.beginPath(); g.moveTo(190, 16); g.quadraticCurveTo(324, cy, 190, 144); g.stroke();
-      // Taut glowing bowstring
-      g.strokeStyle = '#e0f2fe'; g.lineWidth = 2.5;
-      g.beginPath(); g.moveTo(190, 16); g.lineTo(148, cy); g.lineTo(190, 144); g.stroke();
-      // Nocked arrow
-      g.strokeStyle = '#ffffff'; g.lineWidth = 5;
-      g.beginPath(); g.moveTo(148, cy); g.lineTo(435, cy); g.stroke();
+      g.strokeStyle = '#ccfbf1'; g.lineWidth = 3; g.stroke();
+      // Wind-cut fuller slit
+      g.strokeStyle = '#ffffff'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(165, cy - 4); g.quadraticCurveTo(300, cy - 24, 430, cy - 5); g.stroke();
+      // Wrapped assassin hilt + ring pommel
+      g.fillStyle = '#134e4a'; g.fillRect(46, cy - 7, 74, 14);
+      g.strokeStyle = '#5eead4'; g.lineWidth = 5;
+      g.beginPath(); g.arc(32, cy, 14, 0, Math.PI * 2); g.stroke();
+
+    } else if (kind === 'censer_lantern') {
+      // 7. Metronidazole: Chained Gothic Violet Soul-Fire Censer Lantern!
+      // Iron links chain extending along +X
+      g.strokeStyle = '#94a3b8'; g.lineWidth = 6;
+      for (let lx = 44; lx <= 290; lx += 34) {
+        g.beginPath(); g.ellipse(lx, cy, 18, 8, 0, 0, Math.PI * 2); g.stroke();
+      }
+      // Ornate wrought-iron gothic lantern cage at the tip
+      const lg = g.createRadialGradient(392, cy, 8, 392, cy, 78);
+      lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.4, '#c084fc'); lg.addColorStop(1, 'rgba(168,85,247,0)');
+      g.fillStyle = lg; g.beginPath(); g.arc(392, cy, 78, 0, Math.PI * 2); g.fill();
+
+      g.fillStyle = '#3b0764';
+      g.beginPath();
+      g.moveTo(318, cy); g.lineTo(356, cy - 42); g.lineTo(432, cy - 42); g.lineTo(476, cy);
+      g.lineTo(432, cy + 42); g.lineTo(356, cy + 42); g.closePath();
+      g.fill();
+      g.strokeStyle = '#e9d5ff'; g.lineWidth = 4; g.stroke();
+      // Inner soul-flame core
       g.fillStyle = '#ffffff';
-      g.beginPath(); g.moveTo(458, cy); g.lineTo(420, cy - 14); g.lineTo(420, cy + 14); g.closePath(); g.fill();
-    } else {
-      // Gothic cathedral staff / wand
-      g.fillStyle = '#475569'; g.fillRect(36, cy - 5, 360, 10);
-      g.strokeStyle = col; g.lineWidth = 5;
-      g.beginPath(); g.arc(416, cy, 34, 0, Math.PI * 2); g.stroke();
-      const orb = g.createRadialGradient(416, cy, 4, 416, cy, 30);
-      orb.addColorStop(0, '#ffffff'); orb.addColorStop(0.5, col); orb.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = orb; g.beginPath(); g.arc(416, cy, 30, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(394, cy, 24, 18, 0, 0, Math.PI * 2); g.fill();
+      // Gothic cage bars
+      g.strokeStyle = '#1e1b4b'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(356, cy - 42); g.lineTo(356, cy + 42); g.moveTo(432, cy - 42); g.lineTo(432, cy + 42); g.stroke();
+
+    } else if (kind === 'warhammer') {
+      // 8. Vancomycin: Massive Blazing Golden Cathedral Warhammer
+      g.fillStyle = '#334155'; g.fillRect(28, cy - 9, 340, 18);
+      g.strokeStyle = '#fbbf24'; g.lineWidth = 2.5; g.strokeRect(28, cy - 9, 340, 18);
+      const hGrad = g.createLinearGradient(345, cy - 76, 470, cy + 76);
+      hGrad.addColorStop(0, '#fef08a'); hGrad.addColorStop(0.5, '#d97706'); hGrad.addColorStop(1, '#78350f');
+      g.fillStyle = hGrad;
+      g.beginPath(); g.roundRect(342, cy - 72, 122, 144, 16); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.stroke();
+      // Spiked side flanges + radiant cross
+      g.fillStyle = '#ffffff';
+      g.fillRect(395, cy - 46, 18, 92);
+      g.fillRect(366, cy - 9, 76, 18);
+
+    } else if (kind === 'rapier') {
+      // 9. Ceftriaxone: Slender Star-Guard Astral Rapier / Estoc
+      // Needle-thin blazing starlight blade
+      const rGrad = g.createLinearGradient(125, cy, 508, cy);
+      rGrad.addColorStop(0, '#6366f1'); rGrad.addColorStop(0.5, '#e0e7ff'); rGrad.addColorStop(1, '#ffffff');
+      g.fillStyle = rGrad;
+      g.beginPath();
+      g.moveTo(132, cy - 7); g.lineTo(508, cy); g.lineTo(132, cy + 7); g.closePath();
+      g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke();
+      // Intricate sweeping starlight basket-hilt guard
+      g.strokeStyle = '#a5b4fc'; g.lineWidth = 5;
+      g.beginPath(); g.arc(118, cy, 34, -Math.PI * 0.65, Math.PI * 0.65); g.stroke();
+      g.beginPath(); g.moveTo(126, cy - 48); g.quadraticCurveTo(155, cy, 126, cy + 48); g.stroke();
+      // Starlight emblem at guard center
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(128, cy, 10, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#312e81'; g.fillRect(42, cy - 5, 76, 10);
+
+    } else if (kind === 'winged_twin') {
+      // 10. Tazocin: Ornate Feather-Winged Silver Broadsword (used in dual-pivot X-dance!)
+      const bGrad = g.createLinearGradient(125, cy, 488, cy);
+      bGrad.addColorStop(0, '#bae6fd'); bGrad.addColorStop(0.55, '#f8fafc'); bGrad.addColorStop(1, '#ffffff');
+      g.fillStyle = bGrad;
+      g.beginPath();
+      g.moveTo(134, cy - 14); g.lineTo(426, cy - 9); g.lineTo(492, cy);
+      g.lineTo(426, cy + 9); g.lineTo(134, cy + 14); g.closePath();
+      g.fill();
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 3; g.stroke();
+      // Sweeping angelic feather wings at the hilt!
+      g.fillStyle = '#f8fafc';
+      g.beginPath();
+      g.moveTo(132, cy - 10); g.quadraticCurveTo(96, cy - 56, 56, cy - 68);
+      g.quadraticCurveTo(106, cy - 32, 118, cy - 8); g.closePath(); g.fill();
+      g.beginPath();
+      g.moveTo(132, cy + 10); g.quadraticCurveTo(96, cy + 56, 56, cy + 68);
+      g.quadraticCurveTo(106, cy + 32, 118, cy + 8); g.closePath(); g.fill();
+      g.fillStyle = '#0284c7'; g.fillRect(46, cy - 5, 76, 10);
+
+    } else if (kind === 'halberd') {
+      // 11. Meropenem: Majestic Seraphic Golden Cross-Halberd
+      g.fillStyle = '#fef3c7'; g.fillRect(24, cy - 6, 395, 12);
+      g.strokeStyle = '#d97706'; g.lineWidth = 2.5; g.strokeRect(24, cy - 6, 395, 12);
+      // Curved golden seraphic axe-wing blade on top + reverse spike below
+      const axGrad = g.createLinearGradient(320, 14, 420, cy);
+      axGrad.addColorStop(0, '#ffffff'); axGrad.addColorStop(0.55, '#fde047'); axGrad.addColorStop(1, '#d97706');
+      g.fillStyle = axGrad;
+      g.beginPath();
+      g.moveTo(318, cy - 8); g.quadraticCurveTo(368, 12, 434, 24);
+      g.quadraticCurveTo(400, cy - 20, 412, cy - 8); g.closePath(); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke();
+      // Reverse curved holy wing
+      g.beginPath();
+      g.moveTo(334, cy + 8); g.quadraticCurveTo(372, 168, 418, 154);
+      g.quadraticCurveTo(395, cy + 20, 405, cy + 8); g.closePath(); g.fill();
+      // Towering golden spear tip
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.moveTo(410, cy - 18); g.lineTo(506, cy); g.lineTo(410, cy + 18); g.closePath(); g.fill();
+
+    } else if (kind === 'lightning_whip') {
+      // 12. Daptomycin: Multi-Segment Crackling Golden Lightning Whip-Chain!
+      // Insulated golden whip handle
+      g.fillStyle = '#78350f'; g.fillRect(26, cy - 9, 68, 18);
+      g.fillStyle = '#facc15'; g.fillRect(88, cy - 16, 16, 32);
+      // S-curving crackling plasma chain-whip with glowing thunder barbs
+      g.shadowColor = '#facc15'; g.shadowBlur = 16;
+      g.strokeStyle = '#f59e0b'; g.lineWidth = 10;
+      g.beginPath();
+      g.moveTo(104, cy);
+      g.bezierCurveTo(190, cy - 64, 275, cy + 68, 372, cy - 28);
+      g.quadraticCurveTo(435, cy - 62, 496, cy + 12);
+      g.stroke();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(104, cy);
+      g.bezierCurveTo(190, cy - 64, 275, cy + 68, 372, cy - 28);
+      g.quadraticCurveTo(435, cy - 62, 496, cy + 12);
+      g.stroke();
+      // Jagged electric discharge forks along the whip!
+      g.shadowBlur = 0; g.strokeStyle = '#fef08a'; g.lineWidth = 2.5;
+      [[170, cy - 32, 196, cy - 72], [268, cy + 28, 294, cy + 70], [368, cy - 24, 404, cy - 64], [452, cy - 16, 488, cy - 42]].forEach(([x1, y1, x2, y2]) => {
+        g.beginPath(); g.moveTo(x1, y1); g.lineTo((x1+x2)*0.5 + 8, (y1+y2)*0.5); g.lineTo(x2, y2); g.stroke();
+      });
+
+    } else if (kind === 'sun_rod') {
+      // 13. Linezolid: Crimson Sun-Corona Magic Staff + Blazing Solar Wheel!
+      g.fillStyle = '#4c0519'; g.fillRect(28, cy - 7, 336, 14);
+      g.strokeStyle = '#fb7185'; g.lineWidth = 2; g.strokeRect(28, cy - 7, 336, 14);
+      // Blazing 8-ray crimson sun corona head
+      const sg = g.createRadialGradient(418, cy, 6, 418, cy, 68);
+      sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.45, '#f43f5e'); sg.addColorStop(1, 'rgba(244,63,94,0)');
+      g.fillStyle = sg; g.beginPath(); g.arc(418, cy, 68, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#fda4af'; g.lineWidth = 5;
+      g.beginPath(); g.arc(418, cy, 38, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        g.fillStyle = '#fef08a';
+        g.beginPath();
+        g.moveTo(418 + Math.cos(a - 0.16) * 38, cy + Math.sin(a - 0.16) * 38);
+        g.lineTo(418 + Math.cos(a) * 66, cy + Math.sin(a) * 66);
+        g.lineTo(418 + Math.cos(a + 0.16) * 38, cy + Math.sin(a + 0.16) * 38);
+        g.closePath(); g.fill();
+      }
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(418, cy, 18, 0, Math.PI * 2); g.fill();
+
+    } else if (kind === 'scythe') {
+      // 14. Colistin: Massive Curved Abyssal Violet Bramble Reaper Scythe!
+      // Twisted dark bramble polearm shaft
+      g.strokeStyle = '#3b0764'; g.lineWidth = 14;
+      g.beginPath(); g.moveTo(26, cy + 12); g.quadraticCurveTo(220, cy - 6, 424, cy - 28); g.stroke();
+      g.strokeStyle = '#a855f7'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(40, cy + 10); g.quadraticCurveTo(220, cy - 12, 416, cy - 28); g.stroke();
+      // Huge sweeping crescent reaper blade curving menacingly downward!
+      const scGrad = g.createLinearGradient(340, 18, 495, 178);
+      scGrad.addColorStop(0, '#ffffff'); scGrad.addColorStop(0.45, '#c084fc'); scGrad.addColorStop(1, '#581c87');
+      g.fillStyle = scGrad;
+      g.beginPath();
+      g.moveTo(418, cy - 42);
+      g.quadraticCurveTo(498, cy - 24, 466, 178);
+      g.quadraticCurveTo(416, cy + 22, 355, cy - 18);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.stroke();
+      // Violet cursed jewel at the scythe collar
+      g.fillStyle = '#e879f9'; g.beginPath(); g.arc(412, cy - 26, 14, 0, Math.PI * 2); g.fill();
+
+    } else if (kind === 'chalice') {
+      // 15. Fluconazole: Ornate Gilded Emerald Sacred Chalice + Blooming Halo!
+      const cg = g.createRadialGradient(310, cy, 10, 310, cy, 88);
+      cg.addColorStop(0, '#ffffff'); cg.addColorStop(0.45, '#34d399aa'); cg.addColorStop(1, 'rgba(52,211,153,0)');
+      g.fillStyle = cg; g.beginPath(); g.arc(310, cy, 88, 0, Math.PI * 2); g.fill();
+      // Chalice stem & base (extending along +X so raising points chalice upward)
+      g.fillStyle = '#fbbf24';
+      g.beginPath(); g.roundRect(145, cy - 32, 18, 64, 6); g.fill();
+      g.fillRect(163, cy - 8, 72, 16);
+      // Flared golden chalice cup
+      const cup = g.createLinearGradient(232, cy - 48, 345, cy + 48);
+      cup.addColorStop(0, '#fef08a'); cup.addColorStop(0.5, '#f59e0b'); cup.addColorStop(1, '#b45309');
+      g.fillStyle = cup;
+      g.beginPath();
+      g.moveTo(234, cy - 12); g.quadraticCurveTo(270, cy - 52, 348, cy - 46);
+      g.lineTo(348, cy + 46); g.quadraticCurveTo(270, cy + 52, 234, cy + 12); g.closePath();
+      g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke();
+      // Overflowing emerald healing elixir & lily star
+      g.fillStyle = '#6ee7b7';
+      g.beginPath(); g.ellipse(354, cy, 18, 42, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(366, cy, 14, 0, Math.PI * 2); g.fill();
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -179,18 +427,16 @@
   function createWeaponPivot(kind, length, accentHex, facing) {
     const pivot = new THREE.Group();
     const tex = getWeaponTexture(kind, accentHex);
-    const height = length * (160 / 512);
+    const height = length * (192 / 512);
     const plane = new THREE.Mesh(
       new THREE.PlaneGeometry(length, height),
       new THREE.MeshBasicMaterial({
         map: tex, transparent: true, opacity: 0.98, side: THREE.DoubleSide, depthWrite: false
       })
     );
-    // Offset blade outward from hand grip (x = 0.14 on canvas -> +0.36 * length)
     plane.position.set(length * 0.36, 0, 0);
     pivot.add(plane);
-    // Subtle blade-tip glow flare
-    const tipGlow = createAnimeStarFlash(height * 1.15, 0xffffff, accentHex);
+    const tipGlow = createAnimeStarFlash(height * 0.95, 0xffffff, accentHex);
     tipGlow.position.set(length * 0.78, 0, 0.02);
     pivot.add(tipGlow);
 
@@ -203,7 +449,274 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 2. Custom GLSL Painterly / Calligraphic Shaders
+  // 2. Painterly Non-Geometric Dark-Gothic Boss Attack Sprite Factory!
+  //    Replaces ALL primitive Sphere / Cone / Cylinder / Box / Torus Boss VFX!
+  // ---------------------------------------------------------------------------
+  const bossTexCache = new Map();
+
+  function getBossSpriteTexture(kind, colorHex) {
+    const key = `boss_${kind}_${colorHex}`;
+    if (bossTexCache.has(key)) return bossTexCache.get(key);
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    const col = '#' + (colorHex & 0xffffff).toString(16).padStart(6, '0');
+    g.clearRect(0, 0, 256, 256);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+
+    if (kind === 'wave') {
+      // Painterly Jagged Crimson/Venom Crescent Shockwave Slash!
+      const gr = g.createRadialGradient(148, 128, 12, 128, 128, 118);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, col); gr.addColorStop(0.75, '#0f0518aa'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.moveTo(105, 16);
+      g.quadraticCurveTo(232, 128, 105, 240);
+      g.quadraticCurveTo(164, 128, 105, 16);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(118, 30); g.quadraticCurveTo(212, 128, 118, 226); g.stroke();
+      // Dark ink splinters trailing behind wave
+      g.strokeStyle = col; g.lineWidth = 4;
+      for (let i = 0; i < 6; i++) {
+        const yy = 46 + i * 32;
+        g.beginPath(); g.moveTo(132, yy); g.lineTo(54 + (i % 2) * 24, yy + (i - 2.5) * 4); g.stroke();
+      }
+    } else if (kind === 'disc') {
+      // Painterly Spinning Cursed Bone-Scythe / Twin-Blade Chakram!
+      const gl = g.createRadialGradient(128, 128, 14, 128, 128, 116);
+      gl.addColorStop(0, '#ffffff'); gl.addColorStop(0.45, col + 'bb'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gl; g.beginPath(); g.arc(128, 128, 116, 0, Math.PI * 2); g.fill();
+      for (let b = 0; b < 3; b++) {
+        g.save();
+        g.translate(128, 128);
+        g.rotate((b * Math.PI * 2) / 3);
+        g.fillStyle = '#0f172a';
+        g.beginPath();
+        g.moveTo(16, -8); g.quadraticCurveTo(88, -68, 114, 18);
+        g.quadraticCurveTo(72, -16, 16, 12); g.closePath(); g.fill();
+        g.strokeStyle = col; g.lineWidth = 5; g.stroke();
+        g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(26, -6); g.quadraticCurveTo(86, -54, 108, 14); g.stroke();
+        g.restore();
+      }
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(128, 128, 16, 0, Math.PI * 2); g.fill();
+    } else if (kind === 'spike') {
+      // Painterly Erupting Necrotic Bio-Tendrils & Jagged Blight Spires!
+      const bg = g.createRadialGradient(128, 220, 12, 128, 150, 120);
+      bg.addColorStop(0, col + 'cc'); bg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
+      const spires = [
+        [128, 252, 92, 252, 128, 14, 164, 252],
+        [82, 252, 54, 252, 66, 62, 108, 252],
+        [176, 252, 148, 252, 192, 58, 206, 252]
+      ];
+      spires.forEach((sp, idx) => {
+        const sg = g.createLinearGradient(sp[4], sp[5], sp[0], 252);
+        sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.28, col); sg.addColorStop(1, '#12081c');
+        g.fillStyle = sg;
+        g.beginPath();
+        g.moveTo(sp[2], sp[3]); g.quadraticCurveTo(sp[4] - 12, (sp[5] + 252) * 0.5, sp[4], sp[5]);
+        g.quadraticCurveTo(sp[4] + 12, (sp[5] + 252) * 0.5, sp[6], sp[7]);
+        g.closePath(); g.fill();
+        g.strokeStyle = idx === 0 ? '#ffffff' : col; g.lineWidth = idx === 0 ? 3.5 : 2.5; g.stroke();
+      });
+    } else if (kind === 'pillar') {
+      // Painterly Swirling Abyssal Plague / Miasma Flame Geyser!
+      const pg = g.createLinearGradient(128, 256, 128, 10);
+      pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.32, col); pg.addColorStop(0.75, col + '88'); pg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = pg;
+      g.beginPath();
+      g.moveTo(54, 256);
+      g.bezierCurveTo(32, 175, 92, 118, 72, 28);
+      g.quadraticCurveTo(128, 0, 184, 28);
+      g.bezierCurveTo(164, 118, 224, 175, 202, 256);
+      g.closePath(); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(128, 250); g.bezierCurveTo(96, 175, 160, 110, 128, 34); g.stroke();
+    } else {
+      // Painterly Burning Plague-Miasma Flame Orb (with dark core + glowing corona)
+      const og = g.createRadialGradient(128, 128, 8, 128, 128, 108);
+      og.addColorStop(0, '#ffffff'); og.addColorStop(0.28, col); og.addColorStop(0.65, '#1e0b2e99'); og.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = og; g.beginPath(); g.arc(128, 128, 108, 0, Math.PI * 2); g.fill();
+      // Cursed flame wisps licking around the orb
+      g.strokeStyle = col; g.lineWidth = 6;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(128 + Math.cos(a) * 32, 128 + Math.sin(a) * 32);
+        g.quadraticCurveTo(128 + Math.cos(a + 0.5) * 72, 128 + Math.sin(a + 0.5) * 72, 128 + Math.cos(a + 0.9) * 86, 128 + Math.sin(a + 0.9) * 86);
+        g.stroke();
+      }
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(128, 128, 26, 0, Math.PI * 2); g.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    bossTexCache.set(key, tex);
+    return tex;
+  }
+
+  function createBossProjectileMesh(shape, r, colorHex, parryable, vx = 1) {
+    const grp = new THREE.Group();
+    const kind = shape === 'wave' ? 'wave' : (shape === 'disc' ? 'disc' : 'orb');
+    const size = kind === 'wave' ? 3.2 : (kind === 'disc' ? Math.max(1.85, (r || 0.78) * 2.5) : Math.max(1.25, (r || 0.38) * 3.1));
+    const mat = new THREE.MeshBasicMaterial({
+      map: getBossSpriteTexture(kind, colorHex),
+      transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false
+    });
+    const sprite = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+    if (kind === 'wave' && vx < 0) sprite.scale.x = -1;
+    grp.add(sprite);
+
+    // Crisp teal-gold anime parry glint star (replaces ugly flat yellow RingGeometry!)
+    if (parryable) {
+      const glint = createAnimeStarFlash(size * 0.78, 0xffffff, 0x2dd4bf);
+      glint.position.z = 0.05;
+      grp.add(glint);
+    }
+    return grp;
+  }
+
+  function createBossHazardMesh(w, colorHex, style = 'pillar') {
+    const grp = new THREE.Group();
+    // Glowing ground warning cathedral seal
+    const seal = createCathedralSeal(Math.max(1.1, w * 0.58), colorHex, 0xfda4af);
+    seal.rotation.x = -Math.PI / 2;
+    seal.position.y = 0.08;
+    grp.add(seal);
+
+    // Erupting painterly tendrils/spires or plague flame geyser (ZERO Cone/Cylinder!)
+    const kind = style === 'spike' ? 'spike' : 'pillar';
+    const h = style === 'spike' ? 3.9 : 4.6;
+    const bodyMat = new THREE.MeshBasicMaterial({
+      map: getBossSpriteTexture(kind, colorHex),
+      transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false,
+      blending: style === 'pillar' ? THREE.AdditiveBlending : THREE.NormalBlending
+    });
+    const body = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(1.9, w * 1.15), h), bodyMat);
+    body.position.y = h * 0.48;
+    body.scale.y = 0.08;
+    grp.add(body);
+    return { grp, body, seal };
+  }
+
+  function createBossBeamMesh(colorHex) {
+    const grp = new THREE.Group();
+    const beam = createAstralBeam(16.5, 2.35, 0xffffff, colorHex);
+    beam.rotation.z = Math.PI / 2;
+    beam.position.y = 8.2;
+    grp.add(beam);
+    const muzzle = createCathedralSeal(1.65, colorHex, 0xffffff);
+    muzzle.position.z = 0.06;
+    grp.add(muzzle);
+    const flare = createAnimeStarFlash(2.8, 0xffffff, colorHex);
+    flare.position.z = 0.08;
+    grp.add(flare);
+    return grp;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. Sacred White-Lily Parry Barrier & Explosive Perfect-Parry VFX!
+  //    Replaces the ugly flat teal RingGeometry with an Ender Lilies Floral Aegis!
+  // ---------------------------------------------------------------------------
+  function createSacredParryWard() {
+    const grp = new THREE.Group();
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime:  { value: 0.0 },
+        uAlpha: { value: 0.0 },
+        uCore:  { value: new THREE.Color(0xffffff) },
+        uEdge:  { value: new THREE.Color(0x5eead4) },
+        uGold:  { value: new THREE.Color(0xfef08a) }
+      },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime; uniform float uAlpha; uniform vec3 uCore; uniform vec3 uEdge; uniform vec3 uGold;
+        varying vec2 vUv;
+        void main() {
+          if (uAlpha < 0.01) discard;
+          float r = length(vUv);
+          if (r > 1.0) discard;
+          float a = atan(vUv.y, vUv.x);
+          // Delicate rotating 6-petal white-lily cathedral filigree
+          float rotA = a + uTime * 2.6;
+          float petalR = 0.68 + 0.12 * cos(rotA * 6.0);
+          float petalLine = exp(-pow((r - petalR) / 0.017, 2.0));
+          // Outer crescent ward arc (brighter on the front facing side!)
+          float outerArc = exp(-pow((r - 0.88) / 0.022, 2.0)) * (0.60 + 0.40 * cos(a));
+          float innerHalo = exp(-pow((r - 0.44) / 0.014, 2.0)) * 0.55;
+          // Subtle translucent sanctuary glass rim (keeps protagonist crystal clear!)
+          float glass = smoothstep(0.35, 0.88, r) * (1.0 - smoothstep(0.88, 0.98, r)) * 0.14;
+          // Shimmering spokes
+          float rays = pow(max(0.0, cos(a * 6.0 - uTime * 3.8)), 14.0) * smoothstep(0.9, 0.35, r) * 0.32;
+          float lum = clamp(petalLine * 0.85 + outerArc * 1.0 + innerHalo + glass + rays, 0.0, 1.15);
+          vec3 col = mix(uEdge, uCore, clamp(outerArc * 0.6 + petalLine * 0.55, 0.0, 1.0));
+          col = mix(col, uGold, clamp(innerHalo * 0.5 + rays * 0.4, 0.0, 1.0));
+          gl_FragColor = vec4(col * 0.78, clamp(lum * uAlpha * 0.88, 0.0, 0.88));
+        }
+      `
+    });
+    const wardMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.35, 3.35), mat);
+    grp.add(wardMesh);
+    grp.userData.wardMat = mat;
+    grp.visible = false;
+    return grp;
+  }
+
+  function spawnPerfectParryVFX(fxGroup, activeParticles, x, y, facing, isReflected) {
+    // 1. Expanding Cathedral Shatter Seal
+    const seal = createCathedralSeal(2.65, isReflected ? 0xfde047 : 0x5eead4, 0xffffff);
+    seal.position.set(x + facing * 0.45, y + 1.25, 0.56);
+    fxGroup.add(seal);
+    activeParticles.push({
+      mesh: seal, life: 0.38, maxLife: 0.38, vx: 0, vy: 0, grow: 1.55,
+      onUpdate: (pt) => { seal.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife); }
+    });
+    // 2. Blazing 4-way Anime Star Flare!
+    const star = createAnimeStarFlash(4.6, 0xffffff, isReflected ? 0xfef08a : 0x5eead4);
+    star.position.set(x + facing * 0.55, y + 1.28, 0.62);
+    fxGroup.add(star);
+    activeParticles.push({ mesh: star, life: 0.26, maxLife: 0.26, vx: 0, vy: 0, grow: 1.8, spinZ: 3.5 });
+    // 3. Double Calligraphic Shock-Crescents bursting outward!
+    [-1, 1].forEach((side) => {
+      const arc = createCalligraphicSlash(2.1, 0.55, Math.PI * 1.15, 0xffffff, isReflected ? 0xfde047 : 0x2dd4bf);
+      arc.position.set(x + facing * 0.35, y + 1.25, 0.58);
+      arc.scale.set(side, 1, 1);
+      fxGroup.add(arc);
+      activeParticles.push({
+        mesh: arc, life: 0.28, maxLife: 0.28, vx: side * 2.2, vy: 0, grow: 0.85,
+        onUpdate: (pt) => { arc.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife); }
+      });
+    });
+    // 4. 16 White Lily Petals & Forged-Gold Sparks!
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+      const spd = 4.2 + Math.random() * 5.8;
+      const isSpark = i % 2 === 0;
+      const pMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(isSpark ? 0.36 : 0.20, isSpark ? 0.07 : 0.11),
+        new THREE.MeshBasicMaterial({
+          color: isSpark ? 0xfef08a : 0xffffff,
+          transparent: true, opacity: 0.95, side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        })
+      );
+      pMesh.position.set(x + facing * 0.4, y + 1.25, 0.55);
+      pMesh.rotation.z = a;
+      fxGroup.add(pMesh);
+      activeParticles.push({
+        mesh: pMesh, life: 0.42 + Math.random() * 0.32, maxLife: 0.74,
+        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd + 1.2,
+        grav: isSpark ? 4.5 : 1.6, spinZ: isSpark ? 0 : (Math.random() - 0.5) * 9
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. Custom GLSL Painterly / Calligraphic Shaders
   // ---------------------------------------------------------------------------
   function createCalligraphicSlash(radius, thickness, arcSpan, coreHex, edgeHex, inkHex = 0x0b1020) {
     const size = (radius + thickness) * 2.25;
@@ -391,7 +904,7 @@
   }
 
   // ===========================================================================
-  // 3. MAIN EXECUTION ENTRY — ARTICULATED WEAPON SWING + BLADE-LOCKED SLASHES
+  // 5. MAIN EXECUTION ENTRY — 15 DISTINCT WEAPONS & SIGNATURE CHOREOGRAPHIES
   // ===========================================================================
   function executeAttack(style, ctx) {
     const R3D = global.REQUIEM_3D;
@@ -408,7 +921,6 @@
 
     const isSameRoom = () => !player.isDead && getCurrentRoomId() === castRoomId;
 
-    // Helper: spawn a blade-synchronized calligraphic crescent arc
     const spawnInkSlash = (x, y, radius, thick, arcSpan, coreHex, edgeHex, rotZ, facing, life, vx = 0, spinZ = 0, grow = 0.35, flipY = false) => {
       const m = createCalligraphicSlash(radius, thick, arcSpan, coreHex, edgeHex);
       m.position.set(x, y, 0.52);
@@ -499,11 +1011,7 @@
       return veil;
     };
 
-    // -------------------------------------------------------------------------
-    // CORE UMBRAL-KNIGHT ARTICULATED WEAPON SWING ENGINE!
-    // Spawns the summoned spirit + mounts a real pivoting painted weapon right
-    // at their shoulder/hand, driving Windup -> Blazing 180° Cleave -> Follow-Through!
-    // -------------------------------------------------------------------------
+    // Core Articulated Single OR Dual-Weapon Pivot Engine!
     const spawnWeaponSwingSpirit = (spiritKey, cfg) => {
       const startX = cfg.x, startY = cfg.y;
       const lungeX = cfg.lungeX || (dir * 1.6);
@@ -512,17 +1020,27 @@
       const wepKind = cfg.weaponKind || 'greatsword';
       const wepLen = cfg.weaponLen || 3.4;
       const wepHex = cfg.hex || 0x7dd3fc;
-      const startAng = cfg.startAng != null ? cfg.startAng : 2.15;  // +123 deg (raised high overhead!)
-      const endAng   = cfg.endAng   != null ? cfg.endAng   : -0.95; // -55 deg (cleaved down-forward!)
+      const startAng = cfg.startAng != null ? cfg.startAng : 2.15;
+      const endAng   = cfg.endAng   != null ? cfg.endAng   : -0.95;
       const thrustDist = cfg.thrustDist || 0;
       const onApex = cfg.onApex || null;
       const customUpdate = cfg.onUpdate || null;
 
-      // Mount physical weapon pivot directly inside the spirit's THREE.Group!
       const wepWrap = createWeaponPivot(wepKind, wepLen, wepHex, dir);
-      wepWrap.position.set(dir * 0.22, -0.06, 0.12);
+      wepWrap.position.set(dir * (cfg.wepOffX != null ? cfg.wepOffX : 0.22), cfg.wepOffY != null ? cfg.wepOffY : -0.06, 0.12);
       const wepPivot = wepWrap.userData.pivot;
       wepPivot.rotation.z = startAng;
+
+      // Optional Second Articulated Weapon (e.g., Augmentin Tower Shield, Levo Twin Kukri, Tazocin Winged Dual Blades!)
+      let wepWrap2 = null, wepPivot2 = null;
+      const startAng2 = cfg.startAng2 != null ? cfg.startAng2 : -startAng;
+      const endAng2   = cfg.endAng2   != null ? cfg.endAng2   : -endAng;
+      if (cfg.secondWeapon) {
+        wepWrap2 = createWeaponPivot(cfg.secondWeapon, cfg.secondLen || wepLen * 0.9, cfg.secondHex || wepHex, dir);
+        wepWrap2.position.set(dir * (cfg.wep2OffX != null ? cfg.wep2OffX : -0.15), cfg.wep2OffY != null ? cfg.wep2OffY : 0.08, 0.16);
+        wepPivot2 = wepWrap2.userData.pivot;
+        wepPivot2.rotation.z = startAng2;
+      }
 
       let apexFired = false;
       const sp = spawnAnimatedSpirit(spiritKey, {
@@ -530,29 +1048,29 @@
         life, size: cfg.size || 2.95, hex: wepHex,
         vx: 0, vy: 0,
         onUpdate: (s, dt) => {
-          const p = 1 - Math.max(0, s.life / s.maxLife); // 0 -> 1
+          const p = 1 - Math.max(0, s.life / s.maxLife);
           let bodyEase = 0, swingU = 0;
 
           if (p < 0.22) {
-            // BEAT 1: WINDUP — lean back, raise sword high behind shoulder!
             const w = p / 0.22;
             bodyEase = -0.22 * Math.sin(w * Math.PI * 0.5);
             swingU = 0;
             wepPivot.rotation.z = startAng + Math.sin(w * Math.PI * 0.5) * (startAng > endAng ? 0.18 : -0.18);
+            if (wepPivot2) wepPivot2.rotation.z = startAng2 + Math.sin(w * Math.PI * 0.5) * (startAng2 > endAng2 ? 0.18 : -0.18);
             s.mesh.rotation.z = dir * 0.16 * w;
             s.mesh.scale.set(1 - 0.08 * w, 1 + 0.06 * w, 1);
           } else if (p < 0.58) {
-            // BEAT 2: BLAZING CLEAVE — explosive torso twist + 180° physical blade sweep!
             const c = (p - 0.22) / 0.36;
             const quart = 1 - Math.pow(1 - c, 4);
             bodyEase = -0.22 + 1.22 * quart;
             swingU = quart;
             wepPivot.rotation.z = startAng + (endAng - startAng) * quart;
-            if (thrustDist > 0) {
-              wepPivot.position.x = -0.45 + (0.45 + thrustDist) * quart;
+            if (wepPivot2) {
+              wepPivot2.rotation.z = startAng2 + (endAng2 - startAng2) * quart;
+              if (cfg.secondThrust) wepPivot2.position.x = -0.25 + (0.25 + cfg.secondThrust) * quart;
             }
+            if (thrustDist > 0) wepPivot.position.x = -0.45 + (0.45 + thrustDist) * quart;
             s.mesh.rotation.z = dir * (0.16 - 0.42 * quart);
-            // Kinetic anime stretch during peak swing speed!
             const stretch = Math.sin(c * Math.PI) * 0.16;
             s.mesh.scale.set(1 + stretch, 1 - stretch * 0.65, 1);
             if (!apexFired && c >= 0.16) {
@@ -560,15 +1078,14 @@
               if (onApex) onApex(s);
             }
           } else {
-            // BEAT 3: FOLLOW-THROUGH — crisp stance hold + ethereal petal dissolve!
             const f = (p - 0.58) / 0.42;
             bodyEase = 1.0 + f * 0.10;
             wepPivot.rotation.z = endAng + (endAng > startAng ? 0.08 : -0.08) * f;
+            if (wepPivot2) wepPivot2.rotation.z = endAng2 + (endAng2 > startAng2 ? 0.08 : -0.08) * f;
             s.mesh.rotation.z = -dir * 0.26 * (1 - f * 0.55);
             s.mesh.scale.set(1, 1, 1);
-            if (wepWrap.userData.planeMat) {
-              wepWrap.userData.planeMat.opacity = Math.max(0, (1 - f) * 0.98);
-            }
+            if (wepWrap.userData.planeMat) wepWrap.userData.planeMat.opacity = Math.max(0, (1 - f) * 0.98);
+            if (wepWrap2 && wepWrap2.userData.planeMat) wepWrap2.userData.planeMat.opacity = Math.max(0, (1 - f) * 0.98);
           }
 
           s.mesh.position.x = startX + lungeX * bodyEase;
@@ -577,11 +1094,12 @@
         }
       });
       sp.mesh.add(wepWrap);
+      if (wepWrap2) sp.mesh.add(wepWrap2);
       return sp;
     };
 
     // =========================================================================
-    // 1. Cefazolin 銀白聖劍騎士：正宗黑騎士三連實體揮劍（1下劈 / 2上挑 / 3大迴旋重斬）
+    // 1. Cefazolin — 銀白哥德巨劍（3 段獨立刀路）
     // =========================================================================
     if (style === 'sword_combo3') {
       const step = (player.cezComboTimer > 0 ? (player.cezCombo % 3) + 1 : 1);
@@ -589,8 +1107,6 @@
       player.cezComboTimer = 0.95;
       const isFinisher = step === 3;
       const edgeHex = step === 2 ? 0xfda4af : (step === 3 ? 0x38bdf8 : 0x7dd3fc);
-
-      // Authentic distinct 3-hit Umbral Knight swing arcs!
       const startAng = step === 1 ? 2.25 : (step === 2 ? -1.45 : 2.55);
       const endAng   = step === 1 ? -1.05 : (step === 2 ? 1.85 : -1.55);
 
@@ -607,7 +1123,6 @@
         onApex: (s) => {
           const sx = s.mesh.position.x + dir * 0.65;
           const sy = s.mesh.position.y - 0.05;
-          // Blade-tip-synchronized calligraphic crescent slash!
           spawnInkSlash(
             sx, sy,
             isFinisher ? 2.85 : 2.25, isFinisher ? 0.95 : 0.72,
@@ -616,197 +1131,186 @@
             step === 1 ? 0.28 : (step === 2 ? -0.35 : 0.08),
             dir, isFinisher ? 0.34 : 0.24, dir * (isFinisher ? 4.2 : 1.8),
             step === 2 ? dir * 4.5 : -dir * 4.8,
-            isFinisher ? 0.55 : 0.32,
-            step === 2 // flip arc vertically for upward uppercut!
+            isFinisher ? 0.55 : 0.32, step === 2
           );
           if (isFinisher) {
-            spawnInkSlash(sx + dir * 0.3, sy + 0.05, 2.35, 0.55, Math.PI * 1.32, 0xffffff, 0xe0f2fe, -0.45, dir, 0.28, dir * 5.2, dir * 5.0, 0.45);
-            spawnStarFlash(sx + dir * 2.1, sy, 2.8, 0xffffff, 0x7dd3fc, 0.26, 0.4);
-            spawnPetals(sx + dir * 1.6, sy, 0xbae6fd, 7, 4.2, 2.0);
-            spawnFloat(player.x + dir * 1.6, player.y + 2.55, '✦ 銀月終結斬!', '#7dd3fc');
+            spawnInkSlash(sx + dir * 0.35, sy, 2.35, 0.55, Math.PI * 1.35, 0xe0f2fe, 0x38bdf8, -0.45, dir, 0.32, dir * 5.2, 4.5, 0.55);
+            spawnStarFlash(sx + dir * 1.15, sy + 0.15, 3.0, 0xffffff, 0x38bdf8, 0.24, 0.35);
             game.shake = Math.max(game.shake, 0.18);
           } else {
-            spawnPetals(sx + dir * 1.4, sy, edgeHex, 3, 2.4, 1.3);
+            spawnStarFlash(sx + dir * 0.95, sy + 0.05, 1.8, 0xffffff, edgeHex, 0.18, step * 0.5);
           }
-          R3D.flashSpellLight(sx + dir * 1.2, sy, edgeHex, isFinisher ? 3.2 : 1.9, 0.22, 10);
-        },
-        onUpdate: (s, dt, p) => {
-          if (isFinisher && p > 0.22 && p < 0.58 && Math.random() < 0.42) {
-            spawnSpiritGhost(drug.spiritKey, s.mesh.position.x, s.mesh.position.y, 3.05, dir, 0x7dd3fc, 0.16, 0.30);
-          }
-        }
-      });
+          spawnPetals(sx + dir * 0.6, sy, edgeHex, isFinisher ? 8 : 4, 3.6, 1.8);
+          R3D.flashSpellLight(sx + dir * 0.6, sy, edgeHex, isFinisher ? 3.2 : 2.0, 0.22, 10);
 
-      const reach = isFinisher ? 5.8 : 4.6;
-      const mult = isFinisher ? 1.45 : (step === 2 ? 1.1 : 1.0);
-      activeEnemies.forEach(e => {
-        const dx = e.x - player.x, dy = Math.abs(e.y - player.y);
-        if (dx * dir >= -0.6 && dx * dir <= reach && dy <= 3.0) {
-          const hit = applyAntibioticHit(drug, e, mult);
-          if (hit) {
-            spawnStarFlash(e.x, e.y + e.h * 0.5, isFinisher ? 2.4 : 1.75, 0xffffff, edgeHex, 0.20, Math.random() * 1.2);
-            if (isFinisher) e.vx = dir * 10.5;
-          }
+          const reach = isFinisher ? 5.6 : 4.5;
+          const dmgMult = isFinisher ? 1.48 : (step === 2 ? 1.15 : 1.0);
+          activeEnemies.forEach(e => {
+            const dx = (e.x - player.x) * dir;
+            if (dx >= -1.0 && dx <= reach && Math.abs(e.y - player.y) <= 3.1) {
+              const hit = applyAntibioticHit(drug, e, dmgMult);
+              if (hit && isFinisher) {
+                e.vx = dir * 6.8;
+                spawnStarFlash(e.x, e.y + e.h * 0.5, 2.2, 0xffffff, edgeHex, 0.2, 0.6);
+              }
+            }
+          });
         }
       });
       return true;
     }
 
     // =========================================================================
-    // 2. Augmentin 聖盾雙生騎士：雙重實體聖劍破盾連斬
+    // 2. Augmentin — 巨型十字聖盾衝撞 ＋ 翡翠騎士長劍連揮（雙關節武器！）
     // =========================================================================
     if (style === 'twin_shield_wave') {
       spawnWeaponSwingSpirit(drug.spiritKey, {
-        x: player.x + dir * 0.85, y: player.y + 1.48,
-        lungeX: dir * 2.1, lungeY: 0.12, life: 0.54, size: 3.1,
-        weaponKind: 'shield_blade', weaponLen: 3.85, hex: 0x34d399,
-        startAng: 2.1, endAng: -1.1,
+        x: player.x + dir * 0.95, y: player.y + 1.52,
+        lungeX: dir * 2.2, lungeY: 0.16, life: 0.56, size: 3.1,
+        weaponKind: 'emerald_blade', weaponLen: 3.85, hex: 0x34d399,
+        startAng: 2.35, endAng: -1.15,
+        secondWeapon: 'tower_shield', secondLen: 3.1, secondHex: 0x10b981,
+        wep2OffX: 0.35, wep2OffY: -0.02, startAng2: 0.18, endAng2: -0.06, secondThrust: 1.55,
         onApex: (s) => {
-          spawnInkSlash(s.mesh.position.x + dir * 0.75, s.mesh.position.y, 2.35, 0.82, Math.PI * 1.2, 0xffffff, 0x34d399, 0.15, dir, 0.30, dir * 4.8, -dir * 3.2, 0.45);
-          spawnStarFlash(s.mesh.position.x + dir * 1.9, s.mesh.position.y, 2.3, 0xffffff, 0xfde047, 0.24, 0);
-          spawnPetals(s.mesh.position.x + dir * 1.5, s.mesh.position.y, 0x6ee7b7, 5, 3.4, 1.5);
-          R3D.flashSpellLight(s.mesh.position.x + dir * 1.6, s.mesh.position.y, 0x34d399, 2.8, 0.26, 11);
-        }
-      });
+          const sx = s.mesh.position.x + dir * 1.15;
+          const sy = player.y + 1.45;
+          spawnGroundSeal(sx, player.y, 2.5, 0x34d399, 0.45);
+          spawnInkSlash(sx, sy, 2.45, 0.78, Math.PI * 1.28, 0xffffff, 0x34d399, 0.12, dir, 0.30, dir * 3.8, -dir * 4.2, 0.45);
+          spawnStarFlash(sx + dir * 0.9, sy, 2.6, 0xffffff, 0x6ee7b7, 0.24, 0);
+          spawnPetals(sx, sy, 0x34d399, 7, 3.8, 2.0);
+          R3D.flashSpellLight(sx, sy, 0x34d399, 3.0, 0.28, 12);
 
-      activeEnemies.forEach(e => {
-        const dx = e.x - player.x, dy = Math.abs(e.y - player.y);
-        if (dx * dir >= -0.6 && dx * dir <= 6.2 && dy <= 3.1) {
-          applyAntibioticHit(drug, e, 0.72, { breakShield: 2.3 });
-          spawnStarFlash(e.x, e.y + e.h * 0.5, 1.9, 0xffffff, 0x34d399, 0.22, 0.4);
-          e.vx = dir * 6.5;
+          const waveMesh = createCalligraphicSlash(1.65, 0.52, Math.PI * 0.92, 0xffffff, 0x34d399);
+          waveMesh.scale.x = dir;
+          waveMesh.position.set(sx + dir * 0.4, sy, 0.46);
+          fxGroup.add(waveMesh);
+          activePlayerProj.push({
+            x: sx + dir * 0.4, y: sy, vx: dir * 15.6, vy: 0, life: 0.78, maxLife: 0.78,
+            drug, dmgMult: 1.05, pierce: true, pushDir: dir, hitPad: 1.05, noRotate: true,
+            trailHex: 0x34d399, trailRate: 0.45, mesh: waveMesh, hitIds: new Set(),
+            onUpdate: (pt) => { waveMesh.material.uniforms.uProgress.value = 0.42; }
+          });
+
+          activeEnemies.forEach(e => {
+            const dx = (e.x - player.x) * dir;
+            if (dx >= -0.8 && dx <= 5.4 && Math.abs(e.y - player.y) <= 3.1) {
+              const hit = applyAntibioticHit(drug, e, 1.12, { breakShield: 2.3 });
+              if (hit) e.vx = dir * 6.8;
+            }
+          });
         }
       });
-      setTimeout(() => {
-        if (!isSameRoom()) return;
-        playSFX('atk_augmentin');
-        spawnInkSlash(player.x + dir * 2.4, player.y + 1.45, 2.45, 0.72, Math.PI * 1.25, 0xffffff, 0xfde047, -0.35, dir, 0.28, dir * 6.0, dir * 4.2, 0.45, true);
-        activeEnemies.forEach(e => {
-          const dx = e.x - player.x, dy = Math.abs(e.y - player.y);
-          if (dx * dir >= -0.6 && dx * dir <= 6.8 && dy <= 3.1) {
-            applyAntibioticHit(drug, e, 0.72, { breakShield: 2.0 });
-          }
-        });
-      }, 155);
       return true;
     }
 
     // =========================================================================
-    // 3. Azithromycin 星塵弓靈：實體靈弓滿弦連射追蹤箭
+    // 3. Azithromycin — 冰晶月弧長弓（三連追蹤霜箭）
     // =========================================================================
     if (style === 'homing_arrows3') {
       spawnWeaponSwingSpirit(drug.spiritKey, {
-        x: player.x - dir * 0.2, y: player.y + 2.0,
-        lungeX: -dir * 0.45, lungeY: 0.18, life: 0.52, size: 2.9,
-        weaponKind: 'bow', weaponLen: 2.6, hex: 0x38bdf8,
-        startAng: 0.12, endAng: -0.08,
-        onApex: (s) => {
-          spawnStarFlash(s.mesh.position.x + dir * 1.1, s.mesh.position.y, 1.9, 0xffffff, 0x38bdf8, 0.22, 0);
-          R3D.flashSpellLight(s.mesh.position.x + dir * 1.1, s.mesh.position.y, 0x38bdf8, 2.2, 0.22, 10);
-        }
-      });
-
-      [-0.22, 0, 0.22].forEach((ang, idx) => {
-        setTimeout(() => {
-          if (!isSameRoom()) return;
-          const arrow = buildCelestialArrow(1.75, 0.20, 0xffffff, 0x38bdf8);
-          arrow.position.set(player.x + dir * 0.9, player.y + 1.9 + (idx - 1) * 0.34, 0.48);
-          if (dir < 0) arrow.scale.x = -1;
-          fxGroup.add(arrow);
-          activePlayerProj.push({
-            mesh: arrow, drug, dmgMult: 0.48,
-            x: arrow.position.x, y: arrow.position.y,
-            vx: Math.cos(ang) * 18 * dir, vy: Math.sin(ang) * 7.8,
-            life: 1.4, homing: true, homingSpeed: 18.5, pierce: false, hitIds: new Set()
+        x: player.x - dir * 0.35, y: player.y + 1.65,
+        lungeX: -dir * 0.45, lungeY: 0.25, life: 0.56, size: 2.95,
+        weaponKind: 'frost_bow', weaponLen: 2.85, hex: 0x38bdf8,
+        startAng: 0.26, endAng: -0.05,
+        onApex: () => {
+          R3D.flashSpellLight(player.x + dir * 0.8, player.y + 1.6, 0x38bdf8, 2.4, 0.24, 10);
+          [-0.24, 0, 0.24].forEach((ang, idx) => {
+            setTimeout(() => {
+              if (!isSameRoom()) return;
+              const sx = player.x + dir * 1.15, sy = player.y + 1.55 + (idx - 1) * 0.22;
+              const arrow = buildCelestialArrow(2.3, 0.26, 0xffffff, 0x38bdf8);
+              arrow.position.set(sx, sy, 0.42);
+              if (dir < 0) arrow.scale.x = -1;
+              fxGroup.add(arrow);
+              activePlayerProj.push({
+                x: sx, y: sy, vx: dir * 18.0 * Math.cos(ang), vy: Math.sin(ang) * 7.2,
+                life: 1.55, maxLife: 1.55, drug, dmgMult: 0.64, homing: true, homingAccel: 34,
+                pierce: false, hitPad: 0.72, trailHex: 0x7dd3fc, trailRate: 0.45, mesh: arrow, hitIds: new Set()
+              });
+            }, idx * 65);
           });
-        }, idx * 65);
+        }
       });
       return true;
     }
 
     // =========================================================================
-    // 4. Doxycycline 琥珀獵人：實體琥珀長弓貫穿毒箭
+    // 4. Doxycycline — 琥珀重型機械狙擊弩（高壓貫穿雷射狙擊箭）
     // =========================================================================
     if (style === 'amber_snipe_arrow') {
       spawnWeaponSwingSpirit(drug.spiritKey, {
-        x: player.x - dir * 0.25, y: player.y + 1.82,
-        lungeX: -dir * 0.55, lungeY: 0.08, life: 0.54, size: 2.9,
-        weaponKind: 'bow', weaponLen: 2.8, hex: 0xf59e0b,
-        startAng: 0.06, endAng: -0.06,
-        onApex: (s) => {
-          spawnStarFlash(s.mesh.position.x + dir * 1.2, s.mesh.position.y, 2.1, 0xffffff, 0xf59e0b, 0.24, 0);
-          spawnPetals(s.mesh.position.x + dir * 1.2, s.mesh.position.y, 0xfbbf24, 4, 2.6, 1.2);
-          R3D.flashSpellLight(s.mesh.position.x + dir * 1.2, s.mesh.position.y, 0xf59e0b, 2.5, 0.24, 10);
-        }
-      });
-
-      const snipe = buildCelestialArrow(2.55, 0.24, 0xffffff, 0xf59e0b);
-      snipe.position.set(player.x + dir * 1.1, player.y + 1.72, 0.48);
-      if (dir < 0) snipe.scale.x = -1;
-      fxGroup.add(snipe);
-      activePlayerProj.push({
-        mesh: snipe, drug, dmgMult: 1.28,
-        x: snipe.position.x, y: snipe.position.y,
-        vx: dir * 24.5, vy: 0, life: 1.2, homing: false, pierce: true, hitIds: new Set(),
-        onHit: (e) => {
-          e.poisonTimer = 4.5; e.poisonTick = 0.65; e.poisonDrug = drug;
-          spawnStarFlash(e.x, e.y + e.h * 0.5, 2.1, 0xffffff, 0xf59e0b, 0.24, 0.4);
-          spawnFloat(e.x, e.y + e.h + 0.5, '☣ 琥珀毒蝕', '#fbbf24');
+        x: player.x - dir * 0.3, y: player.y + 1.62,
+        lungeX: -dir * 0.72, lungeY: 0.12, life: 0.52, size: 2.95,
+        weaponKind: 'crossbow', weaponLen: 3.15, hex: 0xf59e0b,
+        startAng: 0.10, endAng: -0.14,
+        onApex: () => {
+          const sx = player.x + dir * 1.25, sy = player.y + 1.58;
+          spawnStarFlash(sx, sy, 2.4, 0xffffff, 0xfbbf24, 0.20, 0);
+          spawnPetals(sx, sy, 0xf59e0b, 6, 3.6, 1.3);
+          const snipe = buildCelestialArrow(3.8, 0.34, 0xffffff, 0xf59e0b);
+          snipe.position.set(sx, sy, 0.44);
+          if (dir < 0) snipe.scale.x = -1;
+          fxGroup.add(snipe);
+          activePlayerProj.push({
+            x: sx, y: sy, vx: dir * 28.5, vy: 0, life: 0.95, maxLife: 0.95,
+            drug, dmgMult: 1.42, pierce: true, hitPad: 0.85,
+            trailHex: 0xfbbf24, trailRate: 0.65, mesh: snipe, hitIds: new Set(),
+            onHit: (p, e, eff) => {
+              if (eff) spawnStarFlash(e.x, e.y + e.h * 0.5, 2.3, 0xffffff, 0xfbbf24, 0.18, 0.4);
+            }
+          });
         }
       });
       return true;
     }
 
     // =========================================================================
-    // 5. Cefepime 蒼藍長槍騎士：實體長槍後收蓄力→螺旋貫穿突刺
+    // 5. Cefepime — 螺旋星藍騎槍（超長距離貫穿突刺）
     // =========================================================================
     if (style === 'piercing_rail_spear') {
-      const beamLen = 13.8;
+      const len = 13.8;
       spawnWeaponSwingSpirit(drug.spiritKey, {
-        x: player.x + dir * 0.75, y: player.y + 1.52,
-        lungeX: dir * 2.9, lungeY: 0.05, life: 0.52, size: 3.1,
-        weaponKind: 'lance', weaponLen: 4.8, hex: 0x60a5fa,
-        startAng: 0.08, endAng: 0.0, thrustDist: 1.8,
-        onApex: (s) => {
-          const beam = createAstralBeam(beamLen, 1.35, 0xffffff, 0x60a5fa);
-          beam.position.set(player.x + dir * (beamLen * 0.5 + 0.8), player.y + 1.48, 0.48);
+        x: player.x + dir * 0.8, y: player.y + 1.58,
+        lungeX: dir * 3.2, lungeY: 0.08, life: 0.54, size: 3.05,
+        weaponKind: 'lance', weaponLen: 4.9, hex: 0x60a5fa,
+        startAng: 0.06, endAng: 0.0, thrustDist: 2.35,
+        onApex: () => {
+          const sx = player.x + dir * 1.5, sy = player.y + 1.55;
+          const beam = createAstralBeam(len, 1.6, 0xffffff, 0x60a5fa);
+          beam.position.set(sx + dir * (len * 0.5), sy, 0.46);
           if (dir < 0) beam.scale.x = -1;
           fxGroup.add(beam);
           activeParticles.push({
-            mesh: beam, life: 0.34, maxLife: 0.34, vx: dir * 3.5, vy: 0,
+            mesh: beam, life: 0.34, maxLife: 0.34, vx: dir * 2.2, vy: 0,
             onUpdate: (pt) => { beam.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife); }
           });
-          spawnStarFlash(s.mesh.position.x + dir * 2.2, s.mesh.position.y, 2.6, 0xffffff, 0x93c5fd, 0.24, 0);
-          spawnPetals(player.x + dir * 4.5, player.y + 1.48, 0x60a5fa, 7, 5.5, 1.4);
-          R3D.flashSpellLight(player.x + dir * 4.2, player.y + 1.5, 0x60a5fa, 3.4, 0.26, 13);
-          game.shake = Math.max(game.shake, 0.16);
-        },
-        onUpdate: (s, dt, p) => {
-          if (p > 0.2 && p < 0.58 && Math.random() < 0.45) {
-            spawnSpiritGhost(drug.spiritKey, s.mesh.position.x, s.mesh.position.y, 3.0, dir, 0x60a5fa, 0.16, 0.30);
-          }
-        }
-      });
+          spawnStarFlash(sx, sy, 2.7, 0xffffff, 0x60a5fa, 0.22, 0);
+          R3D.flashSpellLight(sx + dir * 4.5, sy, 0x60a5fa, 3.2, 0.28, 12);
+          spawnPetals(sx + dir * 3.0, sy, 0x60a5fa, 8, 5.2, 1.4);
 
-      activeEnemies.forEach(e => {
-        const dx = (e.x - player.x) * dir;
-        if (dx >= -0.6 && dx <= beamLen + 0.8 && Math.abs(e.y - player.y) <= 2.9) {
-          const hit = applyAntibioticHit(drug, e, 1.22);
-          if (hit) spawnStarFlash(e.x, e.y + e.h * 0.5, 2.2, 0xffffff, 0x93c5fd, 0.22, 0.5);
+          activeEnemies.forEach(e => {
+            const dx = (e.x - player.x) * dir;
+            if (dx >= -0.4 && dx <= len + 1.4 && Math.abs(e.y - player.y) <= 2.9) {
+              const hit = applyAntibioticHit(drug, e, 1.32);
+              if (hit) spawnStarFlash(e.x, e.y + e.h * 0.5, 2.2, 0xffffff, 0x93c5fd, 0.22, 0.5);
+            }
+          });
         }
       });
       return true;
     }
 
     // =========================================================================
-    // 6. Levofloxacin 疾風雙刃刺客：實體雙匕首三段瞬影連揮
+    // 6. Levofloxacin — 雙持疾風彎刀（已修正朝左原圖＋雙刃反向交叉瞬閃三連斬！）
     // =========================================================================
     if (style === 'gale_twin_dash') {
       spawnWeaponSwingSpirit(drug.spiritKey, {
         x: player.x + dir * 0.7, y: player.y + 1.42,
         lungeX: dir * 4.8, lungeY: 0.14, life: 0.52, size: 2.9,
-        weaponKind: 'dagger', weaponLen: 3.1, hex: 0x2dd4bf,
-        startAng: -1.35, endAng: 1.65,
+        weaponKind: 'twin_kukri', weaponLen: 3.05, hex: 0x2dd4bf,
+        startAng: -1.45, endAng: 1.75,
+        secondWeapon: 'twin_kukri', secondLen: 2.85, secondHex: 0x5eead4,
+        wep2OffX: -0.22, wep2OffY: 0.12, startAng2: 1.85, endAng2: -1.35,
         onUpdate: (s, dt, p) => {
           if (p > 0.15 && p < 0.72 && Math.random() < 0.52) {
             spawnSpiritGhost(drug.spiritKey, s.mesh.position.x, s.mesh.position.y, 2.85, dir, 0x2dd4bf, 0.16, 0.30);
@@ -842,44 +1346,55 @@
     }
 
     // =========================================================================
-    // 7. Metronidazole 幽紫提燈修女：實體聖杖展開幽紫魂火結界
+    // 7. Metronidazole — 鎖鏈幽紫魂火提燈香爐（甩盪香爐展開魂火結界）
     // =========================================================================
     if (style === 'lantern_dot_field') {
       const fx = Math.max(2, Math.min(roomW - 2, player.x + dir * 4.2));
       spawnWeaponSwingSpirit(drug.spiritKey, {
-        x: fx - dir * 0.6, y: player.y + 1.95,
-        lungeX: dir * 0.7, lungeY: 0.25, life: 0.75, size: 2.95,
-        weaponKind: 'staff', weaponLen: 3.1, hex: 0xc084fc,
-        startAng: 1.45, endAng: 0.45
-      });
-      spawnGroundSeal(fx, player.y, 2.6, 0xc084fc, 0.85);
-      spawnLightVeil(fx, player.y, 3.2, 5.2, 0xf3e8ff, 0xa855f7, 0.58);
-      spawnPetals(fx, player.y + 1.2, 0xc084fc, 8, 3.5, 2.4);
-      R3D.flashSpellLight(fx, player.y + 1.5, 0xa855f7, 2.8, 0.45, 11);
+        x: player.x + dir * 1.1, y: player.y + 1.85,
+        lungeX: dir * 0.9, lungeY: 0.25, life: 0.72, size: 2.95,
+        weaponKind: 'censer_lantern', weaponLen: 3.45, hex: 0xc084fc,
+        startAng: 1.55, endAng: -0.65,
+        onApex: () => {
+          const grp = new THREE.Group();
+          const seal = createCathedralSeal(3.35, 0xc084fc, 0xf5d0fe);
+          seal.rotation.x = -Math.PI / 2;
+          seal.position.y = 0.08;
+          const veil = createSacredVeil(4.6, 3.8, 0xf5d0fe, 0x9333ea);
+          veil.position.y = 1.9;
+          grp.add(seal, veil);
+          grp.position.set(fx, player.y, 0.12);
+          fxGroup.add(grp);
+          R3D.flashSpellLight(fx, player.y + 1.4, 0xc084fc, 2.8, 0.45, 11);
+          spawnPetals(fx, player.y + 0.8, 0xc084fc, 8, 4.2, 2.2);
 
-      const sealGrp = createCathedralSeal(2.65, 0xc084fc, 0xe9d5ff);
-      sealGrp.rotation.x = -Math.PI / 2;
-      sealGrp.position.set(fx, player.y + 0.09, 0.22);
-      fxGroup.add(sealGrp);
-      activeDotFields.push({
-        x: fx, y: player.y, r: 3.8, drug, life: 4.2, tickTimer: 0.1,
-        mesh: sealGrp, isLantern: true
+          activeDotFields.push({
+            x: fx, y: player.y, radius: 3.9, life: 3.6, maxLife: 3.6, tickTimer: 0.05, tickInterval: 0.38,
+            drug, dmgMult: 0.40, slowFactor: 0.65, spinSpeed: 1.2, moteHex: 0xc084fc, mesh: grp,
+            onUpdate: (f) => {
+              const u = 1 - Math.max(0, f.life / f.maxLife);
+              seal.material.uniforms.uProgress.value = u * 2.5;
+              seal.material.uniforms.uAlpha.value = Math.min(1, f.life * 1.4);
+              veil.material.uniforms.uAlpha.value = Math.min(0.65, f.life * 0.9);
+            }
+          });
+        }
       });
       return true;
     }
 
     // =========================================================================
-    // 8. Vancomycin 金珀聖錘守護者：實體巨錘過頂高舉→垂直重砸裂地
+    // 8. Vancomycin — 熔金聖堂巨錘（空墜重砸裂地）
     // =========================================================================
     if (style === 'sky_hammer_slam') {
       const tx = Math.max(2, Math.min(roomW - 2, player.x + dir * 3.8));
       const baseY = player.y;
       spawnGroundSeal(tx, baseY, 2.8, 0xfbbf24, 0.52);
 
-      const wepWrap = createWeaponPivot('warhammer', 4.2, 0xfbbf24, dir);
+      const wepWrap = createWeaponPivot('warhammer', 4.3, 0xfbbf24, dir);
       wepWrap.position.set(dir * 0.15, 0.1, 0.14);
       const wepPivot = wepWrap.userData.pivot;
-      wepPivot.rotation.z = 2.45; // Raised high overhead!
+      wepPivot.rotation.z = 2.45;
 
       const sp = spawnAnimatedSpirit(drug.spiritKey, {
         x: tx - dir * 0.4, y: baseY + 5.2, facing: dir,
@@ -919,52 +1434,51 @@
     }
 
     // =========================================================================
-    // 9. Ceftriaxone 蒼穹星界槍姬：實體星界光槍突刺衝鋒
+    // 9. Ceftriaxone — 星界細劍／穿界刺劍（極速三連穿刺星芒！）
     // =========================================================================
     if (style === 'comet_drill_lance') {
       const startX = player.x + dir * 0.9;
       const startY = player.y + 1.68;
-      const beamLen = 15.2;
+      const beamLen = 14.5;
 
       spawnWeaponSwingSpirit(drug.spiritKey, {
         x: startX, y: startY,
-        lungeX: dir * 6.5, lungeY: 0.14, life: 0.56, size: 3.1,
-        weaponKind: 'lance', weaponLen: 5.0, hex: 0x818cf8,
-        startAng: 0.06, endAng: 0.0, thrustDist: 2.2,
+        lungeX: dir * 3.8, lungeY: -0.05, life: 0.56, size: 3.1,
+        weaponKind: 'rapier', weaponLen: 4.5, hex: 0x818cf8,
+        startAng: 0.14, endAng: -0.04, thrustDist: 2.5,
         onApex: () => {
-          const lance = createAstralBeam(beamLen, 1.65, 0xffffff, 0x818cf8);
-          lance.position.set(startX + dir * (beamLen * 0.48), startY, 0.48);
-          if (dir < 0) lance.scale.x = -1;
-          fxGroup.add(lance);
-          activeParticles.push({
-            mesh: lance, life: 0.42, maxLife: 0.42, vx: dir * 4.8, vy: 0,
-            onUpdate: (pt) => { lance.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife); }
+          // Triple rapid starlight rapier piercing flashes!
+          [-0.25, 0.05, 0.35].forEach((yOff, k) => {
+            setTimeout(() => {
+              if (!isSameRoom()) return;
+              const lance = createAstralBeam(beamLen, k === 1 ? 1.65 : 0.95, 0xffffff, 0x818cf8);
+              lance.position.set(startX + dir * (beamLen * 0.5), startY + yOff, 0.48);
+              if (dir < 0) lance.scale.x = -1;
+              fxGroup.add(lance);
+              activeParticles.push({
+                mesh: lance, life: 0.28, maxLife: 0.28, vx: dir * 4.5, vy: 0,
+                onUpdate: (pt) => { lance.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife); }
+              });
+              spawnStarFlash(startX + dir * (3.2 + k * 2.8), startY + yOff, 2.6, 0xffffff, 0xa5b4fc, 0.20, k * 0.6);
+            }, k * 55);
           });
-          spawnInkSlash(startX + dir * 2.4, startY, 2.35, 0.62, Math.PI * 0.95, 0xffffff, 0xa5b4fc, -0.08, dir, 0.32, dir * 10, -dir * 2.5, 0.4);
-          spawnStarFlash(startX + dir * 1.4, startY, 2.8, 0xffffff, 0xc7d2fe, 0.26, 0);
-          spawnPetals(startX + dir * 5.0, startY, 0xa5b4fc, 8, 6.2, 1.5);
-          R3D.flashSpellLight(startX + dir * 4.8, startY, 0x818cf8, 3.6, 0.30, 14);
-          game.shake = Math.max(game.shake, 0.20);
-        },
-        onUpdate: (s, dt, p) => {
-          if (p > 0.16 && p < 0.68 && Math.random() < 0.52) {
-            spawnSpiritGhost(drug.spiritKey, s.mesh.position.x, s.mesh.position.y, 3.0, dir, 0x818cf8, 0.18, 0.34);
-          }
-        }
-      });
+          spawnPetals(startX + dir * 2.5, startY, 0x818cf8, 9, 5.2, 2.2);
+          R3D.flashSpellLight(startX + dir * 4.5, startY, 0x818cf8, 3.6, 0.34, 13);
 
-      activeEnemies.forEach(e => {
-        const dx = (e.x - player.x) * dir;
-        if (dx >= -0.8 && dx <= beamLen + 0.6 && Math.abs(e.y - player.y) <= 3.1) {
-          const hit = applyAntibioticHit(drug, e, 1.32);
-          if (hit) spawnStarFlash(e.x, e.y + e.h * 0.5, 2.3, 0xffffff, 0x818cf8, 0.24, 0.4);
+          activeEnemies.forEach(e => {
+            const dx = (e.x - startX) * dir;
+            if (dx >= -0.8 && dx <= beamLen + 1.2 && Math.abs(e.y - player.y) <= 3.1) {
+              const hit = applyAntibioticHit(drug, e, 1.38);
+              if (hit) { e.vx = dir * 6.5; spawnStarFlash(e.x, e.y + e.h * 0.5, 2.4, 0xffffff, 0xa5b4fc, 0.22, 0.4); }
+            }
+          });
         }
       });
       return true;
     }
 
     // =========================================================================
-    // 10. Piperacillin-Tazobactam 銀翼劍舞者：實體銀劍高速旋斬四連舞
+    // 10. Piperacillin-Tazobactam — 銀翼雙長劍（兩把獨立羽翼長劍 X 字交叉旋舞！）
     // =========================================================================
     if (style === 'silver_wing_vortex') {
       const cx = Math.max(2.5, Math.min(roomW - 2.5, player.x + dir * 3.8));
@@ -972,8 +1486,10 @@
       spawnWeaponSwingSpirit(drug.spiritKey, {
         x: cx - dir * 1.0, y: cy,
         lungeX: dir * 1.4, lungeY: 0.28, life: 0.72, size: 3.1,
-        weaponKind: 'greatsword', weaponLen: 3.7, hex: 0x38bdf8,
-        startAng: 3.6, endAng: -3.2
+        weaponKind: 'winged_twin', weaponLen: 3.7, hex: 0x38bdf8,
+        startAng: 3.6, endAng: -3.2,
+        secondWeapon: 'winged_twin', secondLen: 3.45, secondHex: 0xbae6fd,
+        wep2OffX: -0.25, wep2OffY: 0.14, startAng2: -3.4, endAng2: 3.4
       });
       spawnGroundSeal(cx, player.y, 2.9, 0x7dd3fc, 0.68);
       R3D.flashSpellLight(cx, cy, 0x7dd3fc, 3.0, 0.42, 12);
@@ -1004,202 +1520,190 @@
     }
 
     // =========================================================================
-    // 11. Meropenem 白金熾天使：高舉聖槍召喚三重聖堂審判光帷
+    // 11. Meropenem — 白金熾天使聖十字長戟（召喚三重聖堂審判光帷）
     // =========================================================================
     if (style === 'seraph_triple_pillars') {
       spawnWeaponSwingSpirit(drug.spiritKey, {
         x: player.x + dir * 2.2, y: player.y + 4.05,
         lungeX: dir * 0.5, lungeY: 0.45, life: 0.92, size: 3.45,
-        weaponKind: 'staff', weaponLen: 3.6, hex: 0xfef08a,
-        startAng: 1.75, endAng: 1.25
+        weaponKind: 'halberd', weaponLen: 4.5, hex: 0xfef08a,
+        startAng: 1.95, endAng: 0.85
       });
-      game.shake = Math.max(game.shake, 0.32);
-
-      const xs = [player.x + dir * 2.5, player.x + dir * 6.5, player.x + dir * 10.5]
-        .map(v => Math.max(2, Math.min(roomW - 2, v)));
-      xs.forEach((px, idx) => {
+      const baseX = player.x;
+      [3.0, 6.2, 9.4].forEach((dist, idx) => {
         setTimeout(() => {
           if (!isSameRoom()) return;
-          spawnGroundSeal(px, player.y, 2.55, 0xfef08a, 0.68);
-          spawnLightVeil(px, player.y, 3.1, 13.5, 0xffffff, 0xfde047, 0.56);
-          spawnStarFlash(px, player.y + 1.4, 3.2, 0xffffff, 0xfef08a, 0.30, 0);
-          spawnPetals(px, player.y + 3.2, 0xfef08a, 6, 3.8, -1.8);
-          R3D.flashSpellLight(px, player.y + 2.8, 0xfef08a, 4.2, 0.35, 15);
+          const px = Math.max(2, Math.min(roomW - 2, baseX + dir * dist));
+          spawnGroundSeal(px, player.y, 2.5, 0xfde047, 0.62);
+          spawnLightVeil(px, player.y, 3.0, 12.5, 0xffffff, 0xfde047, 0.54);
+          spawnStarFlash(px, player.y + 1.5, 3.0, 0xffffff, 0xfef08a, 0.26, idx * 0.4);
+          spawnPetals(px, player.y + 2.2, 0xfef08a, 7, 4.2, 3.0);
+          R3D.flashSpellLight(px, player.y + 3.0, 0xfef08a, 3.6, 0.32, 13);
+          game.shake = Math.max(game.shake, 0.20);
           activeEnemies.forEach(e => {
-            if (Math.abs(e.x - px) <= 3.5 && Math.abs(e.y - player.y) <= 6.5) {
-              applyAntibioticHit(drug, e, 1.55);
+            if (Math.abs(e.x - px) <= 2.9 && Math.abs(e.y - player.y) <= 6.0) {
+              applyAntibioticHit(drug, e, 0.96, { breakShield: 2.0 });
             }
           });
-        }, idx * 115);
+        }, idx * 140);
       });
       return true;
     }
 
     // =========================================================================
-    // 12. Daptomycin 雷霆光鞭：揮鞭抽擊＋連鎖金雷電弧（保留肺泡表面張力素規則！）
+    // 12. Daptomycin — 多節雷霆鎖鏈長鞭（甩動電漿鎖鏈＋連環閃電落雷）
     // =========================================================================
     if (style === 'thunder_whip_lash') {
       const room = getRoom();
+      const baseX = player.x;
       spawnWeaponSwingSpirit(drug.spiritKey, {
-        x: player.x + dir * 0.95, y: player.y + 1.65,
-        lungeX: dir * 1.9, lungeY: 0.18, life: 0.56, size: 3.1,
-        weaponKind: 'dagger', weaponLen: 3.6, hex: 0xfacc15,
-        startAng: 2.35, endAng: -0.65
+        x: player.x + dir * 0.9, y: player.y + 1.58,
+        lungeX: dir * 1.7, lungeY: 0.22, life: 0.56, size: 3.05,
+        weaponKind: 'lightning_whip', weaponLen: 4.85, hex: 0xfacc15,
+        startAng: 2.25, endAng: -0.75,
+        onApex: () => {
+          const sx = baseX + dir * 2.2, sy = player.y + 1.55;
+          spawnInkSlash(sx, sy, 2.75, 0.52, Math.PI * 1.12, 0xffffff, 0xfacc15, 0.14, dir, 0.28, dir * 5.2, -dir * 4.2, 0.45);
+          spawnLightningArc(baseX + dir * 1.0, sy, baseX + dir * 9.5, sy + 0.4, 0xfef08a, 0.28, 7);
+          R3D.flashSpellLight(baseX + dir * 4.8, sy, 0xfacc15, 3.0, 0.26, 12);
+
+          if (room && room.surfactantZone) {
+            spawnFloat(baseX + dir * 4.5, player.y + 2.8, '🫁 肺泡表面張力素去活化 (無效)', '#fb7185');
+          }
+          [2.8, 5.4, 8.0].forEach((dist, idx) => {
+            setTimeout(() => {
+              if (!isSameRoom()) return;
+              const bx = Math.max(2, Math.min(roomW - 2, baseX + dir * dist));
+              spawnLightningArc(bx, player.y + 8.5, bx, player.y + 0.2, 0xfef08a, 0.22, 6);
+              spawnStarFlash(bx, player.y + 0.9, 2.2, 0xffffff, 0xfacc15, 0.20, 0);
+              spawnPetals(bx, player.y + 0.8, 0xfacc15, 4, 3.8, 2.0);
+              activeEnemies.forEach(e => {
+                if (Math.abs(e.x - bx) <= 2.4 && Math.abs(e.y - player.y) <= 3.6) {
+                  applyAntibioticHit(drug, e, idx === 2 ? 0.92 : 0.72, idx === 0);
+                }
+              });
+            }, idx * 80);
+          });
+        }
       });
-
-      if (room.surfactantZone) {
-        spawnPetals(player.x + dir * 2.4, player.y + 1.6, 0x94a3b8, 8, 2.5, 2.2);
-        spawnFloat(player.x + dir * 1.8, player.y + 2.7, '🫧 肺泡表面張力素使 Daptomycin 失活！', '#fda4af');
-        playSFX('clang_immune');
-        return true;
-      }
-
-      spawnInkSlash(player.x + dir * 2.8, player.y + 1.62, 3.25, 0.58, Math.PI * 0.92, 0xffffff, 0xfacc15, -0.15, dir, 0.30, dir * 4.5, -dir * 3.8, 0.55);
-      spawnStarFlash(player.x + dir * 3.8, player.y + 1.65, 2.6, 0xffffff, 0xfde047, 0.24, 0.3);
-      R3D.flashSpellLight(player.x + dir * 3.6, player.y + 1.65, 0xfacc15, 3.4, 0.26, 13);
-
-      const hits = activeEnemies.filter(e => {
-        const dx = (e.x - player.x) * dir;
-        return dx >= -0.6 && dx <= 8.8 && Math.abs(e.y - player.y) <= 3.4;
-      }).sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x));
-
-      if (hits.length > 0) {
-        let prevX = player.x + dir * 1.4, prevY = player.y + 1.65;
-        hits.slice(0, 4).forEach((e, idx) => {
-          spawnLightningArc(prevX, prevY, e.x, e.y + e.h * 0.55, 0xfde047, 0.34);
-          spawnStarFlash(e.x, e.y + e.h * 0.55, 2.2, 0xffffff, 0xfacc15, 0.24, 0.5);
-          applyAntibioticHit(drug, e, idx === 0 ? 1.32 : 0.96);
-          prevX = e.x; prevY = e.y + e.h * 0.55;
-        });
-      } else {
-        spawnLightningArc(player.x + dir * 1.4, player.y + 1.65, player.x + dir * 8.2, player.y + 1.4, 0xfde047, 0.28);
-      }
       return true;
     }
 
     // =========================================================================
-    // 13. Linezolid 赤紅星火法師：揮動星火法杖三連赤焰爆裂
+    // 13. Linezolid — 緋紅日冕魔杖 ＋ 懸浮烈焰法球（紅蓮星環引爆）
     // =========================================================================
     if (style === 'crimson_starfire_nova') {
-      const sx = player.x + dir * 0.9, sy = player.y + 1.85;
+      const fx = Math.max(2.5, Math.min(roomW - 2.5, player.x + dir * 5.2));
       spawnWeaponSwingSpirit(drug.spiritKey, {
-        x: sx, y: sy,
-        lungeX: dir * 0.9, lungeY: 0.25, life: 0.72, size: 3.1,
-        weaponKind: 'staff', weaponLen: 3.3, hex: 0xf43f5e,
-        startAng: 1.65, endAng: 0.15
-      });
-      spawnStarFlash(sx + dir * 0.8, sy + 0.15, 2.5, 0xffffff, 0xfb7185, 0.28, 0.35);
-      R3D.flashSpellLight(sx + dir * 1.0, sy, 0xf43f5e, 3.0, 0.32, 12);
-
-      const targets = activeEnemies
-        .filter(e => Math.abs(e.x - player.x) <= 16)
-        .sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x));
-
-      for (let i = 0; i < 3; i++) {
-        setTimeout(() => {
-          if (!isSameRoom()) return;
-          const t = targets[i % Math.max(1, targets.length)];
-          const tx = t ? t.x : Math.max(2, Math.min(roomW - 2, player.x + dir * (4.4 + i * 2.1)));
-          const ty = t ? (t.y + t.h * 0.55) : (player.y + 1.4);
-
-          const orb = createAnimeStarFlash(1.45, 0xffffff, 0xf43f5e);
-          orb.position.set(sx + dir * 0.8, sy + (i - 1) * 0.35, 0.48);
+        x: player.x + dir * 0.95, y: player.y + 1.85,
+        lungeX: dir * 0.7, lungeY: 0.35, life: 0.65, size: 3.05,
+        weaponKind: 'sun_rod', weaponLen: 3.65, hex: 0xf43f5e,
+        startAng: 1.65, endAng: 0.45,
+        onApex: () => {
+          spawnGroundSeal(fx, player.y, 2.4, 0xf43f5e, 0.42);
+          const orb = new THREE.Group();
+          const core = createAnimeStarFlash(1.9, 0xffffff, 0xf43f5e);
+          const halo = createCathedralSeal(1.15, 0xfda4af, 0xffffff);
+          orb.add(core, halo);
+          orb.position.set(player.x + dir * 1.4, player.y + 2.0, 0.46);
           fxGroup.add(orb);
-          const ox0 = orb.position.x, oy0 = orb.position.y;
-          activeParticles.push({
-            mesh: orb, life: 0.26, maxLife: 0.26, vx: 0, vy: 0, spinZ: 6,
-            onUpdate: (pt) => {
-              const p = 1 - Math.max(0, pt.life / pt.maxLife);
-              orb.position.x = ox0 + (tx - ox0) * p;
-              orb.position.y = oy0 + (ty - oy0) * p + Math.sin(p * Math.PI) * 0.85;
-            }
-          });
 
-          setTimeout(() => {
-            if (!isSameRoom()) return;
-            spawnStarFlash(tx, ty, 3.1, 0xffffff, 0xfb7185, 0.28, 0.4);
-            spawnInkSlash(tx, ty, 1.95, 0.56, Math.PI * 1.55, 0xffffff, 0xf43f5e, i * 0.9, dir, 0.28, 0, dir * 5.0, 0.45);
-            spawnPetals(tx, ty, 0xfb7185, 5, 4.0, 2.2);
-            R3D.flashSpellLight(tx, ty, 0xf43f5e, 3.2, 0.24, 11);
+          const explode = (ex, ey) => {
+            game.shake = Math.max(game.shake, 0.24);
+            spawnGroundSeal(ex, player.y, 3.6, 0xf43f5e, 0.56);
+            spawnLightVeil(ex, player.y, 4.0, 6.2, 0xffffff, 0xf43f5e, 0.40);
+            spawnStarFlash(ex, ey, 3.8, 0xffffff, 0xf43f5e, 0.28, 0.35);
+            spawnPetals(ex, ey, 0xf43f5e, 10, 5.8, 3.2);
+            R3D.flashSpellLight(ex, ey, 0xf43f5e, 4.0, 0.32, 14);
             activeEnemies.forEach(e => {
-              if (Math.abs(e.x - tx) <= 3.1 && Math.abs(e.y - (ty - 0.5)) <= 3.1) {
-                applyAntibioticHit(drug, e, 0.64);
+              if (Math.hypot(e.x - ex, (e.y + e.h * 0.5) - ey) <= 4.6) {
+                applyAntibioticHit(drug, e, 1.42, { breakShield: 1.8 });
               }
             });
-          }, 235);
-        }, i * 100);
-      }
+          };
+
+          activePlayerProj.push({
+            x: player.x + dir * 1.4, y: player.y + 2.0, vx: dir * 14.5, vy: 0.4, life: 0.46, maxLife: 0.46,
+            drug, dmgMult: 0.25, pierce: false, hitPad: 0.85, spinZ: 6.5,
+            trailHex: 0xf43f5e, trailRate: 0.65, mesh: orb, hitIds: new Set(),
+            onHit: (p) => { p.exploded = true; explode(p.x, p.y); },
+            onExpire: (p) => { if (!p.exploded) explode(p.x, p.y); }
+          });
+        }
+      });
       return true;
     }
 
     // =========================================================================
-    // 14. Colistin 黑荊棘深淵魔女：揮動黑荊棘法杖召喚深淵尖刺破土
+    // 14. Colistin — 暗紫荊棘死神巨鐮（反手收割召喚荊棘光帷破土！）
     // =========================================================================
     if (style === 'abyss_thorn_eruption') {
-      const baseY = player.y;
+      const baseX = player.x;
       spawnWeaponSwingSpirit(drug.spiritKey, {
-        x: player.x + dir * 1.0, y: baseY + 1.85,
-        lungeX: dir * 0.8, lungeY: 0.25, life: 0.78, size: 3.15,
-        weaponKind: 'staff', weaponLen: 3.4, hex: 0xa855f7,
-        startAng: 1.85, endAng: -0.25
-      });
-      spawnGroundSeal(player.x + dir * 4.5, baseY, 3.6, 0x9333ea, 0.75);
-      R3D.flashSpellLight(player.x + dir * 4.5, baseY + 1.5, 0x9333ea, 3.2, 0.42, 13);
-      game.shake = Math.max(game.shake, 0.22);
+        x: player.x + dir * 1.1, y: player.y + 1.82,
+        lungeX: dir * 1.45, lungeY: 0.16, life: 0.72, size: 3.15,
+        weaponKind: 'scythe', weaponLen: 4.45, hex: 0xa855f7,
+        startAng: 2.35, endAng: -1.15,
+        onApex: () => {
+          spawnInkSlash(baseX + dir * 2.1, player.y + 1.5, 2.75, 0.72, Math.PI * 1.25, 0xffffff, 0xa855f7, 0.22, dir, 0.30, dir * 2.5, -dir * 4.5, 0.45);
+          [2.5, 4.9, 7.3, 9.7].forEach((dist, idx) => {
+            setTimeout(() => {
+              if (!isSameRoom()) return;
+              const tx = Math.max(2, Math.min(roomW - 2, baseX + dir * dist));
+              spawnGroundSeal(tx, player.y, 1.9, 0xa855f7, 0.52);
+              spawnLightVeil(tx, player.y, 2.0, 5.8 + idx * 0.55, 0xf5d0fe, 0x9333ea, 0.46);
+              spawnStarFlash(tx, player.y + 1.4, 2.2, 0xffffff, 0xc084fc, 0.22, idx * 0.45);
+              spawnPetals(tx, player.y + 1.0, 0xa855f7, 4, 3.2, 2.4);
+              R3D.flashSpellLight(tx, player.y + 1.8, 0xa855f7, 2.6, 0.26, 10);
+              game.shake = Math.max(game.shake, 0.16);
 
-      for (let i = 0; i < 4; i++) {
-        setTimeout(() => {
-          if (!isSameRoom()) return;
-          const tx = Math.max(2, Math.min(roomW - 2, player.x + dir * (2.6 + i * 2.1)));
-          const thorn = createAstralBeam(4.2, 0.95, 0xf5d0fe, 0x9333ea);
-          thorn.rotation.z = Math.PI * 0.5 - dir * 0.16;
-          thorn.position.set(tx, baseY + 1.7, 0.46);
-          fxGroup.add(thorn);
-          activeParticles.push({
-            mesh: thorn, life: 0.36, maxLife: 0.36, vx: 0, vy: 1.4,
-            onUpdate: (pt) => { thorn.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife); }
+              activeEnemies.forEach(e => {
+                if (Math.abs(e.x - tx) <= 2.35 && Math.abs(e.y - player.y) <= 4.4) {
+                  applyAntibioticHit(drug, e, 0.86, { breakShield: 2.2 });
+                }
+              });
+            }, idx * 88);
           });
-          spawnStarFlash(tx, baseY + 0.5, 2.2, 0xf5d0fe, 0x9333ea, 0.24, 0.78);
-          spawnPetals(tx, baseY + 1.2, 0xc084fc, 4, 3.0, 2.6);
-          activeEnemies.forEach(e => {
-            if (Math.abs(e.x - tx) <= 2.4 && Math.abs(e.y - baseY) <= 3.8) {
-              applyAntibioticHit(drug, e, 0.92);
-            }
-          });
-        }, i * 85);
-      }
+        }
+      });
       return true;
     }
 
     // =========================================================================
-    // 15. Fluconazole 翡翠聖杯修女：高舉聖杯降下淨化月華雨
+    // 15. Fluconazole — 翠玉聖杯 ＋ 綻放白百合神環（高舉聖杯淨化花雨！）
     // =========================================================================
     if (style === 'emerald_chalice_rain') {
-      const cx = Math.max(3, Math.min(roomW - 3, player.x + dir * 4.2));
-      const baseY = player.y;
+      const fx = Math.max(2.5, Math.min(roomW - 2.5, player.x + dir * 4.0));
       spawnWeaponSwingSpirit(drug.spiritKey, {
-        x: cx, y: baseY + 3.85,
-        lungeX: 0, lungeY: 0.35, life: 0.88, size: 3.15,
-        weaponKind: 'staff', weaponLen: 2.9, hex: 0x34d399,
-        startAng: 1.4, endAng: 1.65
-      });
-      spawnGroundSeal(cx, baseY, 3.6, 0x34d399, 0.85);
-      spawnLightVeil(cx, baseY, 4.4, 9.5, 0xffffff, 0x10b981, 0.65);
-      spawnPetals(cx, baseY + 2.8, 0x6ee7b7, 10, 4.5, -1.6);
-      R3D.flashSpellLight(cx, baseY + 2.4, 0x34d399, 3.4, 0.45, 13);
+        x: player.x + dir * 1.0, y: player.y + 1.95,
+        lungeX: dir * 0.65, lungeY: 0.32, life: 0.78, size: 3.05,
+        weaponKind: 'chalice', weaponLen: 3.15, hex: 0x34d399,
+        startAng: 0.95, endAng: 1.55,
+        onApex: () => {
+          const grp = new THREE.Group();
+          const seal = createCathedralSeal(3.4, 0x34d399, 0xd1fae5);
+          seal.rotation.x = -Math.PI / 2;
+          seal.position.y = 0.08;
+          const veil = createSacredVeil(4.5, 4.4, 0xffffff, 0x10b981);
+          veil.position.y = 2.2;
+          grp.add(seal, veil);
+          grp.position.set(fx, player.y, 0.14);
+          fxGroup.add(grp);
+          R3D.flashSpellLight(fx, player.y + 1.8, 0x34d399, 3.0, 0.42, 12);
+          spawnPetals(fx, player.y + 2.5, 0x6ee7b7, 10, 4.6, 1.4);
 
-      for (let w = 0; w < 3; w++) {
-        setTimeout(() => {
-          if (!isSameRoom()) return;
-          const rx = cx + (w - 1) * 2.1;
-          spawnLightVeil(rx, baseY, 1.5, 6.8, 0xecfdf5, 0x34d399, 0.38);
-          activeEnemies.forEach(e => {
-            if (Math.abs(e.x - cx) <= 4.8 && Math.abs(e.y - baseY) <= 5.2) {
-              applyAntibioticHit(drug, e, 0.56);
+          activeDotFields.push({
+            x: fx, y: player.y, radius: 4.1, life: 3.2, maxLife: 3.2, tickTimer: 0.05, tickInterval: 0.40,
+            drug, dmgMult: 0.44, slowFactor: 0.72, spinSpeed: 1.5, moteHex: 0x6ee7b7, mesh: grp,
+            onUpdate: (f) => {
+              const u = 1 - Math.max(0, f.life / f.maxLife);
+              seal.material.uniforms.uProgress.value = u * 2.2;
+              seal.material.uniforms.uAlpha.value = Math.min(1, f.life * 1.4);
+              veil.material.uniforms.uAlpha.value = Math.min(0.68, f.life * 0.9);
             }
           });
-        }, w * 135);
-      }
+        }
+      });
       return true;
     }
 
@@ -1207,13 +1711,20 @@
   }
 
   global.REQUIEM_COMBAT_3D = {
-    executeAttack,
     SPIRIT_NATURAL_FACING,
     getSpiritFlipX,
+    getWeaponTexture,
+    createWeaponPivot,
+    createBossProjectileMesh,
+    createBossHazardMesh,
+    createBossBeamMesh,
+    createSacredParryWard,
+    spawnPerfectParryVFX,
     createCalligraphicSlash,
     createAstralBeam,
     createSacredVeil,
     createCathedralSeal,
-    createAnimeStarFlash
+    createAnimeStarFlash,
+    executeAttack
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1369,6 +1369,161 @@
     return grp;
   }
 
+  // ---------------------------------------------------------------------------
+  // 8. ENDER LILIES 2.5D LAYERED SKELETAL PUPPET RIG FOR HAND-PAINTED PROTAGONIST
+  //    Subdivided 36x36 Live2D mesh deform preserving 100% of sprites/player.png!
+  //    Drives flowing silver hair, billowing coat hem, alternating striding boots,
+  //    breathing head/chest, and a real pendulum-swinging golden apothecary lantern!
+  // ---------------------------------------------------------------------------
+  function createPlayerPuppet25D(initialTex) {
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uMap:         { value: initialTex || null },
+        uOpacity:     { value: 1.0 },
+        uTime:        { value: 0.0 },
+        uRunPhase:    { value: 0.0 },
+        uRunSpeed:    { value: 0.0 },
+        uVy:          { value: 0.0 },
+        uAttackPulse: { value: 0.0 },
+        uParryPulse:  { value: 0.0 },
+        uPoseMode:    { value: 0.0 } // 0=normal puppet, 1=sit, 2=dash, 3=dead
+      },
+      vertexShader: `
+        uniform float uTime;
+        uniform float uRunPhase;
+        uniform float uRunSpeed;
+        uniform float uVy;
+        uniform float uAttackPulse;
+        uniform float uParryPulse;
+        uniform float uPoseMode;
+        varying vec2 vUv;
+
+        void main() {
+          vUv = uv;
+          vec3 pos = position;
+
+          if (uPoseMode < 0.5) {
+            // --- 1. Flowing Silver Back Hair (left/trailing side of sprites/player.png) ---
+            float wHair = smoothstep(0.46, 0.18, uv.x)
+                        * smoothstep(0.30, 0.44, uv.y)
+                        * smoothstep(0.86, 0.62, uv.y);
+            float hairWave = sin(uTime * 4.4 - uv.x * 11.5 + uv.y * 5.2);
+            float hairWave2 = cos(uTime * 2.9 - uv.x * 7.0);
+            pos.x += wHair * (hairWave * (0.042 + uRunSpeed * 0.055) - uRunSpeed * 0.095);
+            pos.y += wHair * (hairWave2 * 0.025 + uRunSpeed * 0.048 + clamp(-uVy * 0.011, -0.04, 0.14));
+
+            // --- 2. Gentle Chest Breathing & Head Bob ---
+            float breath = sin(uTime * 2.35) * 0.018;
+            float wUpper = smoothstep(0.38, 0.62, uv.y);
+            pos.y += wUpper * (breath + abs(sin(uRunPhase)) * 0.036 * uRunSpeed);
+            // Subtle head nod/tilt toward velocity
+            float wHead = smoothstep(0.58, 0.76, uv.y) * smoothstep(0.28, 0.44, uv.x) * smoothstep(0.78, 0.62, uv.x);
+            pos.x += wHead * (uRunSpeed * 0.042 + sin(uTime * 1.4) * 0.012);
+
+            // --- 3. White Apothecary Coat Skirt Hem Billow & Stride Flare ---
+            float wSkirt = smoothstep(0.44, 0.22, uv.y) * smoothstep(0.14, 0.24, uv.y)
+                         * smoothstep(0.22, 0.34, uv.x) * smoothstep(0.76, 0.64, uv.x);
+            float skirtSway = sin(uRunPhase * 1.0 + (uv.x - 0.5) * 5.5) * (0.045 * uRunSpeed);
+            float skirtIdle = sin(uTime * 2.6 + uv.x * 7.0) * 0.012;
+            pos.x += wSkirt * (skirtSway + skirtIdle - uRunSpeed * 0.045);
+            pos.y += wSkirt * clamp(-uVy * 0.010, -0.02, 0.10);
+
+            // --- 4. Alternating Striding Legs & Boots (below skirt hem) ---
+            float wLegs = smoothstep(0.21, 0.10, uv.y) * smoothstep(0.32, 0.40, uv.x) * smoothstep(0.68, 0.58, uv.x);
+            float legSide = smoothstep(0.46, 0.52, uv.x) * 2.0 - 1.0; // -1 back leg, +1 front leg
+            float strideX = sin(uRunPhase) * legSide * 0.135 * uRunSpeed;
+            float strideY = max(0.0, sin(uRunPhase) * legSide) * 0.075 * uRunSpeed;
+            // Tuck legs gracefully while airborne
+            float airTuck = smoothstep(1.2, 6.0, abs(uVy)) * 0.085;
+            pos.x += wLegs * (strideX - airTuck * 0.7);
+            pos.y += wLegs * (strideY + airTuck);
+
+            // --- 5. Real Pendulum-Swinging Golden Apothecary Lantern & Raised Cast/Parry Arm! ---
+            float wLantern = smoothstep(0.66, 0.74, uv.x) * smoothstep(0.18, 0.28, uv.y) * smoothstep(0.58, 0.46, uv.y);
+            // Pivot right at her fingers holding the lantern ring (u=0.75, v=0.49 -> local x=0.587, y=-0.023)
+            vec2 grip = vec2(0.587, -0.023);
+            vec2 rel = pos.xy - grip;
+            float pendAng = sin(uRunPhase) * 0.18 * uRunSpeed
+                          + sin(uTime * 2.5) * 0.05
+                          - uRunSpeed * 0.16
+                          + uAttackPulse * 0.28
+                          + uParryPulse * 0.36;
+            float ca = cos(pendAng), sa = sin(pendAng);
+            vec2 rotRel = vec2(rel.x * ca - rel.y * sa, rel.x * sa + rel.y * ca);
+            // Lift arm forward & up on casting / Sacred Lily Parry!
+            vec2 armLift = vec2(uAttackPulse * 0.11 + uParryPulse * 0.14, uAttackPulse * 0.14 + uParryPulse * 0.20);
+            pos.xy = mix(pos.xy, grip + rotRel + armLift, wLantern);
+          } else if (uPoseMode < 1.5) {
+            // Seated gentle breathing + subtle hair sway while daydreaming on bench!
+            float wHair = smoothstep(0.46, 0.24, uv.x) * smoothstep(0.32, 0.68, uv.y);
+            pos.x += wHair * sin(uTime * 2.1 + uv.y * 4.5) * 0.022;
+            pos.y += smoothstep(0.42, 0.70, uv.y) * sin(uTime * 1.9) * 0.016;
+          } else if (uPoseMode < 2.5) {
+            // Dash wind billow on cape & hair!
+            float wTail = smoothstep(0.50, 0.15, uv.x);
+            pos.y += wTail * sin(uTime * 16.0 - uv.x * 12.0) * 0.045;
+          }
+
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform float uOpacity;
+        uniform float uTime;
+        uniform float uParryPulse;
+        uniform float uAttackPulse;
+        varying vec2 vUv;
+
+        void main() {
+          vec4 tex = texture2D(uMap, vUv);
+          if (tex.a < 0.05) discard;
+          // Proper sRGB -> Linear decode so ACESFilmicToneMapping + Bloom preserve rich hand-painted linework & eyes!
+          vec3 col = pow(tex.rgb, vec3(2.2)) * 0.88;
+          // Subtle warm lantern glow on front right skirt/hand
+          float lanternProximity = exp(-length((vUv - vec2(0.76, 0.38)) * vec2(2.8, 2.4)) * 2.8);
+          col += vec3(0.10, 0.07, 0.02) * lanternProximity * (0.65 + 0.16 * sin(uTime * 5.2));
+          // Delicate moonlit rim on top-left bonnet & hair
+          float moonRim = smoothstep(0.62, 0.94, vUv.y) * smoothstep(0.60, 0.22, vUv.x) * 0.035;
+          col += vec3(0.45, 0.72, 1.0) * moonRim;
+          // Crisp silver-teal resonance edge when parrying or casting
+          if (uParryPulse > 0.01) {
+            col += vec3(0.14, 0.42, 0.38) * uParryPulse;
+          } else if (uAttackPulse > 0.01) {
+            col += vec3(0.18, 0.32, 0.45) * uAttackPulse * 0.55;
+          }
+          gl_FragColor = vec4(col, tex.a * uOpacity);
+        }
+      `
+    });
+
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 2.35, 36, 36), mat);
+    mesh.userData.isPuppet25D = true;
+    mesh.userData.runPhase = 0;
+    mesh.userData.smoothSpeed = 0;
+    return mesh;
+  }
+
+  function updatePlayerPuppet25D(mesh, params) {
+    if (!mesh || !mesh.material || !mesh.material.uniforms) return;
+    const u = mesh.material.uniforms;
+    const dt = params.dt || 0.016;
+    const targetSpd = params.grounded ? Math.min(1, Math.abs(params.vx || 0) / 8.5) : 0;
+    mesh.userData.smoothSpeed += (targetSpd - mesh.userData.smoothSpeed) * Math.min(1, dt * 12);
+    mesh.userData.runPhase = (mesh.userData.runPhase || 0) + dt * (1.8 + mesh.userData.smoothSpeed * 11.5);
+    u.uTime.value = (params.ts || 0) * 0.001;
+    u.uRunPhase.value = mesh.userData.runPhase;
+    u.uRunSpeed.value = mesh.userData.smoothSpeed;
+    u.uVy.value = params.vy || 0;
+    u.uAttackPulse.value = Math.max(0, Math.min(1, (params.attackAnim || 0) * 3.2));
+    u.uParryPulse.value = Math.max(0, Math.min(1, (params.parryTimer || 0) * 3.5));
+    u.uPoseMode.value = params.poseMode || 0;
+    if (params.opacity != null) u.uOpacity.value = params.opacity;
+  }
+
   function toggleHDMode() {
     state.hdEnabled = !state.hdEnabled;
     return state.hdEnabled;
@@ -1396,6 +1551,8 @@
     buildTreasure3D,
     buildLever3D,
     buildShortcutGate3D,
+    createPlayerPuppet25D,
+    updatePlayerPuppet25D,
     buildPlayerRig3D,
     updatePlayerRig,
     createEnemyMesh3D,

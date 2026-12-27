@@ -73,6 +73,14 @@
     }
     #lymph-vignette.active { opacity: 1; }
 
+    /* Perfect Parry Crisp Impact Screen Flash */
+    #parry-flash-overlay {
+      position: absolute; inset: 0; pointer-events: none; z-index: 22;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.22) 0%, rgba(94,234,212,0.34) 48%, rgba(15,23,42,0.45) 100%);
+      opacity: 0; transition: opacity 0.24s ease-out;
+    }
+    #parry-flash-overlay.flash { opacity: 1; transition: none; }
+
     #room-fade-curtain {
       position: absolute; inset: 0; pointer-events: none; z-index: 22;
       background: #070b14; opacity: 0; transition: opacity 0.14s ease;
@@ -446,6 +454,7 @@
   <div id="game-root">
     <canvas id="three-canvas"></canvas>
     <div id="rest-vignette"></div>
+    <div id="parry-flash-overlay"></div>
     <div id="lymph-vignette"></div>
     <div id="room-fade-curtain"></div>
     <div id="death-vignette"></div>
@@ -1074,11 +1083,11 @@
   </script>
 
   <!-- MODULAR DATA, PAINTERLY HD-2D VISUALS & STUDIO SFX FILES (External-first with Cache Busting + Built-in Full Fallback) -->
-  <script src="./data_entities.js?v=20261227i" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
-  <script src="./data_world.js?v=20261227i" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
-  <script src="./visuals_3d.js?v=20261227i" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
-  <script src="./combat_vfx_3d.js?v=20261227i" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
-  <script src="./audio_sfx.js?v=20261227i" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
+  <script src="./data_entities.js?v=20261227j" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
+  <script src="./data_world.js?v=20261227j" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
+  <script src="./visuals_3d.js?v=20261227j" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
+  <script src="./combat_vfx_3d.js?v=20261227j" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
+  <script src="./audio_sfx.js?v=20261227j" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
   <script>
     if (!window.REQUIEM_ENTITIES) {
       console.info('[Requiem] 啟用內建 data_entities 完整備援資料');
@@ -3049,11 +3058,16 @@
     function applyPlayerPoseTexture(poseKey) {
       if (!player.mesh || !spriteTextures[poseKey]) return;
       player.currentPose = poseKey;
-      const nScale = new THREE.Vector2(normalStrength, normalStrength);
-      player.mesh.material.map = spriteTextures[poseKey];
-      player.mesh.material.normalMap = spriteNormalMaps[poseKey];
-      player.mesh.material.normalScale.copy(nScale);
-      player.mesh.material.needsUpdate = true;
+      if (player.mesh.userData && player.mesh.userData.isPuppet25D && player.mesh.material.uniforms) {
+        player.mesh.material.uniforms.uMap.value = spriteTextures[poseKey];
+        player.mesh.material.needsUpdate = true;
+      } else if (player.mesh.material) {
+        const nScale = new THREE.Vector2(normalStrength, normalStrength);
+        player.mesh.material.map = spriteTextures[poseKey];
+        player.mesh.material.normalMap = spriteNormalMaps[poseKey];
+        if (player.mesh.material.normalScale) player.mesh.material.normalScale.copy(nScale);
+        player.mesh.material.needsUpdate = true;
+      }
     }
 
     function syncLiveMaterials(key) {
@@ -3137,7 +3151,7 @@
       grounded: true, jumpsLeft: 2, dropTimer: 0,
       airHoverTimer: 0, airHoverCount: 0,
       dashTimer: 0, dashCd: 0, dashGhostTimer: 0, dashRecoverTimer: 0, dashAttackWindow: 0, invuln: 0,
-      parryTimer: 0, parryCd: 0,
+      parryTimer: 0, parryGrace: 0, parryCd: 0,
       healTimer: 0, healSwallowed: false,
       isResting: false, restHopTimer: 0, restStartX: 0, restStartY: 0, restBubbleTimer: 0, restFireflyTimer: 0,
       isDead: false, deathTimer: 0, deathScreenShown: false,
@@ -3637,14 +3651,16 @@
 
       ALL_SPRITE_KEYS.forEach(setDefaultSprite);
 
-      player.mesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.35, 2.35),
-        new THREE.MeshStandardMaterial({
-          map: spriteTextures.player, normalMap: spriteNormalMaps.player,
-          normalScale: new THREE.Vector2(normalStrength, normalStrength),
-          transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, roughness: 0.85
-        })
-      );
+      player.mesh = (window.REQUIEM_3D && window.REQUIEM_3D.createPlayerPuppet25D)
+        ? window.REQUIEM_3D.createPlayerPuppet25D(spriteTextures.player)
+        : new THREE.Mesh(
+            new THREE.PlaneGeometry(2.35, 2.35),
+            new THREE.MeshStandardMaterial({
+              map: spriteTextures.player, normalMap: spriteNormalMaps.player,
+              normalScale: new THREE.Vector2(normalStrength, normalStrength),
+              transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, roughness: 0.85
+            })
+          );
       rqScene.add(player.mesh);
 
       player.shadow = new THREE.Mesh(
@@ -3653,10 +3669,12 @@
       );
       player.shadow.rotation.x = -Math.PI / 2; player.shadow.position.y = 0.03; rqScene.add(player.shadow);
 
-      player.parryMesh = new THREE.Mesh(
-        new THREE.RingGeometry(1.05, 1.38, 32),
-        new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
-      );
+      player.parryMesh = (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createSacredParryWard)
+        ? window.REQUIEM_COMBAT_3D.createSacredParryWard()
+        : new THREE.Mesh(
+            new THREE.RingGeometry(1.05, 1.38, 32),
+            new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+          );
       rqScene.add(player.parryMesh);
 
       pillMesh = create3DCapsulePill();
@@ -3965,7 +3983,7 @@
     function summonTestCdiff() {
       if (player.isDead || lymphWarp.active) return;
       if (player.isResting) exitRestMode();
-      if (activeEnemies.some(e => e.type === 'cdiff')) return;
+      if (activeEnemies.some(e => e.type === 'cdiff' && Math.hypot(e.x - player.x, e.y - player.y) < 30)) return;
       const sx = Math.min(ROOMS[currentRoomId].width - 6, Math.max(6, player.x + 10));
       spawnEnemy('cdiff', sx, player.y, Math.max(6, player.level + 1));
       playSFX('boss_roar'); game.shake = 0.38;
@@ -4233,7 +4251,7 @@
       const hex = opts.hex || 0x7dd3fc;
       const flipX = (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.getSpiritFlipX)
         ? window.REQUIEM_COMBAT_3D.getSpiritFlipX(spiritKey, facing)
-        : ((spiritKey === 'spirit_ceftri' || spiritKey === 'spirit_tazocin') ? -facing : facing);
+        : ((spiritKey === 'spirit_ceftri' || spiritKey === 'spirit_tazocin' || spiritKey === 'spirit_levo') ? -facing : facing);
 
       const mat = new THREE.MeshBasicMaterial({
         map: spriteTextures[spiritKey] || spriteTextures.spirit_cefazolin,
@@ -5355,16 +5373,19 @@
       if (e.isBoss && !e.phase2 && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
         e.phase2 = true;
         if (e.maxShield > 0) e.shield = Math.min(e.maxShield, e.shield + Math.round(e.maxShield * 0.55));
-        playSFX('boss_roar'); game.shake = 0.48;
+        playSFX('boss_roar'); game.shake = 0.48; camPunchZoom = 0.85;
+        if (navigator.vibrate) try { navigator.vibrate([40, 25, 80]); } catch (err) {}
         spawnBurst(e.x, e.y + e.h * 0.5, 0xff2a55, 22);
-        const auraRing = new THREE.Mesh(
-          new THREE.RingGeometry(e.w * 0.52, e.w * 0.68, 28),
-          new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
-        );
+        const auraRing = (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createCathedralSeal)
+          ? window.REQUIEM_COMBAT_3D.createCathedralSeal(e.w * 0.72, 0xf43f5e, 0xfda4af)
+          : new THREE.Mesh(
+              new THREE.RingGeometry(e.w * 0.52, e.w * 0.68, 28),
+              new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+            );
         auraRing.position.set(0, 0, -0.06);
         e.mesh.add(auraRing);
         e.auraRing = auraRing;
-        showBanner(`🔥 ${PATHOGENS[e.type].name} 進入第二階段狂暴！`, '解鎖高階毀滅攻擊模式！');
+        showBanner(`🔥 ${PATHOGENS[e.type].name} 進入第二階段狂暴！`, '解鎖高階連招與毀滅攻擊模式！');
         syncBGM();
       }
       if (e.hp <= 0) {
@@ -5390,28 +5411,61 @@
       updateBossHUD(); renderSkillBar();
     }
 
+    function flashParryScreen() {
+      const el = document.getElementById('parry-flash-overlay');
+      if (!el) return;
+      el.classList.add('flash');
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('flash')));
+    }
+
     function triggerParry() {
       ensureAudio();
       if (player.isDead || player.healTimer > 0 || lymphWarp.active || player.parryCd > 0 || player.parryTimer > 0) return;
       if (player.isResting) exitRestMode();
-      player.parryTimer = 0.34; player.parryCd = 0.75;
+      player.parryTimer = 0.38;
+      player.parryGrace = 0.56;
+      player.parryCd = 0.72;
+      player.attackLean = -player.facing * 0.14;
+      camPunchZoom = Math.max(camPunchZoom, 0.35);
+      if (navigator.vibrate) try { navigator.vibrate(14); } catch (err) {}
       playSFX('parry_start');
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const pMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.18, 0.09),
+          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffffff : 0x5eead4, transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        pMesh.position.set(player.x + player.facing * 0.4 + Math.cos(a) * 0.65, player.y + 1.25 + Math.sin(a) * 0.65, 0.50);
+        fxGroup.add(pMesh);
+        activeParticles.push({ mesh: pMesh, life: 0.38, maxLife: 0.38, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8 + 0.6, spinZ: 6 });
+      }
     }
 
     function onPerfectParry(sourceEnemy, reflectedProj = false) {
       const st = getPlayerStats();
-      const pHeal = 6 + (st.parryHeal || 0);
-      player.parryTimer = 0; player.parryCd = 0; player.invuln = 0.45;
+      const pHeal = 8 + (st.parryHeal || 0);
+      player.parryTimer = 0; player.parryGrace = 0; player.parryCd = 0; player.invuln = 0.55;
       player.hp = Math.min(player.maxHp, player.hp + pHeal);
+      if (game.ownedRelics.has('silver_steth')) player.coins += 25;
       game.stats.parries++;
-      game.hitstop = 0.065; game.shake = 0.25;
+      game.hitstop = 0.135;
+      game.shake = 0.45;
+      camPunchZoom = 1.35;
+      camKickX = -player.facing * 0.9;
+      if (navigator.vibrate) try { navigator.vibrate([35, 20, 75]); } catch (err) {}
+      flashParryScreen();
       playSFX('parry_success');
-      spawnBurst(player.x, player.y + 1.2, 0x5eead4, 14);
-      spawnFloat(player.x, player.y + 2.5, reflectedProj ? '✦ 完美彈反！反彈 1.85x' : `✦ 完美格擋！破防暈眩 +${pHeal}HP`, '#5eead4');
+      if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.spawnPerfectParryVFX) {
+        window.REQUIEM_COMBAT_3D.spawnPerfectParryVFX(fxGroup, activeParticles, player.x, player.y, player.facing, reflectedProj);
+      } else {
+        spawnBurst(player.x, player.y + 1.2, 0x5eead4, 18);
+      }
+      if (window.REQUIEM_3D) window.REQUIEM_3D.flashSpellLight(player.x + player.facing * 0.5, player.y + 1.3, 0x5eead4, 4.5, 0.34, 15);
+      spawnFloat(player.x, player.y + 2.55, reflectedProj ? '✦ 完美彈反！反彈 2.2x' : `✦ 完美格擋！破防暈眩 +${pHeal}HP`, '#5eead4');
       if (sourceEnemy && !reflectedProj) {
-        sourceEnemy.stunTimer = 1.8; sourceEnemy.state = 'idle'; sourceEnemy.telegraph = null;
-        sourceEnemy.vx = -sourceEnemy.facing * 5;
-        damageEnemy(sourceEnemy, Math.round(22 * st.atkMult), true);
+        sourceEnemy.stunTimer = 2.0; sourceEnemy.state = 'idle'; sourceEnemy.telegraph = null;
+        sourceEnemy.vx = -sourceEnemy.facing * 7.2;
+        damageEnemy(sourceEnemy, Math.round(28 * st.atkMult), true);
       }
       updateHUD();
     }
@@ -5420,7 +5474,19 @@
       if (player.isDead || lymphWarp.active) return;
       if (player.parryTimer > 0) {
         if (parryable) { onPerfectParry(sourceEnemy, false); return; }
-        else spawnFloat(player.x, player.y + 2.4, '! 紅光不可格擋・請閃避', '#fb7185');
+        else {
+          amount = Math.max(1, Math.round(amount * 0.55));
+          if (navigator.vibrate) try { navigator.vibrate(28); } catch (err) {}
+          spawnFloat(player.x, player.y + 2.5, '🛡️ 紅光重擊・聖盾減傷 45%（建議閃避）', '#fda4af');
+        }
+      } else if (player.parryGrace > 0) {
+        player.parryGrace = 0;
+        amount = Math.max(1, Math.round(amount * 0.35));
+        game.hitstop = 0.04; game.shake = 0.18;
+        if (navigator.vibrate) try { navigator.vibrate(22); } catch (err) {}
+        playSFX('clang_immune');
+        spawnBurst(player.x + player.facing * 0.4, player.y + 1.25, 0xbae6fd, 10);
+        spawnFloat(player.x, player.y + 2.4, '✦ 聖盾緩震 (-65% 傷)', '#bae6fd');
       }
       if (player.invuln > 0) return;
       if (player.isResting) exitRestMode();
@@ -5431,7 +5497,8 @@
       const def = getPlayerStats().def;
       const finalDmg = Math.max(1, Math.round(amount - def * 0.65));
       player.hp = Math.max(0, player.hp - finalDmg);
-      player.invuln = 0.9; game.shake = 0.24;
+      player.invuln = 0.9; game.shake = Math.max(game.shake, 0.28);
+      if (navigator.vibrate) try { navigator.vibrate(32); } catch (err) {}
       playSFX('hit_enemy');
       spawnFloat(player.x, player.y + 2.1, `-${finalDmg}`, '#fb7185');
       if (player.hp <= 0) {
@@ -5442,38 +5509,39 @@
     }
 
     function spawnProjectile(x, y, vx, vy, dmg, color, parryable, owner, opts = {}) {
-      const m = new THREE.Mesh(
-        opts.shape === 'disc' ? new THREE.TorusGeometry(opts.r || 0.72, 0.16, 8, 18) :
-        opts.shape === 'wave' ? new THREE.BoxGeometry(0.5, 2.4, 0.4) :
-        new THREE.SphereGeometry(opts.r || 0.36, 10, 10),
-        new THREE.MeshBasicMaterial({ color })
-      );
-      m.position.set(x, y, 0.22);
-      if (parryable) {
-        const ring = new THREE.Mesh(new THREE.RingGeometry((opts.r || 0.38) * 1.25, (opts.r || 0.38) * 1.65, 16), new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide }));
-        m.add(ring);
-      }
+      const m = (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createBossProjectileMesh)
+        ? window.REQUIEM_COMBAT_3D.createBossProjectileMesh(opts.shape || 'orb', opts.r || 0.42, color, parryable, vx)
+        : new THREE.Mesh(new THREE.SphereGeometry(opts.r || 0.36, 10, 10), new THREE.MeshBasicMaterial({ color }));
+      m.position.set(x, y, 0.28);
       fxGroup.add(m);
+      const floorY = owner ? (owner.baseY != null ? owner.baseY : owner.y) : player.y;
       activeProjectiles.push({
-        x, y, vx, vy, dmg, parryable, owner, reflected: false,
+        x, y, vx, vy, dmg, parryable, owner, reflected: false, floorY,
         bounce: !!opts.bounce, homing: !!opts.homing, boomerang: !!opts.boomerang,
-        spin: opts.shape === 'disc', life: opts.life || 4.0, maxLife: opts.life || 4.0, mesh: m
+        spin: opts.shape === 'disc' || !opts.shape || opts.shape === 'orb',
+        spinRate: opts.shape === 'disc' ? 14 : 4.2,
+        life: opts.life || 4.0, maxLife: opts.life || 4.0, mesh: m
       });
     }
 
-    function spawnGroundHazard(x, w, delay, duration, dmg, color, style = 'pillar') {
-      const grp = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.55), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-      base.rotation.x = -Math.PI / 2; base.position.y = 0.06;
-      const body = new THREE.Mesh(
-        style === 'spike' ? new THREE.ConeGeometry(w * 0.42, 3.4, 6) : new THREE.CylinderGeometry(w * 0.45, w * 0.5, 3.2, 12, 1, true),
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
-      );
-      body.position.y = 1.65;
-      grp.add(base); grp.add(body);
-      grp.position.set(x, 0, 0.16);
+    function spawnGroundHazard(x, w, delay, duration, dmg, color, style = 'pillar', baseY = null) {
+      const hy = baseY != null ? baseY : player.y;
+      let grp, body, seal = null;
+      if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createBossHazardMesh) {
+        const built = window.REQUIEM_COMBAT_3D.createBossHazardMesh(w, color, style);
+        grp = built.grp; body = built.body; seal = built.seal;
+      } else {
+        grp = new THREE.Group();
+        body = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, 3.6),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
+        );
+        body.position.y = 1.8;
+        grp.add(body);
+      }
+      grp.position.set(x, hy, 0.24);
       fxGroup.add(grp);
-      activeHazards.push({ x, w, delay, timer: delay + duration, dmg, color, active: false, mesh: grp, body });
+      activeHazards.push({ x, baseY: hy, w, delay, maxDelay: delay, timer: delay + duration, dmg, color, active: false, eruptProg: 0, mesh: grp, body, seal });
     }
 
     function updateEnemies(dt) {
@@ -5482,8 +5550,13 @@
       activeEnemies.forEach(e => {
         if (e.icuReveal > 0) e.icuReveal = Math.max(0, e.icuReveal - dt);
         if (e.auraRing) {
-          e.auraRing.rotation.z += dt * 2.8;
-          e.auraRing.material.opacity = 0.48 + Math.sin(nowMs * 0.01) * 0.22;
+          e.auraRing.rotation.z += dt * 2.4;
+          if (e.auraRing.material && e.auraRing.material.uniforms && e.auraRing.material.uniforms.uProgress) {
+            e.auraRing.material.uniforms.uProgress.value = (nowMs * 0.001) % 10;
+            e.auraRing.material.uniforms.uAlpha.value = 0.65 + Math.sin(nowMs * 0.008) * 0.22;
+          } else if (e.auraRing.material) {
+            e.auraRing.material.opacity = 0.48 + Math.sin(nowMs * 0.01) * 0.22;
+          }
         }
         const is3D = !!(e.mesh && e.mesh.userData && e.mesh.userData.is3DEnemy);
         if (e.flashTimer > 0) {
@@ -5576,10 +5649,16 @@
 
     function startEnemyAttack(e) {
       const meta = PATHOGENS[e.type] || {};
-      e.state = 'windup'; e.stateTimer = e.isBoss ? 0.62 : 0.52;
+      e.state = 'windup'; e.stateTimer = e.isBoss ? (e.phase2 ? 0.56 : 0.64) : 0.52;
       if (e.stealth) e.revealed = true;
       if (!e.isBoss) {
         e.telegraph = { type: 'parry', label: meta.smallLabel || '✦ 病原突襲' };
+        if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createAnimeStarFlash) {
+          const gl = window.REQUIEM_COMBAT_3D.createAnimeStarFlash(1.9, 0xffffff, 0x2dd4bf);
+          gl.position.set(e.x, e.y + e.h * 0.62, 0.52);
+          fxGroup.add(gl);
+          activeParticles.push({ mesh: gl, life: 0.32, maxLife: 0.32, vx: 0, vy: 0, grow: 0.6, spinZ: 2.5 });
+        }
         return;
       }
       const moves = meta.bossMoves || [
@@ -5590,9 +5669,29 @@
         { type: 'parry', pattern: 'boomerang', label: '✦ 迴旋巨刃' },
         { type: 'red', pattern: 'meteor_slam', label: '! 絕望天墜砸擊' }
       ];
-      const pool = e.phase2 ? [0, 1, 2, 3, 4, 5] : [0, 1, 2];
-      e.moveIdx = pool[Math.floor(Math.random() * pool.length)];
-      e.telegraph = moves[e.moveIdx] || moves[0];
+      // Smart close-range Boss reaction: occasional Backstep Feint + Crescent Volley when hugged!
+      if (Math.abs(player.x - e.x) < 4.4 && Math.random() < (e.phase2 ? 0.38 : 0.28)) {
+        e.telegraph = { type: 'parry', pattern: 'backstep_volley', label: '✦ 後撤斬擊・毒霧齊射' };
+      } else {
+        const pool = e.phase2 ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 4];
+        let nextIdx = pool[Math.floor(Math.random() * pool.length)];
+        if (nextIdx === e.moveIdx && pool.length > 1) nextIdx = pool[(pool.indexOf(nextIdx) + 1) % pool.length];
+        e.moveIdx = nextIdx;
+        e.telegraph = moves[e.moveIdx] || moves[0];
+      }
+      // Crisp Ender Lilies visual telegraph flash right on the Boss (Teal Star = Parryable / Crimson Seal = Dodge!)
+      const isParry = e.telegraph.type === 'parry';
+      if (window.REQUIEM_COMBAT_3D) {
+        const telMesh = isParry
+          ? window.REQUIEM_COMBAT_3D.createAnimeStarFlash(3.4, 0xffffff, 0x2dd4bf)
+          : window.REQUIEM_COMBAT_3D.createCathedralSeal(2.2, 0xf43f5e, 0xfda4af);
+        telMesh.position.set(e.x, e.y + e.h * 0.6, 0.56);
+        fxGroup.add(telMesh);
+        activeParticles.push({
+          mesh: telMesh, life: 0.45, maxLife: 0.45, vx: 0, vy: 0, grow: 0.65, spinZ: isParry ? 3.2 : -2.2,
+          onUpdate: (pt) => { if (telMesh.material.uniforms && telMesh.material.uniforms.uProgress) telMesh.material.uniforms.uProgress.value = 1 - pt.life / pt.maxLife; }
+        });
+      }
       const mb = document.getElementById('boss-move-banner');
       mb.textContent = e.telegraph.label; mb.classList.remove('hidden');
     }
@@ -5603,9 +5702,21 @@
       const dir = Math.sign(player.x - e.x) || 1;
       const roomW = ROOMS[currentRoomId].width;
       const castRoomId = currentRoomId;
+      const tierY = e.baseY != null ? e.baseY : e.y;
       const sc = e.atkScale || 1;
       const d = (v) => Math.round(v * sc);
       const colHex = new THREE.Color(meta.color || '#ef4444').getHex();
+      const spawnBossSlash = (sx, sy, facingDir, hexCol, rad = 2.6) => {
+        if (!window.REQUIEM_COMBAT_3D || !window.REQUIEM_COMBAT_3D.createCalligraphicSlash) return;
+        const sl = window.REQUIEM_COMBAT_3D.createCalligraphicSlash(rad, 0.85, Math.PI * 1.25, 0xffffff, hexCol, 0x120518);
+        sl.position.set(sx, sy, 0.52);
+        sl.scale.set(facingDir < 0 ? -1 : 1, 1, 1);
+        fxGroup.add(sl);
+        activeParticles.push({
+          mesh: sl, life: 0.30, maxLife: 0.30, vx: facingDir * 4.2, vy: 0, spinZ: -facingDir * 4.0, grow: 0.45,
+          onUpdate: (pt) => { sl.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife); }
+        });
+      };
 
       if (!e.isBoss) {
         const atkType = meta.smallAtk || 'rush';
@@ -5617,54 +5728,102 @@
           e.stateTimer = 0.25;
         } else {
           e.vx = dir * (atkType === 'fast_rush' ? 12.8 : 9.6);
+          spawnBossSlash(e.x + dir * 0.8, e.y + 1.0, dir, colHex, 1.55);
         }
         return;
       }
 
       const pat = e.telegraph?.pattern || 'charge';
-      if (pat === 'charge') {
-        e.vx = dir * 19.2; e.stateTimer = 0.62; game.shake = 0.26;
-        spawnBurst(e.x, e.y + 1.2, colHex, 16);
+      if (pat === 'backstep_volley') {
+        // Ender Lilies Backstep Feint -> Crescent Wave -> 3-way Cursed Spore Volley!
+        e.vx = -dir * 13.5; e.vy = 5.5; e.stateTimer = 0.65;
+        spawnBossSlash(e.x + dir * 1.1, e.y + 1.4, dir, colHex, 2.7);
+        spawnProjectile(e.x + dir * 0.8, e.y + 1.35, dir * 14.2, 0, d(17), colHex, true, e, { shape: 'wave' });
+        setTimeout(() => {
+          if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || e.stunTimer > 0 || player.isDead) return;
+          const d2 = Math.sign(player.x - e.x) || dir;
+          [-0.26, 0, 0.26].forEach(a => {
+            spawnProjectile(e.x, e.y + 1.6, d2 * 11.5 * Math.cos(a), Math.sin(a) * 6.5 + 1.2, d(14), colHex, true, e, { homing: e.phase2 });
+          });
+        }, 280);
+      } else if (pat === 'charge') {
+        e.vx = dir * 19.2; e.stateTimer = e.phase2 ? 0.86 : 0.62; game.shake = 0.26;
+        spawnBossSlash(e.x + dir * 1.2, e.y + 1.4, dir, colHex, 2.9);
+        spawnBurst(e.x, e.y + 1.2, colHex, 14);
+        if (e.phase2) {
+          // Phase 2 Reverse Counter-Cleave!
+          setTimeout(() => {
+            if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || e.stunTimer > 0 || player.isDead) return;
+            const d2 = Math.sign(player.x - e.x) || -dir;
+            e.vx = d2 * 18.5;
+            spawnBossSlash(e.x + d2 * 1.1, e.y + 1.4, d2, colHex, 3.1);
+            spawnProjectile(e.x, e.y + 1.35, d2 * 15.0, 0, d(16), colHex, true, e, { shape: 'wave' });
+          }, 360);
+        }
       } else if (pat === 'shockwave') {
-        spawnProjectile(e.x, e.y + 1.2, 13.0, 0, d(18), colHex, false, e, { shape: 'wave' });
-        spawnProjectile(e.x, e.y + 1.2, -13.0, 0, d(18), colHex, false, e, { shape: 'wave' });
-        game.shake = 0.36; e.stateTimer = 0.45;
+        spawnBossSlash(e.x, e.y + 1.4, dir, colHex, 3.0);
+        spawnProjectile(e.x, e.y + 1.3, 13.5, 0, d(18), colHex, false, e, { shape: 'wave' });
+        spawnProjectile(e.x, e.y + 1.3, -13.5, 0, d(18), colHex, false, e, { shape: 'wave' });
+        if (e.phase2) {
+          setTimeout(() => {
+            if (currentRoomId === castRoomId && activeEnemies.includes(e) && !player.isDead) {
+              spawnGroundHazard(player.x, 2.4, 0.45, 0.65, d(19), colHex, 'spike', tierY);
+            }
+          }, 260);
+        }
+        game.shake = 0.36; e.stateTimer = 0.48;
       } else if (pat === 'scatter_arc') {
         [6.5, 9.5, 12.5, 15.5].forEach((spd, i) => {
-          spawnProjectile(e.x, e.y + 1.8, dir * spd, 6 + i * 1.3, d(15), colHex, true, e, { bounce: true, r: 0.42 });
+          spawnProjectile(e.x, e.y + 1.8, dir * spd, 6 + i * 1.3, d(15), colHex, true, e, { bounce: true, r: 0.46 });
         });
-        e.stateTimer = 0.4;
+        e.stateTimer = 0.42;
       } else if (pat === 'spikes_5') {
-        [-4.8, -2.4, 0, 2.4, 4.8].forEach((off, i) => {
+        [-5.2, -2.6, 0, 2.6, 5.2].forEach((off, i) => {
           const sx = Math.max(2, Math.min(roomW - 2, player.x + off));
-          spawnGroundHazard(sx, 1.9, 0.44 + i * 0.13, 0.68, d(21), colHex, 'spike');
+          spawnGroundHazard(sx, 2.1, 0.46 + i * 0.12, 0.72, d(21), colHex, 'spike', tierY);
         });
-        e.stateTimer = 0.7;
+        e.stateTimer = 0.72;
       } else if (pat === 'boomerang') {
-        spawnProjectile(e.x, e.y + 1.4, dir * 16.2, 0, d(18), colHex, true, e, { shape: 'disc', r: 0.78, boomerang: true, life: 2.2 });
-        e.stateTimer = 0.45;
+        spawnBossSlash(e.x + dir * 0.9, e.y + 1.5, dir, colHex, 2.4);
+        spawnProjectile(e.x, e.y + 1.45, dir * 16.5, 0, d(18), colHex, true, e, { shape: 'disc', r: 0.85, boomerang: true, life: 2.3 });
+        if (e.phase2) {
+          setTimeout(() => {
+            if (currentRoomId === castRoomId && activeEnemies.includes(e) && !player.isDead) {
+              spawnProjectile(e.x, e.y + 2.3, dir * 15.0, -1.2, d(16), colHex, true, e, { shape: 'disc', r: 0.75, boomerang: true, life: 2.1 });
+            }
+          }, 220);
+        }
+        e.stateTimer = 0.48;
       } else if (pat === 'meteor_slam') {
         e.vy = 16; e.vx = (player.x - e.x) * 1.8; e.stateTimer = 0.85;
-        spawnGroundHazard(player.x, 5.2, 0.58, 0.55, d(23), colHex, 'pillar');
+        const targetX = player.x;
+        spawnGroundHazard(targetX, 4.8, 0.58, 0.65, d(23), colHex, 'pillar', tierY);
+        setTimeout(() => {
+          if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || player.isDead) return;
+          game.shake = Math.max(game.shake, 0.40);
+          spawnProjectile(targetX, tierY + 1.25, 13.0, 0, d(16), colHex, false, e, { shape: 'wave' });
+          spawnProjectile(targetX, tierY + 1.25, -13.0, 0, d(16), colHex, false, e, { shape: 'wave' });
+        }, 560);
       } else if (pat === 'fan_5') {
-        [-0.44, -0.22, 0, 0.22, 0.44].forEach(a => spawnProjectile(e.x, e.y + 1.4, dir * 11.2 * Math.cos(a), Math.sin(a) * 8 - 1.0, d(15), colHex, true, e));
-        e.stateTimer = 0.4;
+        [-0.44, -0.22, 0, 0.22, 0.44].forEach(a => spawnProjectile(e.x, e.y + 1.4, dir * 11.4 * Math.cos(a), Math.sin(a) * 8 - 0.8, d(15), colHex, true, e));
+        e.stateTimer = 0.42;
       } else if (pat === 'dive_swoop') {
-        e.vx = dir * 17.5; e.vy = -8.5; e.diveArc = true; e.stateTimer = 0.68;
+        e.vx = dir * 17.8; e.vy = -8.5; e.diveArc = true; e.stateTimer = 0.68;
+        spawnBossSlash(e.x + dir * 1.0, e.y + 1.0, dir, colHex, 2.8);
         spawnBurst(e.x, e.y + 1.2, colHex, 14);
       } else if (pat === 'acid_rain') {
         for (let i = 0; i < 6; i++) {
           const hx = Math.max(3, Math.min(roomW - 3, player.x + (i - 2.5) * 3.3));
-          spawnGroundHazard(hx, 2.2, 0.48 + i * 0.1, 1.8, d(16), colHex, 'pillar');
+          spawnGroundHazard(hx, 2.2, 0.48 + i * 0.1, 1.5, d(16), colHex, 'pillar', tierY);
         }
-        e.stateTimer = 0.6;
+        e.stateTimer = 0.62;
       } else if (pat === 'sweep_beam') {
-        const beamGeo = new THREE.CylinderGeometry(0.34, 0.58, 16, 12);
-        beamGeo.translate(0, 8, 0);
-        const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.9 }));
-        beam.position.set(e.x, e.y + 1.4, 0.3); fxGroup.add(beam);
+        const beam = (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createBossBeamMesh)
+          ? window.REQUIEM_COMBAT_3D.createBossBeamMesh(colHex)
+          : new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.58, 16, 12), new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.9 }));
+        beam.position.set(e.x, e.y + 1.4, 0.34); fxGroup.add(beam);
         activeBeams.push({ owner: e, mesh: beam, angle: dir > 0 ? -0.8 : 0.8, vAngle: dir > 0 ? -1.5 : 1.5, life: 1.05, maxLife: 1.05, dmg: d(21) });
-        game.shake = 0.3; e.stateTimer = 1.05;
+        game.shake = 0.34; e.stateTimer = 1.05;
       } else if (pat === 'spiral_12') {
         for (let i = 0; i < 12; i++) {
           const a = (i / 12) * Math.PI * 2;
@@ -5673,32 +5832,37 @@
         e.stateTimer = 0.45;
       } else if (pat === 'blink_nova') {
         e.x = Math.max(3, Math.min(roomW - 3, player.x - dir * 3.5));
-        [-3.2, 0, 3.2].forEach(off => spawnGroundHazard(player.x + off, 2.8, 0.55, 1.35, d(20), colHex, 'pillar'));
+        spawnBossSlash(e.x, e.y + 1.4, dir, colHex, 2.8);
+        [-3.2, 0, 3.2].forEach(off => spawnGroundHazard(player.x + off, 2.8, 0.55, 1.25, d(20), colHex, 'pillar', tierY));
         e.stateTimer = 0.55;
       } else if (pat === 'burrow_pop') {
-        e.x = player.x; spawnGroundHazard(e.x, 3.2, 0.42, 0.55, d(20), colHex, 'spike'); e.stateTimer = 0.55;
+        e.x = player.x; spawnGroundHazard(e.x, 3.2, 0.44, 0.6, d(20), colHex, 'spike', tierY); e.stateTimer = 0.55;
       } else if (pat === 'triple_dash') {
-        e.vx = dir * 16.2; e.stateTimer = 0.82; spawnBurst(e.x, e.y + 1.2, colHex, 12);
+        e.vx = dir * 16.5; e.stateTimer = 0.86;
+        spawnBossSlash(e.x + dir * 1.0, e.y + 1.3, dir, colHex, 2.7);
         [240, 480].forEach(delayMs => {
           setTimeout(() => {
             if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || e.stunTimer > 0 || player.isDead) return;
             const d2 = Math.sign(player.x - e.x) || dir;
-            e.vx = d2 * 16.5; spawnBurst(e.x, e.y + 1.2, colHex, 10);
+            e.vx = d2 * 16.8;
+            spawnBossSlash(e.x + d2 * 1.0, e.y + 1.3, d2, colHex, 2.7);
           }, delayMs);
         });
       } else if (pat === 'double_wave') {
-        spawnProjectile(e.x, 1.2, dir * 14, 0, d(18), colHex, true, e, { shape: 'wave' });
+        spawnBossSlash(e.x + dir * 0.9, e.y + 1.35, dir, colHex, 2.6);
+        spawnProjectile(e.x, e.y + 1.3, dir * 14.2, 0, d(18), colHex, true, e, { shape: 'wave' });
         setTimeout(() => {
-          if (currentRoomId === castRoomId && activeEnemies.includes(e)) {
-            spawnProjectile(e.x, 1.2, dir * 16.5, 0, d(18), colHex, true, e, { shape: 'wave' });
+          if (currentRoomId === castRoomId && activeEnemies.includes(e) && !player.isDead) {
+            spawnBossSlash(e.x + dir * 0.9, e.y + 1.35, dir, colHex, 2.8);
+            spawnProjectile(e.x, e.y + 1.3, dir * 16.8, 0, d(18), colHex, true, e, { shape: 'wave' });
           }
-        }, 240);
-        e.stateTimer = 0.55;
+        }, 250);
+        e.stateTimer = 0.58;
       } else if (pat === 'chain_pop3') {
         [0, 320, 640].forEach(delayMs => {
           setTimeout(() => {
             if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || player.isDead) return;
-            spawnGroundHazard(player.x, 2.8, 0.38, 0.45, d(20), colHex, 'spike');
+            spawnGroundHazard(player.x, 2.8, 0.40, 0.55, d(20), colHex, 'spike', tierY);
             game.shake = 0.25;
           }, delayMs);
         });
@@ -6648,6 +6812,7 @@
       if (player.dashAttackWindow > 0) player.dashAttackWindow = Math.max(0, player.dashAttackWindow - dt);
       if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
       if (player.parryTimer > 0) player.parryTimer = Math.max(0, player.parryTimer - dt);
+      if (player.parryGrace > 0) player.parryGrace = Math.max(0, player.parryGrace - dt);
       if (player.parryCd > 0) player.parryCd = Math.max(0, player.parryCd - dt);
       if (player.attackAnim > 0) player.attackAnim = Math.max(0, player.attackAnim - dt);
       if (player.attackSquash > 0) player.attackSquash = Math.max(0, player.attackSquash - dt * 5.2);
@@ -6711,7 +6876,7 @@
       updateBeams(dt);
       updateParticlesAndSpirits(dt);
 
-      // Player Visuals (Kinetic squash-stretch, lunge lean & EXACT Respite Bench alignment!)
+      // Player Visuals (2.5D Live2D Layered Skeletal Puppet + Kinetic squash-stretch + Exact Bench Alignment!)
       let sxScale = player.facing, syScale = 1, rotZ = 0, bob = 0;
       if (player.isDead) {
         sxScale = player.facing; syScale = 1; rotZ = 0;
@@ -6723,14 +6888,13 @@
         lanternLight.position.set(player.x, player.y + 1.4, 1.5);
         lanternLight.intensity = 1.05;
       } else if (player.isResting) {
-        // Seated snugly on the wooden planks of the grand 5.8x5.8 Respite Bench!
         sxScale = 0.96;
-        syScale = 0.96 + Math.sin(ts * 0.0022) * 0.018;
-        rotZ = Math.sin(ts * 0.0014) * 0.025;
+        syScale = 0.96 + Math.sin(ts * 0.0022) * 0.014;
+        rotZ = Math.sin(ts * 0.0014) * 0.022;
         lanternLight.position.set(player.x + 0.45, player.y + 1.15, 0.85);
         lanternLight.intensity = 0.68 + Math.sin(ts * 0.005) * 0.08;
       } else {
-        bob = player.grounded && Math.abs(player.vx) > 0.5 ? Math.abs(Math.sin(ts * 0.015)) * 0.14 : Math.sin(ts * 0.004) * 0.05;
+        bob = player.grounded && Math.abs(player.vx) > 0.5 ? Math.abs(Math.sin(ts * 0.015)) * 0.08 : Math.sin(ts * 0.004) * 0.03;
         if (player.dashTimer > 0 || player.plungeActive) {
           sxScale = player.facing * (player.plungeActive ? 0.88 : 1.16);
           syScale = player.plungeActive ? 1.16 : 0.88;
@@ -6739,7 +6903,6 @@
           lanternLight.position.set(player.x - player.facing * 0.65, player.y + 1.35, 1.45);
           lanternLight.intensity = 0.85;
         } else {
-          // Kinetic attack squash-stretch & forward lean!
           const sq = player.attackSquash;
           sxScale = player.facing * (1 + sq * 0.16);
           syScale = 1 - sq * 0.11;
@@ -6762,10 +6925,20 @@
         const seatedX = player.isResting ? (player.x - 0.24) : player.x;
         const seatedY = player.isDead ? (player.y + 0.95) : (player.isResting ? (player.y + 1.18) : (player.y + 1.18 + bob));
         const seatedZ = player.isResting ? -0.34 : 0.2;
+        const invAlpha = (!player.isDead && !lymphWarp.active && player.invuln > 0) ? (Math.sin(ts * 0.04) > 0 ? 0.5 : 1) : 1;
         player.mesh.position.set(seatedX, seatedY, seatedZ);
         player.mesh.scale.set(sxScale, syScale, 1);
         player.mesh.rotation.z = rotZ;
-        player.mesh.material.opacity = (!player.isDead && !lymphWarp.active && player.invuln > 0) ? (Math.sin(ts * 0.04) > 0 ? 0.5 : 1) : 1;
+        if (player.mesh.userData && player.mesh.userData.isPuppet25D && window.REQUIEM_3D && window.REQUIEM_3D.updatePlayerPuppet25D) {
+          const pMode = player.isDead ? 3 : (player.isResting ? 1 : ((player.dashTimer > 0 || lymphWarp.active) ? 2 : 0));
+          window.REQUIEM_3D.updatePlayerPuppet25D(player.mesh, {
+            dt, ts, vx: player.vx, vy: player.vy, grounded: player.grounded,
+            attackAnim: player.attackAnim, parryTimer: player.parryTimer,
+            poseMode: pMode, opacity: invAlpha
+          });
+        } else if (player.mesh.material) {
+          player.mesh.material.opacity = invAlpha;
+        }
       }
       if (player.isResting && player.restHopTimer <= 0) {
         const seatFloorY = (player.activeBenchSeatY != null ? player.activeBenchSeatY : 0.54) - 0.51;
@@ -6777,8 +6950,24 @@
         player.shadow.scale.set(hideShadow ? 0.01 : 1, hideShadow ? 0.01 : 1, 1);
       }
 
-      player.parryMesh.position.set(player.x, player.y + 1.15, 0.35);
-      player.parryMesh.material.opacity = player.parryTimer > 0 ? 0.85 : 0;
+      // Sacred White-Lily Parry Barrier (replaces ugly flat teal RingGeometry!)
+      if (player.parryMesh) {
+        const parryActive = player.parryTimer > 0 || player.parryGrace > 0;
+        if (player.parryMesh.userData && player.parryMesh.userData.wardMat) {
+          player.parryMesh.visible = parryActive;
+          if (parryActive) {
+            player.parryMesh.position.set(player.x + player.facing * 0.42, player.y + 1.25, 0.48);
+            player.parryMesh.scale.set(player.facing, 1, 1);
+            const wm = player.parryMesh.userData.wardMat;
+            wm.uniforms.uTime.value = ts * 0.001;
+            const alpha = player.parryTimer > 0 ? Math.min(1, player.parryTimer / 0.12) : Math.max(0, (player.parryGrace / 0.18) * 0.45);
+            wm.uniforms.uAlpha.value = alpha;
+          }
+        } else {
+          player.parryMesh.position.set(player.x, player.y + 1.15, 0.35);
+          player.parryMesh.material.opacity = player.parryTimer > 0 ? 0.85 : 0;
+        }
+      }
       const pCd = document.getElementById('parry-cd-text');
       if (pCd) pCd.textContent = player.parryCd > 0 ? player.parryCd.toFixed(1) : 'Q';
 
@@ -6832,9 +7021,13 @@
         p.life -= dt;
         if (p.homing && !p.reflected) { p.vx += Math.sign(player.x - p.x) * 7 * dt; p.vy += Math.sign((player.y + 1) - p.y) * 5 * dt; }
         if (p.boomerang && !p.reflected && p.life < p.maxLife * 0.55) { p.vx += Math.sign((p.owner?.x || p.x) - p.x) * 28 * dt; }
-        if (p.spin) p.mesh.rotation.z += dt * 16;
-        if (p.bounce) { p.vy -= 18 * dt; if (p.y < 0.35) { p.y = 0.35; p.vy = Math.abs(p.vy) * 0.72; } }
-        p.x += p.vx * dt; p.y += p.vy * dt; p.mesh.position.set(p.x, p.y, 0.22);
+        if (p.spin) p.mesh.rotation.z += dt * (p.spinRate || 14);
+        if (p.bounce) {
+          const bFloor = (p.floorY != null ? p.floorY : 0) + 0.35;
+          p.vy -= 18 * dt;
+          if (p.y < bFloor) { p.y = bFloor; p.vy = Math.abs(p.vy) * 0.72; }
+        }
+        p.x += p.vx * dt; p.y += p.vy * dt; p.mesh.position.set(p.x, p.y, 0.28);
 
         if (!p.reflected && !player.isDead && !lymphWarp.active && Math.hypot(player.x - p.x, (player.y + 1.1) - p.y) < 1.15) {
           if (player.parryTimer > 0 && p.parryable) {
@@ -6931,12 +7124,30 @@
     function updateHazards(dt) {
       for (let i = activeHazards.length - 1; i >= 0; i--) {
         const h = activeHazards[i]; h.timer -= dt;
+        if (h.seal && h.seal.material && h.seal.material.uniforms) {
+          h.seal.material.uniforms.uProgress.value += dt * (h.active ? 3.2 : 1.6);
+          h.seal.material.uniforms.uAlpha.value = h.active ? Math.min(0.95, h.timer * 2.2) : (0.55 + Math.sin(performance.now() * 0.025) * 0.35);
+        }
         if (!h.active && h.delay > 0) {
           h.delay -= dt;
-          if (h.body) h.body.material.opacity = 0.16 + Math.abs(Math.sin(performance.now() * 0.02)) * 0.18;
-          if (h.delay <= 0) { h.active = true; if (h.body) h.body.material.opacity = 0.88; game.shake = 0.2; }
+          if (h.delay <= 0) {
+            h.active = true;
+            h.eruptProg = 0;
+            game.shake = Math.max(game.shake, 0.22);
+            playSFX('atk_vancomycin');
+            spawnBurst(h.x, (h.baseY || 0) + 0.6, h.color || 0xf43f5e, 10);
+          }
         }
-        if (h.active && !player.isDead && !lymphWarp.active && Math.abs(player.x - h.x) < h.w * 0.5 && player.y < 2.2) damagePlayer(h.dmg, false, null);
+        if (h.active && h.body) {
+          h.eruptProg = Math.min(1, (h.eruptProg || 0) + dt * 9.5);
+          const easeOut = 1 - Math.pow(1 - h.eruptProg, 3);
+          h.body.scale.y = 0.08 + easeOut * 1.07;
+          h.body.material.opacity = Math.min(0.96, h.timer * 2.6);
+        }
+        const hy = h.baseY != null ? h.baseY : 0;
+        if (h.active && !player.isDead && !lymphWarp.active && Math.abs(player.x - h.x) < h.w * 0.48 && player.y >= hy - 0.5 && player.y < hy + 2.8) {
+          damagePlayer(h.dmg, false, null);
+        }
         if (h.timer <= 0) { fxGroup.remove(h.mesh); activeHazards.splice(i, 1); }
       }
     }
