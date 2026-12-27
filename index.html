@@ -141,33 +141,120 @@
     .joy-arrow { transition: color 0.08s ease, text-shadow 0.08s ease; }
     .joy-arrow.lit { color: #7dd3fc !important; text-shadow: 0 0 10px #38bdf8; }
 
-    /* Bottom-Center: Compact 8-Slot Antibiotic Dock */
-    #skill-dock-wrap {
-      position: absolute; left: 50%; bottom: max(10px, var(--sab));
-      transform-origin: bottom center;
-      transform: translateX(-50%) scale(min(var(--ctrl-scale), 1.02));
-      z-index: 32;
-      touch-action: none;
-    }
-    .skill-slot {
-      width: 34px; height: 34px; border-radius: 9999px;
-      position: relative; overflow: visible; touch-action: none;
-      transition: transform 0.12s ease, box-shadow 0.15s ease;
-    }
-    @media (min-width: 768px) {
-      .skill-slot { width: 38px; height: 38px; }
-    }
-    .skill-slot.selected {
-      box-shadow: 0 0 0 2.5px #fde047, 0 0 16px rgba(253, 224, 71, 0.65);
-      transform: translateY(-2px);
-    }
-    .skill-slot.effective-glow { animation: pulseGlow 1.1s infinite ease-in-out; }
-    @keyframes pulseGlow {
-      0%, 100% { box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56,189,248,0.75); }
-      50% { box-shadow: 0 0 0 3px #7dd3fc, 0 0 22px rgba(125,211,252,0.95); }
+    /* Desktop clean mode: hide bulky mobile joystick & action circles unless toggled on or touch device */
+    body.desktop-clean #joy-zone,
+    body.desktop-clean #action-cluster {
+      display: none !important;
     }
 
-    /* Bottom-Right: Zero-Overlap Fixed-Layout Action Cluster */
+    /* Bottom-Left: Ender Lilies Signature 3-Slot Spirit Loadout Cluster (J / K / L + Set I/II) */
+    #ender-spirit-hud {
+      position: absolute;
+      left: max(18px, var(--sal));
+      bottom: max(16px, var(--sab));
+      z-index: 32;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: auto;
+      user-select: none;
+    }
+    body:not(.desktop-clean) #ender-spirit-hud {
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: max(12px, var(--sab));
+    }
+    .el-spirit-slot {
+      position: relative;
+      width: 58px; height: 58px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 50% 42%, rgba(30,41,59,0.88), rgba(7,11,20,0.96));
+      border: 2px solid rgba(186, 212, 240, 0.48);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.72), inset 0 0 12px rgba(148,163,184,0.18);
+      overflow: visible;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.16s ease, box-shadow 0.18s ease;
+    }
+    .el-spirit-slot.main-slot {
+      width: 68px; height: 68px;
+      border-width: 2.5px;
+      border-color: rgba(224, 242, 254, 0.85);
+    }
+    .el-spirit-slot:hover { transform: translateY(-2px); border-color: #fde047; }
+    .el-spirit-slot:active { transform: scale(0.93); }
+    .el-spirit-slot.effective-glow { animation: pulseGlow 1.2s infinite ease-in-out; }
+    .el-spirit-slot.on-cd { filter: saturate(0.45) brightness(0.72); }
+    .el-spirit-img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      border-radius: 9999px;
+      padding: 3px;
+      pointer-events: none;
+    }
+    .el-keycap {
+      position: absolute;
+      bottom: -6px; left: 50%;
+      transform: translateX(-50%);
+      padding: 1px 6px;
+      border-radius: 9999px;
+      background: rgba(9, 14, 26, 0.94);
+      border: 1px solid rgba(226, 232, 240, 0.65);
+      color: #f8fafc;
+      font-size: 9px; font-weight: 900; line-height: 1.3;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+    }
+    .el-cd-mask {
+      position: absolute; inset: 0; border-radius: 9999px;
+      background: rgba(7, 11, 20, 0.65);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 900; color: #e2e8f0;
+      pointer-events: none;
+    }
+    .el-set-pill {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 2px #38bdf8, 0 0 14px rgba(56,189,248,0.72); }
+      50% { box-shadow: 0 0 0 3px #7dd3fc, 0 0 24px rgba(125,211,252,0.95); }
+    }
+
+    /* Right-side Ender Lilies Calligraphic Combo Counter */
+    #combo-hud {
+      position: absolute;
+      right: max(22px, var(--sar));
+      top: 42%;
+      transform: translateY(-50%) scale(0.95);
+      z-index: 26;
+      pointer-events: none;
+      text-align: right;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #combo-hud.visible { opacity: 1; transform: translateY(-50%) scale(1); }
+    #combo-hud.pop { transform: translateY(-50%) scale(1.16); }
+
+    /* Whisper-quiet desktop keybind guide at bottom-right */
+    #keybind-whisper {
+      position: absolute;
+      right: max(18px, var(--sar));
+      bottom: max(14px, var(--sab));
+      z-index: 24;
+      pointer-events: none;
+      font-size: 10px;
+      color: rgba(226, 232, 240, 0.72);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+      background: rgba(7, 11, 20, 0.42);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      backdrop-filter: blur(6px);
+      padding: 4px 10px;
+      border-radius: 9999px;
+      letter-spacing: 0.02em;
+    }
+    body:not(.desktop-clean) #keybind-whisper { display: none; }
+
+    /* Bottom-Right: Zero-Overlap Fixed-Layout Action Cluster (Mobile/Touch Mode) */
     #action-cluster {
       position: absolute;
       right: max(8px, var(--sar));
@@ -329,49 +416,48 @@
       🌿 [E] 互動
     </div>
 
-    <!-- TOP COMPACT SAFE-AREA HUD -->
-    <div id="top-hud" class="absolute top-0 left-0 right-0 z-30 flex items-start justify-between gap-1.5 pointer-events-none">
-      <!-- Top-Left: Gothic Badge + Lv/EXP + HP + Pill Capsules + RPG Stats -->
-      <div class="gothic-panel rounded-xl px-2 py-1.5 flex items-center gap-2 pointer-events-auto shrink-0">
-        <div class="w-10 h-10 rounded-full border-2 border-amber-300/80 bg-slate-900/95 flex flex-col items-center justify-center shadow-[0_0_10px_rgba(251,191,36,0.28)] shrink-0">
+    <!-- MINIMALIST ENDER LILIES TOP HUD -->
+    <div id="top-hud" class="absolute top-0 left-0 right-0 z-30 flex items-start justify-between gap-2 pointer-events-none px-3 pt-2.5">
+      <!-- Top-Left: Sleek Ender Lilies Translucent HP, Prayer Flasks & Minimal Stats (No bulky box!) -->
+      <div class="pointer-events-auto shrink-0 flex items-start gap-2.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+        <button onclick="openNameModal()" class="w-11 h-11 rounded-full border border-sky-200/65 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center hover:border-amber-300 transition-colors shrink-0" title="點擊更改角色名稱">
           <span id="hud-level" class="text-[11px] font-black text-amber-200 leading-none">Lv.1</span>
-          <span id="hud-collected" class="text-[8px] font-bold text-sky-200 leading-tight mt-0.5">藥典1/15</span>
-        </div>
-        <div class="w-40 sm:w-48 space-y-0.5">
-          <div class="flex items-center justify-between text-[10px] leading-none gap-1">
-            <button onclick="openNameModal()" class="font-bold text-slate-100 hover:text-amber-200 truncate flex items-center gap-1 max-w-[96px] sm:max-w-[116px] text-left" title="點擊更改角色名稱">
-              <span id="hud-player-name" class="truncate">白袍藥師</span>
-              <span class="text-[9px] text-amber-300/90 shrink-0">✎</span>
-            </button>
-            <span id="hud-hp-text" class="font-bold text-sky-200 shrink-0">100/100</span>
+          <span id="hud-collected" class="text-[8px] font-bold text-sky-200 leading-tight mt-0.5">1/15</span>
+        </button>
+        <div class="w-44 sm:w-56 pt-0.5 space-y-1">
+          <div class="flex items-baseline justify-between text-[10px] leading-none gap-2">
+            <span id="hud-player-name" class="font-bold text-slate-100 tracking-wide truncate max-w-[110px]">白袍藥師</span>
+            <span id="hud-hp-text" class="font-bold text-rose-100/95 text-[10px] shrink-0">100/100</span>
           </div>
-          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-500/40">
-            <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-sky-200 via-white to-sky-100 transition-all duration-150" style="width:100%"></div>
+          <!-- Slender Ender Lilies Crimson-Ivory HP Gauge -->
+          <div class="w-full h-2 bg-slate-950/80 rounded-full overflow-hidden border border-slate-300/35 shadow-[0_0_10px_rgba(0,0,0,0.75)]">
+            <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-500 via-rose-300 to-amber-100 transition-all duration-150" style="width:100%"></div>
           </div>
-          <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-amber-400/30" title="經驗值進度">
-            <div id="hud-exp-bar" class="h-full bg-gradient-to-r from-amber-400 via-yellow-200 to-amber-300 transition-all duration-200" style="width:0%"></div>
+          <div class="w-full h-[3px] bg-slate-950/75 rounded-full overflow-hidden" title="經驗值進度">
+            <div id="hud-exp-bar" class="h-full bg-gradient-to-r from-amber-400 via-yellow-200 to-amber-200 transition-all duration-200" style="width:0%"></div>
           </div>
-          <div class="flex items-center justify-between text-[9px] leading-none pt-0.5">
-            <div id="hud-pills" class="flex items-center gap-0.5"></div>
-            <span id="hud-room-short" class="text-teal-300 font-bold truncate max-w-[88px]">1-1 祈禱藥局中庭</span>
-          </div>
-          <div class="flex items-center justify-between text-[9px] leading-none text-slate-300 font-bold pt-0.5">
+          <div class="flex items-center justify-between text-[10px] leading-none pt-0.5 gap-2">
             <div class="flex items-center gap-1.5">
-              <span class="text-rose-200">⚔️<span id="hud-atk">10</span></span>
-              <span class="text-sky-200">🛡️<span id="hud-def">2</span></span>
+              <div id="hud-pills" class="flex items-center gap-0.5" title="祈禱治癒藥劑 [F]"></div>
+              <span class="text-slate-300/80 text-[9px] font-bold">[F]</span>
             </div>
-            <span class="text-amber-200">🪙<span id="hud-coins">60</span></span>
+            <div class="flex items-center gap-2 text-[9px] font-bold text-slate-200/90">
+              <span>⚔️<span id="hud-atk">10</span></span>
+              <span>🛡️<span id="hud-def">2</span></span>
+              <span class="text-amber-200">🪙<span id="hud-coins">60</span></span>
+            </div>
           </div>
+          <div id="hud-room-short" class="text-[9px] font-bold text-teal-200/90 tracking-wide truncate">1-1 祈禱藥局中庭</div>
           <div id="hud-clinical-gauges" class="hidden pt-0.5 space-y-0.5">
             <div class="flex items-center gap-1 text-[8px]">
               <span class="text-amber-300 w-8">腎毒性</span>
-              <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="flex-1 h-1.5 bg-slate-900/90 rounded-full overflow-hidden">
                 <div id="hud-renal-bar" class="h-full bg-amber-400 transition-all" style="width:0%"></div>
               </div>
             </div>
             <div class="flex items-center gap-1 text-[8px]">
               <span class="text-fuchsia-300 w-8">菌失衡</span>
-              <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="flex-1 h-1.5 bg-slate-900/90 rounded-full overflow-hidden">
                 <div id="hud-flora-bar" class="h-full bg-fuchsia-400 transition-all" style="width:0%"></div>
               </div>
             </div>
@@ -379,35 +465,46 @@
         </div>
       </div>
 
-      <!-- Top-Center: Difficulty + Shop + Audio + Sprite Import + Menu -->
-      <div class="flex items-center gap-1 pointer-events-auto relative shrink-0">
-        <div class="gothic-panel rounded-lg p-0.5 flex items-center text-[10px]">
-          <button id="diff-intern" onclick="setDifficulty('intern')" class="px-2 py-1 rounded-md font-bold bg-sky-500/35 text-sky-100 border border-sky-300/60">實習生</button>
-          <button id="diff-pgy" onclick="setDifficulty('pgy')" class="px-2 py-1 rounded-md text-slate-300 hover:text-white">PGY</button>
-          <button id="diff-icu" onclick="setDifficulty('icu')" class="px-2 py-1 rounded-md text-slate-300 hover:text-white">ICU</button>
-        </div>
-        <button id="btn-hd-toggle" onclick="toggleHDVisuals()" class="gothic-btn px-2 py-1.5 rounded-lg text-[10px] font-bold border-indigo-300/65 text-indigo-100" title="切換 Ender Lilies 3D 光影輝光 (高畫質/省電)">✨ 3D光影</button>
-        <button onclick="openShopModal()" class="gothic-btn px-2 py-1.5 rounded-lg text-[10px] font-bold border-emerald-300/65 text-emerald-100">🏪 商店</button>
-        <button onclick="openAudioModal()" class="gothic-btn px-2 py-1.5 rounded-lg text-[10px] font-bold border-sky-300/60 text-sky-100">🎵 音效</button>
-        <button onclick="openSpriteModal()" class="gothic-btn px-2 py-1.5 rounded-lg text-[10px] font-bold border-amber-300/60 text-amber-100">🖼️ 原圖</button>
+      <!-- Top-Right: Minimalist Organ Radar Minimap + Single Compact Menu Drawer -->
+      <div class="flex items-start gap-1.5 pointer-events-auto relative shrink-0">
+        <button onclick="openLoadoutModal()" class="gothic-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold border-sky-300/55 text-sky-100" title="開啟藥典精靈編成 (C)">✨ 編成 [C]</button>
         <button onclick="toggleMenuDrawer()" class="gothic-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-white">☰ 選單</button>
-        <div id="menu-drawer" class="hidden absolute top-full right-0 mt-1.5 w-[316px] sm:w-[356px] max-w-[92vw] max-h-[64vh] overflow-y-auto gothic-panel rounded-xl p-2 z-50 text-[10px] sm:text-[11px] shadow-2xl">
+        <button onclick="openWorldMapModal()" class="gothic-panel rounded-xl px-2 py-1.5 shrink-0 text-left hover:border-teal-300/80 transition-colors" title="點擊展開 8 大器官 48 區全圖與淋巴傳送 (M)">
+          <div class="flex items-center justify-between text-[9px] text-slate-300 mb-1 gap-2">
+            <span id="minimap-region-lbl" class="font-bold text-teal-200 truncate">🗺️ 表皮藥局 [M]</span>
+            <span class="text-cyan-300 font-bold shrink-0" id="hud-lymph-cnt">🌿 1/8</span>
+          </div>
+          <div id="minimap-grid" class="relative w-[132px] h-[44px]"></div>
+        </button>
+
+        <!-- Clean Pause / System Menu Drawer (All secondary tools neatly tucked here!) -->
+        <div id="menu-drawer" class="hidden absolute top-full right-0 mt-1.5 w-[320px] sm:w-[360px] max-w-[92vw] max-h-[68vh] overflow-y-auto gothic-panel rounded-xl p-2.5 z-50 text-[10px] sm:text-[11px] shadow-2xl space-y-2">
+          <div class="flex items-center justify-between gap-1 bg-slate-950/70 rounded-lg p-1 border border-slate-600/35">
+            <span class="text-[10px] font-bold text-slate-300 pl-1.5">臨床難度</span>
+            <div class="flex items-center gap-0.5 text-[10px]">
+              <button id="diff-intern" onclick="setDifficulty('intern')" class="px-2 py-1 rounded-md font-bold bg-sky-500/35 text-sky-100 border border-sky-300/60">實習生</button>
+              <button id="diff-pgy" onclick="setDifficulty('pgy')" class="px-2 py-1 rounded-md text-slate-300 hover:text-white">PGY</button>
+              <button id="diff-icu" onclick="setDifficulty('icu')" class="px-2 py-1 rounded-md text-slate-300 hover:text-white">ICU</button>
+            </div>
+          </div>
           <div class="grid grid-cols-2 gap-1.5">
-            <button onclick="openWorldMapModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-teal-100 border-teal-300/60 truncate">🗺️ 器官大地圖 / 淋巴傳送</button>
+            <button onclick="openLoadoutModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-100 border-sky-300/60 truncate">✨ 藥典精靈編成 [C]</button>
+            <button onclick="openWorldMapModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-teal-100 border-teal-300/60 truncate">🗺️ 器官全圖 / 傳送 [M]</button>
             <button onclick="openShopModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-emerald-100 border-emerald-300/50 truncate">🏪 藥局商店與裝備</button>
-            <button onclick="openNameModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-100 border-amber-300/50 truncate">✏️ 更改角色名稱</button>
-            <button id="btn-cam-mode" onclick="toggleCameraMode()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-100 truncate">🎥 視角：HD-2D 置中</button>
-            <button id="btn-btn-size" onclick="cycleButtonSize()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-200 truncate">🎛️ 按鍵大小：大</button>
             <button onclick="openCodexModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-200 truncate">📖 15靈抗菌譜圖鑑</button>
+            <button onclick="openAudioModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-100 border-sky-300/50 truncate">🎵 音效與教堂混響</button>
+            <button onclick="openSpriteModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-100 border-amber-300/50 truncate">🖼️ 原圖與雲端同步</button>
+            <button id="btn-hd-toggle" onclick="toggleHDVisuals()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-indigo-100 border-indigo-300/55 truncate">✨ 3D光影</button>
+            <button id="btn-touch-toggle" onclick="toggleTouchControls()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-100 border-amber-300/50 truncate">📱 觸控按鍵：自動</button>
+            <button onclick="openNameModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-slate-200 truncate">✏️ 更改角色名稱</button>
+            <button id="btn-cam-mode" onclick="toggleCameraMode()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-100 truncate">🎥 視角：HD-2D 置中</button>
             <button onclick="unlockAllDrugs(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-emerald-200 border-emerald-400/40 truncate">🔓 解鎖全 15 位精靈</button>
             <button onclick="lightAllLymphNodes(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-cyan-200 border-cyan-400/40 truncate">🌿 點亮全 8 區淋巴節點</button>
             <button onclick="summonTestCdiff(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-fuchsia-200 border-fuchsia-400/50 truncate">👹 測試召喚 C.diff</button>
             <button onclick="triggerTestDeath(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-rose-200 border-rose-400/60 truncate">💀 測試死亡畫面</button>
-            <button onclick="enterFullscreenLandscape(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-slate-100 truncate">📱 全螢幕橫向</button>
-            <button onclick="toggleForcedLandscape(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-slate-200 truncate">🔄 強制橫向 90°</button>
+            <button id="btn-btn-size" onclick="cycleButtonSize()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-slate-200 truncate">🎛️ 觸控大小：大</button>
             <button onclick="resetGame(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-slate-300 border-slate-500/40 truncate">↺ 重置遊戲</button>
             <button onclick="exportAssetPack(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-teal-200 border-teal-400/50 truncate">💾 備份圖檔與音效</button>
-            <button onclick="exportRenamedSpritesZip(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-emerald-200 border-emerald-400/55 truncate">📦 匯出改名PNG (.zip)</button>
             <label class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-200 border-amber-400/50 truncate cursor-pointer flex items-center">
               📂 還原素材包 (.json)
               <input type="file" accept=".json,application/json" class="hidden" onchange="importAssetPack(this); toggleMenuDrawer(false);" />
@@ -415,20 +512,11 @@
           </div>
         </div>
       </div>
-
-      <!-- Top-Right: 8-Region 120-Room Organ Radar Minimap (Click or Press M to Expand) -->
-      <button onclick="openWorldMapModal()" class="gothic-panel rounded-xl px-2 py-1.5 pointer-events-auto shrink-0 text-left hover:border-teal-300/80 transition-colors" title="點擊展開 8 大器官 120 房全圖與淋巴傳送 (M)">
-        <div class="flex items-center justify-between text-[9px] text-slate-300 mb-1 gap-2">
-          <span id="minimap-region-lbl" class="font-bold text-teal-200 truncate">🗺️ 表皮藥局 [M]</span>
-          <span class="text-cyan-300 font-bold shrink-0" id="hud-lymph-cnt">🌿 1/8</span>
-        </div>
-        <div id="minimap-grid" class="relative w-[144px] h-[54px]"></div>
-      </button>
     </div>
 
     <!-- SERENE RESTING BANNER -->
     <div id="rest-banner" class="hidden absolute top-[62px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-4 py-1.5 rounded-full gothic-panel border-amber-300/60 text-center shadow-[0_0_24px_rgba(251,191,36,0.25)]">
-      <span class="text-[11px] sm:text-xs font-bold text-amber-100 tracking-wide">🪑 <span id="rest-player-name">白袍藥師</span> 正在藥局休息椅發呆… 體力與藥劑已補滿（推動搖桿／跳躍／互動起身）</span>
+      <span class="text-[11px] sm:text-xs font-bold text-amber-100 tracking-wide">🪑 <span id="rest-player-name">白袍藥師</span> 正在白百合長椅休憩… 體力與藥劑已補滿（按 C 編成精靈・移動或跳躍起身）</span>
     </div>
 
     <!-- LYMPHATIC CARRIER BANNER -->
@@ -457,12 +545,34 @@
     </div>
 
     <!-- ROOM / PICKUP BANNER -->
-    <div id="room-banner" class="opacity-0 transition-opacity duration-300 absolute top-[122px] left-1/2 -translate-x-1/2 z-20 pointer-events-none text-center px-4 py-1.5 rounded-xl gothic-panel border-sky-300/40">
+    <div id="room-banner" class="opacity-0 transition-opacity duration-300 absolute top-[116px] left-1/2 -translate-x-1/2 z-20 pointer-events-none text-center px-4 py-1.5 rounded-xl gothic-panel border-sky-300/40">
       <div id="room-banner-title" class="text-sm font-black text-white tracking-wider">1-1. 祈禱藥局中庭</div>
-      <div id="room-banner-desc" class="text-[10px] text-sky-200/90">靠近休息椅按 E 補滿狀態・旁邊藥局商店可購買裝備與補給</div>
+      <div id="room-banner-desc" class="text-[10px] text-sky-200/90">在白百合長椅休憩回復・向右展開表皮與八大器官的鎮魂旅程</div>
     </div>
 
-    <!-- BOTTOM-LEFT: ULTRA-SMOOTH VIRTUAL JOYSTICK -->
+    <!-- RIGHT-SIDE CALLIGRAPHIC COMBO COUNTER -->
+    <div id="combo-hud">
+      <div class="text-2xl sm:text-3xl font-black italic tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-white via-sky-200 to-amber-300 drop-shadow-[0_2px_10px_rgba(56,189,248,0.85)]">
+        <span id="combo-count-num">3</span> <span class="text-xs font-extrabold not-italic text-sky-200">HIT</span>
+      </div>
+      <div id="combo-bonus-txt" class="text-[10px] font-bold text-amber-200/95 tracking-widest drop-shadow">✦ 精準鎮魂連段 +6%</div>
+    </div>
+
+    <!-- BOTTOM-LEFT: ENDER LILIES SIGNATURE 3-SLOT SPIRIT LOADOUT CLUSTER (J / K / L + Set I/II) -->
+    <div id="ender-spirit-hud">
+      <div id="skill-bar" class="flex items-end gap-2.5"></div>
+      <div class="el-set-pill">
+        <button id="btn-set-swap" onclick="toggleLoadoutSet()" class="gothic-btn px-2 py-1 rounded-lg text-[10px] font-black text-amber-200 border-amber-300/55" title="切換雙靈組 (R / Tab)">靈組 I [R]</button>
+        <button onclick="openLoadoutModal()" class="gothic-btn px-2 py-0.5 rounded-lg text-[9px] font-bold text-slate-300 hover:text-white" title="自訂精靈配置 (C)">編成 [C]</button>
+      </div>
+    </div>
+
+    <!-- WHISPER-QUIET DESKTOP KEYBIND GUIDE -->
+    <div id="keybind-whisper">
+      A/D 移動・Space 跳・Shift 衝刺・<span class="text-sky-200 font-bold">J / K / L 召喚三精靈</span>・S+J 下墜斬・Q 格擋・R 切靈組・C 編成・F 吃藥・E 互動
+    </div>
+
+    <!-- BOTTOM-LEFT: VIRTUAL JOYSTICK (Auto-hidden on Desktop, Shown on Touch/Toggle) -->
     <div id="joy-zone">
       <div id="joy-ring">
         <div id="joy-arr-up" class="joy-arrow absolute top-1.5 left-1/2 -translate-x-1/2 text-[9px] text-slate-300/75 font-bold">跳躍</div>
@@ -473,12 +583,7 @@
       </div>
     </div>
 
-    <!-- BOTTOM-CENTER: 8 CIRCULAR ANTIBIOTIC SLOTS -->
-    <div id="skill-dock-wrap">
-      <div id="skill-bar" class="gothic-panel rounded-2xl px-2 py-1.5 grid grid-cols-8 gap-1"></div>
-    </div>
-
-    <!-- BOTTOM-RIGHT: ZERO-OVERLAP FIXED-LAYOUT ACTION CLUSTER -->
+    <!-- BOTTOM-RIGHT: TOUCH ACTION CLUSTER (Auto-hidden on Desktop, Shown on Touch/Toggle) -->
     <div id="action-cluster">
       <button id="btn-interact" onpointerdown="triggerInteract(); event.stopPropagation();">
         <span class="text-[11px] font-black leading-none">互動</span>
@@ -500,19 +605,43 @@
         <span class="text-[11px] font-black leading-none">跳躍</span>
         <span class="text-[8px] text-slate-300 mt-0.5">W</span>
       </button>
-      <button id="btn-atk" onpointerdown="triggerAttack(); event.stopPropagation();">
-        <span class="text-[13px] font-black leading-tight">召喚攻擊</span>
+      <button id="btn-atk" onpointerdown="triggerSlotAttack(0); event.stopPropagation();">
+        <span class="text-[13px] font-black leading-tight">主靈斬</span>
         <span id="atk-drug-label" class="text-[9px] font-extrabold text-slate-900 bg-white/70 px-1.5 rounded-full mt-0.5">Cefazolin</span>
       </button>
     </div>
 
-    <!-- 120-ROOM ORGAN WORLD MAP & LYMPHATIC FAST-TRAVEL MODAL -->
+    <!-- ENDER LILIES SPIRIT LOADOUT MODAL (2 Sets × 3 Slots = 6 Instant-Access Spirits) -->
+    <div id="loadout-modal" class="hidden absolute inset-0 z-40 bg-slate-950/88 backdrop-blur-md flex items-center justify-center modal-backdrop-safe">
+      <div class="gothic-panel modal-shell rounded-2xl w-full max-w-4xl border-sky-300/50 shadow-[0_0_40px_rgba(56,189,248,0.22)]">
+        <div class="px-4 py-2.5 border-b border-slate-500/30 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-black text-sky-100">✨ 藥典精靈編成（Ender Lilies 雙靈組 × 3 槽系統）</h2>
+            <p class="text-[10px] text-slate-300">戰鬥中以 <b class="text-sky-200">J / K / L</b> 獨立冷卻自由穿插施放三位精靈，並以 <b class="text-amber-200">R</b> 瞬切【靈組 I ⇄ 靈組 II】</p>
+          </div>
+          <button onclick="closeLoadoutModal()" class="gothic-btn w-7 h-7 rounded-full text-xs font-bold">✕</button>
+        </div>
+        <div class="p-3 modal-scroll space-y-3">
+          <div id="loadout-sets-wrap" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          <div>
+            <div class="text-[11px] font-bold text-amber-200 mb-1.5">已解鎖抗生素精靈（先點擊上方槽位，再點擊下方精靈即可裝備）</div>
+            <div id="loadout-roster-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+          </div>
+        </div>
+        <div class="px-4 py-2 bg-slate-950/85 border-t border-slate-500/25 flex items-center justify-between text-[10px] text-slate-300">
+          <span>提示：近戰主靈建議放 [J]，追蹤／範圍副靈放 [K] 與 [L]，可同時施放打出連攜！</span>
+          <button onclick="closeLoadoutModal()" class="gothic-btn px-4 py-1 rounded-lg font-bold text-white">完成編成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 48-ZONE ORGAN WORLD MAP & LYMPHATIC FAST-TRAVEL MODAL -->
     <div id="worldmap-modal" class="hidden absolute inset-0 z-40 bg-slate-950/88 backdrop-blur-md flex items-center justify-center modal-backdrop-safe">
       <div class="gothic-panel modal-shell rounded-2xl w-full max-w-5xl border-teal-400/50 shadow-[0_0_40px_rgba(20,184,166,0.22)]">
         <div class="px-4 py-2.5 border-b border-slate-500/30 flex items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm sm:text-base font-black text-teal-200">🗺️ 生命聖殿・8 大器官 120 房連通全圖（淋巴傳送網）</h2>
-            <p class="text-[10px] text-slate-300">每大區第 1 小區設有「🌿 淋巴節點」，首次抵達點亮後即可點擊發光節點，搭乘淋巴液流跨區傳送</p>
+            <h2 class="text-sm sm:text-base font-black text-teal-200">🗺️ 生命聖殿・8 大器官 48 區連貫立體全圖（淋巴傳送網）</h2>
+            <p class="text-[10px] text-slate-300">每大區起點設有「🌿 淋巴節點」與休息長椅，點亮後點擊節點即可搭乘淋巴液流跨區傳送</p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button onclick="lightAllLymphNodes()" class="gothic-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-cyan-200 border-cyan-400/50">🌿 點亮全區 (測試)</button>
@@ -530,7 +659,7 @@
           <div id="map-seals-status" class="font-bold text-rose-200">器官 Boss 淨化進度：0/9</div>
         </div>
         <div id="worldmap-scroll" class="relative w-full modal-scroll bg-slate-950/92 overflow-auto p-3 cursor-grab">
-          <div id="worldmap-canvas" class="relative w-[1560px] h-[640px] shrink-0 rounded-xl border border-slate-700/60 bg-[radial-gradient(circle_at_50%_45%,rgba(30,41,59,0.52),rgba(7,11,20,0.98))]"></div>
+          <div id="worldmap-canvas" class="relative w-[1120px] h-[520px] shrink-0 rounded-xl border border-slate-700/60 bg-[radial-gradient(circle_at_50%_45%,rgba(30,41,59,0.52),rgba(7,11,20,0.98))]"></div>
         </div>
         <div class="px-4 py-2 bg-slate-950/85 border-t border-slate-500/25 flex items-center justify-between text-[10px] text-slate-300">
           <span id="worldmap-hover-info">點擊發光的「🌿 淋巴節點」即可讓淋巴液流載送前往該器官區域</span>
@@ -558,7 +687,7 @@
             <div id="death-killer-tip" class="text-slate-200 leading-relaxed text-[11px]"></div>
           </div>
           <div class="grid grid-cols-4 gap-1.5 pt-1.5 border-t border-slate-700/60 text-center">
-            <div class="bg-slate-950/70 rounded-lg py-1 px-1"><div class="text-[9px] text-slate-400">已探索房間</div><div id="death-stat-rooms" class="text-xs font-black text-sky-200">1/120</div></div>
+            <div class="bg-slate-950/70 rounded-lg py-1 px-1"><div class="text-[9px] text-slate-400">已探索房間</div><div id="death-stat-rooms" class="text-xs font-black text-sky-200">1/48</div></div>
             <div class="bg-slate-950/70 rounded-lg py-1 px-1"><div class="text-[9px] text-slate-400">已解鎖藥典</div><div id="death-stat-drugs" class="text-xs font-black text-amber-200">1/15</div></div>
             <div class="bg-slate-950/70 rounded-lg py-1 px-1"><div class="text-[9px] text-slate-400">完美格擋</div><div id="death-stat-parries" class="text-xs font-black text-teal-200">0</div></div>
             <div class="bg-slate-950/70 rounded-lg py-1 px-1"><div class="text-[9px] text-slate-400">擊敗病菌</div><div id="death-stat-kills" class="text-xs font-black text-emerald-200">0</div></div>
@@ -866,11 +995,11 @@
   </script>
 
   <!-- MODULAR DATA, PAINTERLY HD-2D VISUALS & STUDIO SFX FILES (External-first with Cache Busting + Built-in Full Fallback) -->
-  <script src="./data_entities.js?v=20261227" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
-  <script src="./data_world.js?v=20261227" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
-  <script src="./visuals_3d.js?v=20261227b" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
-  <script src="./combat_vfx_3d.js?v=20261227b" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
-  <script src="./audio_sfx.js?v=20261227b" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
+  <script src="./data_entities.js?v=20261227d" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
+  <script src="./data_world.js?v=20261227d" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
+  <script src="./visuals_3d.js?v=20261227e" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
+  <script src="./combat_vfx_3d.js?v=20261227d" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
+  <script src="./audio_sfx.js?v=20261227d" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
   <script>
     if (!window.REQUIEM_ENTITIES) {
       console.info('[Requiem] 啟用內建 data_entities 完整備援資料');
@@ -1475,7 +1604,7 @@
 })(typeof window !== 'undefined' ? window : globalThis);
 
     }
-    if (!window.REQUIEM_WORLD || window.REQUIEM_WORLD.schemaVersion !== 2) {
+    if (!window.REQUIEM_WORLD || (window.REQUIEM_WORLD.schemaVersion || 0) < 2) {
       console.info('[Requiem] 啟用內建 data_world v2（8大器官解剖分枝 120 房全圖）');
 // =============================================================================
 // 《白袍鎮魂曲：抗菌譜探險》 模組二 v2：8 大器官解剖分枝 × 15 小區 (120 房) 無縫世界地圖
@@ -2839,6 +2968,7 @@
     // =========================================================================
     var rqScene, rqCamera, rqRenderer, roomGroup, fxGroup, rainPoints, lanternLight, benchLampLight, pillMesh, droppedLantern, lymphCocoonMesh;
     let camX = 10, camY = 3.2, camZoom = 0, camMode = 'standard';
+    let camKickX = 0, camPunchZoom = 0;
     let activeEnemies = [], activePickups = [], activePortals = [], activeLymphNodeObj = null, activeProjectiles = [], activePlayerProj = [], activeDotFields = [], activeHazards = [], activeBeams = [], activeParticles = [], activeSpirits = [], activeFloating = [];
     let currentRoomId = 1;
     let currentShopTab = 'equip';
@@ -2848,6 +2978,12 @@
       difficulty: 'intern',
       unlocked: new Set(['cefazolin']),
       selectedDrug: 'cefazolin',
+      loadout: [['cefazolin', null, null], [null, null, null]],
+      activeSet: 0,
+      loadoutEditTarget: { setIdx: 0, slotIdx: 0 },
+      comboCount: 0,
+      comboTimer: 0,
+      touchMode: 'auto', // 'auto' | 'on' | 'off'
       visitedRooms: new Set([1]),
       clearedRooms: new Set(),
       litLymphNodes: new Set(['lymph_skin']),
@@ -2866,6 +3002,7 @@
 
     const player = {
       x: 10, y: 0, vx: 0, vy: 0, facing: 1,
+      safeX: 10, safeY: 0,
       level: 1, exp: 0, expToNext: 100, coins: 60,
       baseMaxHp: 100, baseAtk: 10, baseDef: 2, bonusPills: 0,
       ownedItems: new Set(),
@@ -2873,13 +3010,15 @@
       hp: 100, maxHp: 100, pills: 3, maxPills: 3,
       grounded: true, jumpsLeft: 2, dropTimer: 0,
       airHoverTimer: 0, airHoverCount: 0,
-      dashTimer: 0, dashCd: 0, dashGhostTimer: 0, dashRecoverTimer: 0, invuln: 0,
+      dashTimer: 0, dashCd: 0, dashGhostTimer: 0, dashRecoverTimer: 0, dashAttackWindow: 0, invuln: 0,
       parryTimer: 0, parryCd: 0,
       healTimer: 0, healSwallowed: false,
       isResting: false, restHopTimer: 0, restStartX: 0, restStartY: 0, restBubbleTimer: 0, restFireflyTimer: 0,
       isDead: false, deathTimer: 0, deathScreenShown: false,
       renal: 0, flora: 0, meropenemLeft: 3,
-      cooldowns: {}, attackAnim: 0, cezCombo: 0, cezComboTimer: 0,
+      cooldowns: {}, attackAnim: 0, attackImpulseVx: 0, attackLean: 0, attackSquash: 0,
+      plungeActive: false, plungeDrug: null,
+      cezCombo: 0, cezComboTimer: 0,
       currentPose: 'player',
       mesh: null, shadow: null, parryMesh: null
     };
@@ -3526,15 +3665,25 @@
 
       checkRoomCleared(roomId);
 
-      player.x = spawnX; player.y = 0; player.vx = 0; player.vy = 0;
+      let spawnY = 0;
+      if (room.solids) {
+        for (let i = 0; i < room.solids.length; i++) {
+          const s = room.solids[i];
+          if (Math.abs(spawnX - s.x) <= s.w / 2 + 0.45 && s.h > spawnY) spawnY = s.h;
+        }
+      }
+      player.x = spawnX; player.y = spawnY; player.vx = 0; player.vy = 0;
+      player.safeX = spawnX; player.safeY = spawnY;
       player.airHoverTimer = 0; player.airHoverCount = 0;
       player.dashTimer = 0; player.dashRecoverTimer = 0;
+      player.plungeActive = false; player.attackImpulseVx = 0;
       if (startSeated && room.benchX) {
         enterRestMode(true);
       } else {
         exitRestMode(true);
       }
       camX = player.x;
+      camY = player.y * 0.62 + 3.4;
       document.getElementById('hud-room-short').textContent = room.short;
       document.getElementById('world-action-prompt').classList.add('hidden');
       if (!startSeated && !silentBanner) showBanner(room.name, room.desc);
@@ -3741,6 +3890,31 @@
       'ceftriaxone', 'cefepime', 'doxycycline', 'augmentin'
     ]);
 
+    const MELEE_LUNGE_STYLES = new Set([
+      'sword_combo3', 'twin_shield_wave', 'gale_twin_dash', 'comet_drill_lance', 'silver_wing_vortex'
+    ]);
+
+    function updateComboHUD(pop = false) {
+      const hud = document.getElementById('combo-hud');
+      const num = document.getElementById('combo-count-num');
+      const bonus = document.getElementById('combo-bonus-txt');
+      if (!hud || !num || !bonus) return;
+      if (game.comboCount >= 2 && game.comboTimer > 0) {
+        num.textContent = game.comboCount;
+        const pct = Math.min(24, (game.comboCount - 1) * 2);
+        bonus.textContent = game.comboCount >= 8
+          ? `✦ 鎮魂狂潮連段 +${pct}%`
+          : `✦ 精準鎮魂連段 +${pct}%`;
+        hud.classList.add('visible');
+        if (pop) {
+          hud.classList.add('pop');
+          setTimeout(() => hud.classList.remove('pop'), 110);
+        }
+      } else {
+        hud.classList.remove('visible');
+      }
+    }
+
     function applyAntibioticHit(drug, e, dmgMult = 1.0, showImmune = true) {
       if (!activeEnemies.includes(e)) return false;
       if (drug.id === 'metronidazole' && e.stealth && !e.revealed) {
@@ -3750,11 +3924,37 @@
       const room = ROOMS[currentRoomId];
       const res = evaluateAntibiotic(drug.id, e.type, room?.regionId || 1);
       if (res.eff) {
+        // Increment Ender Lilies Combo Chain & Damage Bonus
+        game.comboCount = (game.comboTimer > 0 ? game.comboCount : 0) + 1;
+        game.comboTimer = 2.8;
+        const comboMult = 1 + Math.min(0.24, (game.comboCount - 1) * 0.02);
+        updateComboHUD(true);
+
         const st = getPlayerStats();
         const bbbPenalty = (room?.bbbShield && !['ceftriaxone', 'meropenem', 'linezolid', 'cefepime'].includes(drug.id)) ? 0.45 : 1.0;
-        const dmg = Math.max(1, Math.round(drug.dmg * st.atkMult * (res.mult || 1) * dmgMult * bbbPenalty * (e.stunTimer > 0 ? 1.35 : 1)));
+        const dmg = Math.max(1, Math.round(drug.dmg * st.atkMult * (res.mult || 1) * dmgMult * comboMult * bbbPenalty * (e.stunTimer > 0 ? 1.35 : 1)));
+        const isHeavy = (dmgMult >= 1.12 || (res.mult || 1) >= 1.3 || e.stunTimer > 0);
         playSFX('hit_enemy');
-        spawnBurst(e.x, e.y + e.h * 0.5, drug.hex, 7);
+
+        // Visceral Hit-Feel: micro hit-stop, directional camera kick, zoom-punch & directional knockback!
+        const pushDir = (e.x >= player.x ? 1 : -1);
+        game.hitstop = Math.max(game.hitstop, isHeavy ? 0.048 : 0.026);
+        game.shake = Math.max(game.shake, isHeavy ? 0.24 : 0.11);
+        camKickX = pushDir * (isHeavy ? 0.68 : 0.34);
+        camPunchZoom = Math.min(0.85, camPunchZoom + (isHeavy ? 0.42 : 0.16));
+        if (!e.isBoss) e.vx = pushDir * (isHeavy ? 6.8 : 3.6);
+
+        // Directional hit-sparks + impact slash cross
+        spawnBurst(e.x, e.y + e.h * 0.5, drug.hex, isHeavy ? 12 : 8);
+        const hitCross = new THREE.Mesh(
+          new THREE.PlaneGeometry(isHeavy ? 2.6 : 1.75, isHeavy ? 0.20 : 0.13),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        hitCross.position.set(e.x, e.y + e.h * 0.5, 0.46);
+        hitCross.rotation.z = (Math.random() - 0.5) * 1.4;
+        fxGroup.add(hitCross);
+        activeParticles.push({ mesh: hitCross, life: 0.14, maxLife: 0.14, vx: pushDir * 2.4, vy: 0.8, grow: 2.2 });
+
         const bbbNote = bbbPenalty < 1 ? ' (血腦屏障減傷)' : '';
         spawnFloat(e.x, e.y + e.h + 0.4, `-${dmg} ${res.note}${bbbNote}`, drug.color);
         damageEnemy(e, dmg, SHIELD_BREAKER_DRUGS.has(drug.id));
@@ -3814,25 +4014,93 @@
       return sp;
     }
 
-    function triggerAttack() {
+    // Ender Lilies 3-Slot Casting: J (slot 0), K (slot 1), L (slot 2) with independent cooldowns!
+    function triggerSlotAttack(slotIdx) {
+      const curSet = game.loadout[game.activeSet] || game.loadout[0];
+      const drugId = curSet[slotIdx];
+      if (!drugId || !game.unlocked.has(drugId)) {
+        if (slotIdx > 0) {
+          spawnFloat(player.x, player.y + 2.35, `槽位 [${['J', 'K', 'L'][slotIdx]}] 尚未裝備精靈（按 C 編成）`, '#94a3b8');
+        }
+        return;
+      }
+      game.selectedDrug = drugId;
+      triggerAttack(drugId, slotIdx);
+    }
+
+    function triggerAttack(forcedDrugId = null, slotIdx = 0) {
       ensureAudio();
       if (player.isDead || player.healTimer > 0 || lymphWarp.active) return;
       if (player.isResting) exitRestMode();
-      const drugId = game.selectedDrug;
-      if (!game.unlocked.has(drugId)) return;
+      const drugId = forcedDrugId || (game.loadout[game.activeSet] && game.loadout[game.activeSet][0]) || game.selectedDrug;
+      if (!drugId || !game.unlocked.has(drugId)) return;
       const drug = DRUGS.find(d => d.id === drugId);
+      if (!drug) return;
       if ((player.cooldowns[drugId] || 0) > 0) return;
       if (drugId === 'meropenem' && player.meropenemLeft <= 0) {
         spawnFloat(player.x, player.y + 2.4, 'Meropenem 次數用盡・請回休息椅補充', '#fb7185');
         return;
       }
 
+      const dir = player.facing;
+      const style = drug.attackStyle || 'sword_combo3';
+      const isMelee = MELEE_LUNGE_STYLES.has(style);
+
+      // Special Move 1: Aerial Down-Plunge Slam (S + J while airborne!)
+      if (slotIdx === 0 && !player.grounded && player.y > 1.1 && (keys['s'] || keys['arrowdown'])) {
+        player.cooldowns[drugId] = Math.max(0.32, drug.cd);
+        player.plungeActive = true;
+        player.plungeDrug = drug;
+        player.vy = -26.5;
+        player.attackImpulseVx = dir * 4.5;
+        player.attackAnim = 0.35;
+        player.attackSquash = 1.0;
+        playSFX('atk_' + drugId);
+        spawnAnimatedSpirit(drug.spiritKey, { x: player.x, y: player.y + 1.0, life: 0.36, size: 3.1, vx: dir * 2, vy: -14, hex: drug.hex });
+        spawnFloat(player.x, player.y + 2.4, '✦ 銀月墜落斬!', '#7dd3fc');
+        renderSkillBar();
+        return;
+      }
+
+      // Special Move 2: Dash-Cancel / Dash-Strike (Attacking during or right after Dash!)
+      const isDashStrike = (player.dashTimer > 0 || player.dashAttackWindow > 0);
+      if (isDashStrike) {
+        player.dashTimer = 0;
+        player.dashAttackWindow = 0;
+        player.attackImpulseVx = dir * 16.5;
+        player.attackLean = -dir * 0.30;
+        player.attackSquash = 1.0;
+        camKickX = dir * 0.45;
+        if (window.REQUIEM_3D) {
+          const dashArc = window.REQUIEM_3D.createSlashRibbon(2.4, 0.78, Math.PI * 1.15, 0xffffff, drug.hex);
+          dashArc.position.set(player.x + dir * 1.6, player.y + 1.35, 0.44);
+          if (dir < 0) dashArc.scale.x = -1;
+          fxGroup.add(dashArc);
+          activeParticles.push({ mesh: dashArc, life: 0.24, maxLife: 0.24, vx: dir * 10, vy: 0, spinZ: -dir * 8, grow: 1.6 });
+        }
+        spawnFloat(player.x + dir * 1.1, player.y + 2.55, '✦ 疾風突刺!', '#7dd3fc');
+      } else {
+        // Standard Kinetic Protagonist Motion: crisp forward lunge on melee, agile recoil on ranged/heavy!
+        player.attackImpulseVx = isMelee ? (dir * 9.8) : (-dir * 3.8);
+        player.attackLean = isMelee ? (-dir * 0.22) : (dir * 0.12);
+        player.attackSquash = isMelee ? 0.85 : 0.55;
+      }
+
+      // Lantern Summon Pulse Wave right around the White Coat Pharmacist's hand!
+      const castRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.28, 0.52, 20),
+        new THREE.MeshBasicMaterial({ color: drug.hex, transparent: true, opacity: 0.78, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      castRing.position.set(player.x + dir * 0.72, player.y + 1.28, 0.36);
+      fxGroup.add(castRing);
+      activeParticles.push({ mesh: castRing, life: 0.22, maxLife: 0.22, vx: dir * 2.0, vy: 0.2, grow: 3.6 });
+
       player.cooldowns[drugId] = drug.cd;
       player.attackAnim = 0.28;
       if (!player.grounded || player.y > 0.08) {
         if (player.airHoverCount < 3) {
           player.airHoverTimer = 0.34;
-          player.vy = player.vy < 0 ? 1.4 : Math.min(player.vy, 2.2);
+          player.vy = player.vy < 0 ? 1.6 : Math.min(player.vy, 2.4);
           player.airHoverCount++;
         } else {
           player.airHoverTimer = 0.16;
@@ -3850,6 +4118,11 @@
       if (drugId === 'meropenem') player.meropenemLeft--;
       playSFX('atk_' + drugId);
 
+      // Wrap applyAntibioticHit when dash-striking for +28% Dash-Strike bonus damage!
+      const hitFn = isDashStrike
+        ? (dr, en, mult = 1.0, showImm = true) => applyAntibioticHit(dr, en, mult * 1.28, showImm)
+        : applyAntibioticHit;
+
       if (game.difficulty !== 'intern' && drug.toxType) {
         const toxMult = 1 - getPlayerStats().toxResist;
         const inc = (drug.toxAmt || 16) * (game.difficulty === 'icu' ? 1.45 : 1.0) * toxMult;
@@ -3862,10 +4135,8 @@
         }
       }
 
-      const dir = player.facing;
       const castRoomId = currentRoomId;
       const roomW = ROOMS[currentRoomId].width;
-      const style = drug.attackStyle || 'sword_combo3';
 
       // Helper: Draw a real multi-segment jagged 3D lightning bolt between two world points
       const spawnLightningArc = (x1, y1, x2, y2, hex, life = 0.22, segs = 6, jitter = 0.42) => {
@@ -3910,7 +4181,7 @@
         spriteTextures,
         getCurrentRoomId: () => currentRoomId,
         getRoom: () => ROOMS[currentRoomId],
-        spawnAnimatedSpirit, spawnBurst, spawnFloat, applyAntibioticHit, playSFX,
+        spawnAnimatedSpirit, spawnBurst, spawnFloat, applyAntibioticHit: hitFn, playSFX,
         spawnLightningArc, findNearestEnemy
       })) {
         renderSkillBar(); updateHUD();
@@ -4971,14 +5242,26 @@
         } else if (!player.isDead && !lymphWarp.active) {
           e.atkCd -= dt;
           if (e.state === 'idle') {
-            if (!player.isResting && Math.abs(dx) > (e.isBoss ? 5.5 : 3.2)) e.x += Math.sign(dx) * PATHOGENS[e.type].speed * 0.65 * dt;
-            if (e.flying) e.y = 2.6 + Math.sin(nowMs * 0.003 + e.x) * 0.6;
+            if (Math.abs(e.vx) > 0.15) {
+              e.x += e.vx * dt;
+              e.vx *= Math.pow(0.04, dt * 4);
+            }
+            if (!player.isResting && Math.abs(dx) > (e.isBoss ? 5.5 : 3.2)) {
+              const stepX = e.x + Math.sign(dx) * PATHOGENS[e.type].speed * 0.65 * dt;
+              const intoGap = !e.flying && (room.gaps || []).some(gp => stepX > gp.x1 - 0.6 && stepX < gp.x2 + 0.6);
+              if (!intoGap) e.x = stepX;
+            }
+            if (e.flying) e.y = 2.8 + Math.sin(nowMs * 0.003 + e.x) * 0.6;
             if (!player.isResting && e.atkCd <= 0 && Math.abs(dx) < (e.isBoss ? 18 : 11)) startEnemyAttack(e);
           } else if (e.state === 'windup') {
             e.stateTimer -= dt;
             if (e.stateTimer <= 0) executeEnemyAttack(e);
           } else if (e.state === 'acting') {
-            e.stateTimer -= dt; e.x += e.vx * dt; e.y = Math.max(0, e.y + e.vy * dt);
+            e.stateTimer -= dt;
+            const nextX = e.x + e.vx * dt;
+            const intoGap = !e.flying && (room.gaps || []).some(gp => nextX > gp.x1 - 0.4 && nextX < gp.x2 + 0.4);
+            if (!intoGap) e.x = nextX;
+            e.y = Math.max(0, e.y + e.vy * dt);
             if (e.diveArc) e.vy += 24 * dt;
             else if (!e.flying && e.y > 0) e.vy -= 22 * dt;
             if (Math.hypot(player.x - e.x, (player.y + 1) - (e.y + e.h * 0.5)) < (e.w * 0.5 + 0.6)) {
@@ -4992,12 +5275,20 @@
           }
         }
         e.x = Math.max(2.5, Math.min(room.width - 2.5, e.x));
+        // Keep ground enemies snapped neatly atop solid elevated stone terraces!
+        let floorY = 0;
+        if (!e.flying) {
+          for (const s of (room.solids || [])) {
+            if (Math.abs(e.x - s.x) <= s.w * 0.5 + 0.25) floorY = Math.max(floorY, s.h);
+          }
+          if (e.state === 'idle' || e.y < floorY) e.y = floorY;
+        }
         if (is3D && window.REQUIEM_3D) {
           window.REQUIEM_3D.updateEnemyRig(e, dt, nowMs);
         } else {
           e.mesh.position.set(e.x, e.y + e.h / 2, 0.1);
         }
-        e.shadow.position.set(e.x, 0.03, 0.1);
+        e.shadow.position.set(e.x, floorY + 0.03, 0.1);
       });
     }
 
@@ -5206,15 +5497,41 @@
       window.addEventListener('pointercancel', releaseJoy);
 
       window.addEventListener('contextmenu', (e) => { e.preventDefault(); triggerParry(); });
+      const normalizeGameKey = (e) => {
+        if (e.code) {
+          if (/^Key([A-Z])$/.test(e.code)) return e.code.slice(3).toLowerCase();
+          if (e.code === 'Space') return ' ';
+          if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') return 'shift';
+          if (e.code === 'Escape') return 'escape';
+          if (e.code === 'Tab') return 'tab';
+          if (e.code === 'Enter' || e.code === 'NumpadEnter') return 'enter';
+          if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown') return e.code.toLowerCase();
+        }
+        return (e.key || '').toLowerCase();
+      };
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
         ensureAudio();
-        const k = e.key.toLowerCase();
+        const k = normalizeGameKey(e);
         keys[k] = true;
+        if (k === 'escape') {
+          if (e.repeat) return;
+          closeLoadoutModal(); closeWorldMapModal(); closeShopModal(); closeNameModal(); closeAudioModal(); closeSpriteModal();
+          toggleMenuDrawer(false);
+          return;
+        }
         if (k === 'm') {
+          if (e.repeat) return;
           const wm = document.getElementById('worldmap-modal');
           if (wm.classList.contains('hidden')) openWorldMapModal();
           else closeWorldMapModal();
+          return;
+        }
+        if (k === 'c') {
+          if (e.repeat) return;
+          const lm = document.getElementById('loadout-modal');
+          if (lm && lm.classList.contains('hidden')) openLoadoutModal();
+          else closeLoadoutModal();
           return;
         }
         if (player.isDead || lymphWarp.active) return;
@@ -5222,29 +5539,28 @@
         if (k === 'w' || k === ' ' || k === 'arrowup') triggerJump();
         if (k === 's' || k === 'arrowdown') player.dropTimer = 0.22;
         if (k === 'shift') triggerDash();
-        if (k === 'j' || k === 'enter') triggerAttack();
+        if (k === 'j' || k === 'enter') triggerSlotAttack(0);
+        if (k === 'k') triggerSlotAttack(1);
+        if (k === 'l') triggerSlotAttack(2);
         if (k === 'q' || k === 'i') triggerParry();
         if (k === 'e') triggerInteract();
         if (k === 'f') triggerTakePill();
-        if (k === 'tab') {
+        if (k === 'r' || k === 'tab') {
           e.preventDefault();
-          const unlockedList = DRUGS.filter(d => game.unlocked.has(d.id));
-          if (unlockedList.length > 1) {
-            const curIdx = unlockedList.findIndex(d => d.id === game.selectedDrug);
-            selectDrug(unlockedList[(curIdx + 1) % unlockedList.length].id);
-          }
+          if (!e.repeat) toggleLoadoutSet();
         }
-        const digitMatch = /^(?:Digit|Numpad)([0-9])$/.exec(e.code || '');
-        const rawDigit = digitMatch ? parseInt(digitMatch[1], 10) : (k >= '0' && k <= '9' ? parseInt(k, 10) : -1);
-        const slotNum = rawDigit === 0 ? 10 : rawDigit;
-        if (slotNum >= 1 && slotNum <= 10) {
-          const d = DRUGS[slotNum - 1];
-          if (d && game.unlocked.has(d.id)) selectDrug(d.id);
+        const digitMatch = /^(?:Digit|Numpad)([1-6])$/.exec(e.code || '');
+        if (digitMatch) {
+          const idx = parseInt(digitMatch[1], 10) - 1;
+          const setIdx = idx < 3 ? 0 : 1;
+          const slotIdx = idx % 3;
+          if (game.activeSet !== setIdx) { game.activeSet = setIdx; renderSkillBar(); }
+          triggerSlotAttack(slotIdx);
         }
       });
-      window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+      window.addEventListener('keyup', (e) => { keys[normalizeGameKey(e)] = false; });
 
-      // Drag-to-pan for 1560x640 World Map Scroll Container
+      // Drag-to-pan for World Map Scroll Container
       const wmScroll = document.getElementById('worldmap-scroll');
       if (wmScroll) {
         let mapPan = null;
@@ -5278,9 +5594,9 @@
       if (player.isDead || player.healTimer > 0 || lymphWarp.active) return;
       if (player.isResting) { exitRestMode(); return; }
       if (player.jumpsLeft > 0) {
-        player.vy = player.jumpsLeft === 2 ? 12.2 : 10.6;
+        player.vy = player.jumpsLeft === 2 ? 12.6 : 11.0;
         player.grounded = false; player.jumpsLeft--;
-        player.airHoverTimer = 0;
+        player.airHoverTimer = 0; player.plungeActive = false;
         if (player.jumpsLeft === 0) player.airHoverCount = 0;
         playSFX('jump_dash');
       }
@@ -5289,10 +5605,10 @@
       ensureAudio();
       if (player.isDead || player.healTimer > 0 || lymphWarp.active || player.dashCd > 0) return;
       if (player.isResting) exitRestMode();
-      player.dashTimer = 0.24; player.dashCd = 0.55; player.invuln = 0.38;
-      player.dashGhostTimer = 0; player.dashRecoverTimer = 0;
-      player.airHoverTimer = 0;
-      player.vx = player.facing * 16.8; player.vy = 0;
+      player.dashTimer = 0.24; player.dashCd = 0.50; player.invuln = 0.38;
+      player.dashGhostTimer = 0; player.dashRecoverTimer = 0; player.dashAttackWindow = 0.42;
+      player.airHoverTimer = 0; player.plungeActive = false;
+      player.vx = player.facing * 17.5; player.vy = 0;
       applyPlayerPoseTexture('player_dash');
       const dir = player.facing;
       const ring = new THREE.Mesh(
@@ -5320,15 +5636,15 @@
       if (player.isDead || lymphWarp.active) return;
       const room = ROOMS[currentRoomId];
       if (player.isResting) { exitRestMode(); return; }
-      if (room.benchX && Math.abs(player.x - room.benchX) < 3.4) {
+      if (room.benchX && Math.abs(player.x - room.benchX) < 3.6) {
         enterRestMode(false);
         return;
       }
-      if (room.shopX && Math.abs(player.x - room.shopX) < 3.2) {
+      if (room.shopX && Math.abs(player.x - room.shopX) < 3.4) {
         openShopModal();
         return;
       }
-      if (activeLymphNodeObj && Math.abs(player.x - activeLymphNodeObj.x) < 3.2) {
+      if (activeLymphNodeObj && Math.abs(player.x - activeLymphNodeObj.x) < 3.4) {
         const nid = activeLymphNodeObj.meta.id;
         if (!game.litLymphNodes.has(nid)) {
           igniteLymphNode(nid, false);
@@ -5341,20 +5657,45 @@
       if (vertEx) loadRoom(vertEx.target, vertEx.spawnX);
     }
 
+    function autoEquipUnlockedDrug(drugId) {
+      for (let s = 0; s < 2; s++) {
+        if (game.loadout[s].includes(drugId)) return null;
+      }
+      for (let s = 0; s < 2; s++) {
+        for (let i = 0; i < 3; i++) {
+          if (!game.loadout[s][i]) {
+            game.loadout[s][i] = drugId;
+            return { setIdx: s, slotIdx: i };
+          }
+        }
+      }
+      return null;
+    }
+
     function unlockDrug(drugId) {
       if (game.unlocked.has(drugId)) return;
       game.unlocked.add(drugId);
       checkRoomCleared(currentRoomId);
       const d = DRUGS.find(x => x.id === drugId);
+      const eq = autoEquipUnlockedDrug(drugId);
       playSFX('pickup');
-      showBanner(`✨ 獲得攻擊精靈：${d.name}`, '已解鎖至底部技能槽，點擊或按數字鍵召喚');
+      const eqHint = eq
+        ? `已自動裝備至【靈組 ${eq.setIdx === 0 ? 'I' : 'II'}・${['J', 'K', 'L'][eq.slotIdx]} 鍵】`
+        : '按 [C] 開啟藥典精靈編成隨時替換上陣';
+      showBanner(`✨ 獲得抗生素精靈：${d.name}`, eqHint);
       selectDrug(drugId);
       renderSkillBar(); renderMinimap(); updateHUD();
     }
     function unlockAllDrugs() {
       DRUGS.forEach(d => game.unlocked.add(d.id));
+      // Populate an immediately fun, balanced Ender Lilies 2-Set × 3-Slot loadout!
+      game.loadout = [
+        ['cefazolin', 'azithromycin', 'meropenem'],
+        ['levofloxacin', 'daptomycin', 'vancomycin']
+      ];
+      game.selectedDrug = game.loadout[game.activeSet][0];
       renderSkillBar(); renderMinimap(); updateHUD();
-      showBanner('🔓 已解鎖全部 15 位抗生素精靈', '可直接測試所有召喚精靈與器官特殊機制');
+      showBanner('🔓 已解鎖全 15 位精靈並配置雙靈組', '按 J/K/L 穿插連攜施放・按 R 切靈組・按 C 自由編成');
     }
     function selectDrug(drugId) {
       if (!game.unlocked.has(drugId)) return;
@@ -5369,7 +5710,8 @@
       renderSkillBar();
     }
     function updateAttackBtnLabel() {
-      const d = DRUGS.find(x => x.id === game.selectedDrug);
+      const mainId = (game.loadout[game.activeSet] && game.loadout[game.activeSet][0]) || game.selectedDrug;
+      const d = DRUGS.find(x => x.id === mainId);
       const lbl = document.getElementById('atk-drug-label');
       if (!d || !lbl) return;
       lbl.textContent = d.id === 'meropenem' ? `${d.name} (${player.meropenemLeft}/3)` : d.name;
@@ -5385,7 +5727,12 @@
       try {
       const rawDt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
       lastTime = ts;
-      if (game.hitstop > 0) { game.hitstop -= rawDt; rqRenderer.render(rqScene, rqCamera); return; }
+      if (game.hitstop > 0) {
+        game.hitstop -= rawDt;
+        if (window.REQUIEM_3D) window.REQUIEM_3D.renderFrame(rqRenderer, rqScene, rqCamera, camX, 0, ts);
+        else rqRenderer.render(rqScene, rqCamera);
+        return;
+      }
 
       const dt = player.isDead ? rawDt * 0.35 : rawDt;
       const room = ROOMS[currentRoomId];
@@ -5553,9 +5900,14 @@
           }
         } else {
           if (player.currentPose !== 'player') applyPlayerPoseTexture('player');
-          player.vx = moveX * 9.6 * renalSlow * getPlayerStats().spd;
+          player.vx = moveX * 9.8 * renalSlow * getPlayerStats().spd + player.attackImpulseVx;
+          player.attackImpulseVx *= Math.pow(0.015, dt * 4.5);
+          if (Math.abs(player.attackImpulseVx) < 0.08) player.attackImpulseVx = 0;
           if (Math.abs(moveX) > 0.08) player.facing = moveX > 0 ? 1 : -1;
-          if (!player.grounded && player.airHoverTimer > 0 && player.dropTimer <= 0) {
+          if (player.plungeActive) {
+            player.vy = -26.5;
+            if (Math.random() < 0.7) spawnBurst(player.x, player.y + 1.0, (player.plungeDrug?.hex || 0x7dd3fc), 1);
+          } else if (!player.grounded && player.airHoverTimer > 0 && player.dropTimer <= 0) {
             player.airHoverTimer = Math.max(0, player.airHoverTimer - dt);
             player.vy *= Math.pow(0.08, dt * 6);
             if (Math.abs(player.vy) < 0.05) player.vy = 0;
@@ -5564,26 +5916,100 @@
           }
         }
 
+        const prevX = player.x;
         const prevY = player.y;
-        player.x += player.vx * dt; player.y += player.vy * dt;
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
         if (player.dropTimer > 0) player.dropTimer -= dt;
 
+        // Horizontal solid terrace wall collision (with forgiving 0.55u step-up so stairs feel silky!)
+        const solids = room.solids || [];
+        for (const s of solids) {
+          const halfW = s.w * 0.5 + 0.42;
+          if (Math.abs(player.x - s.x) < halfW && player.y < s.h - 0.12) {
+            if (s.h - player.y <= 0.55 && player.vy <= 2) {
+              player.y = s.h;
+            } else if (prevX <= s.x - halfW + 0.25) {
+              player.x = s.x - halfW;
+              player.attackImpulseVx = 0;
+            } else if (prevX >= s.x + halfW - 0.25) {
+              player.x = s.x + halfW;
+              player.attackImpulseVx = 0;
+            }
+          }
+        }
+
+        const gaps = room.gaps || [];
+        const overGap = gaps.some(gp => player.x > gp.x1 + 0.28 && player.x < gp.x2 - 0.28);
+
         player.grounded = false;
-        if (player.y <= 0) {
+        // 1. Main bridge deck (only solid when NOT over a chasm gap!)
+        if (!overGap && player.y <= 0 && prevY >= -0.45) {
           player.y = 0; player.vy = 0; player.grounded = true; player.jumpsLeft = 2;
           player.airHoverTimer = 0; player.airHoverCount = 0;
         }
+        // 2. Solid elevated stone terraces
+        if (player.vy <= 0) {
+          for (const s of solids) {
+            if (Math.abs(player.x - s.x) <= s.w * 0.5 + 0.35 && prevY >= s.h - 0.30 && player.y <= s.h) {
+              player.y = s.h; player.vy = 0; player.grounded = true; player.jumpsLeft = 2;
+              player.airHoverTimer = 0; player.airHoverCount = 0;
+            }
+          }
+        }
+        // 3. Pass-through floating stone platforms
         if (player.vy <= 0 && player.dropTimer <= 0) {
           room.platforms.forEach(p => {
-            if (Math.abs(player.x - p.x) <= p.w / 2 && prevY >= p.y - 0.15 && player.y <= p.y) {
+            if (Math.abs(player.x - p.x) <= p.w / 2 && prevY >= p.y - 0.18 && player.y <= p.y) {
               player.y = p.y; player.vy = 0; player.grounded = true; player.jumpsLeft = 2;
               player.airHoverTimer = 0; player.airHoverCount = 0;
             }
           });
         }
 
+        // Track last safe grounded ledge for Chasm Mist Rescue!
+        if (player.grounded && !overGap) {
+          player.safeX = player.x;
+          player.safeY = player.y;
+        }
+
+        // Plunge Slam Landing Impact (S + J airborne -> explosive shockwave + rebound!)
+        if (player.plungeActive && player.grounded) {
+          player.plungeActive = false;
+          const pDrug = player.plungeDrug || DRUGS[0];
+          game.hitstop = 0.052; game.shake = 0.32; camPunchZoom = 0.65;
+          playSFX('atk_vancomycin');
+          if (window.REQUIEM_3D) {
+            window.REQUIEM_3D.flashSpellLight(player.x, player.y + 0.8, pDrug.hex, 3.8, 0.32, 13);
+            const pRing = window.REQUIEM_3D.createRuneCircle(2.6, pDrug.hex, 0xffffff);
+            pRing.rotation.x = -Math.PI / 2;
+            pRing.position.set(player.x, player.y + 0.12, 0.32);
+            fxGroup.add(pRing);
+            activeParticles.push({ mesh: pRing, life: 0.38, maxLife: 0.38, vx: 0, vy: 0, grow: 2.8, spinY: 6, fadeChildren: true });
+          }
+          spawnBurst(player.x, player.y + 0.4, pDrug.hex, 18);
+          activeEnemies.slice().forEach(e => {
+            if (Math.abs(e.x - player.x) <= 4.2 && Math.abs(e.y - player.y) <= 2.4) {
+              applyAntibioticHit(pDrug, e, 1.35);
+            }
+          });
+          player.vy = 5.4; player.grounded = false; // Agile Ender Lilies bounce rebound!
+        }
+
+        // Chasm Abyss Mist Rescue (classic Metroidvania mercy respawn onto last safe stone ledge)
+        if (player.y < -4.2) {
+          player.plungeActive = false;
+          player.x = player.safeX; player.y = player.safeY + 0.6;
+          player.vx = 0; player.vy = 2.0; player.invuln = 1.2;
+          if (player.hp > 12) player.hp = Math.max(1, player.hp - 10);
+          spawnBurst(player.x, player.y + 0.8, 0x2dd4bf, 16);
+          spawnFloat(player.x, player.y + 2.4, '⚠ 墜入深淵迷霧・提燈拉回安全處 (-10 HP)', '#5eead4');
+          playSFX('lymph_warp');
+          updateHUD();
+        }
+
         // Auto-ignite Regional Lymphatic Node when walking close to it for the first time!
-        if (activeLymphNodeObj && !game.litLymphNodes.has(activeLymphNodeObj.meta.id) && Math.abs(player.x - activeLymphNodeObj.x) < 2.6) {
+        if (activeLymphNodeObj && !game.litLymphNodes.has(activeLymphNodeObj.meta.id) && Math.abs(player.x - activeLymphNodeObj.x) < 2.8) {
           igniteLymphNode(activeLymphNodeObj.meta.id, false);
         }
 
@@ -5594,9 +6020,9 @@
         player.x = Math.max(1.5, Math.min(room.width - 1.5, player.x));
 
         // Unified Context Prompt & Interact Button Glow
-        const nearBench = !!(room.benchX && Math.abs(player.x - room.benchX) < 3.4);
-        const nearShop = !!(room.shopX && !nearBench && Math.abs(player.x - room.shopX) < 3.2);
-        const nearLymph = !!(activeLymphNodeObj && !nearBench && !nearShop && Math.abs(player.x - activeLymphNodeObj.x) < 3.2);
+        const nearBench = !!(room.benchX && Math.abs(player.x - room.benchX) < 3.6);
+        const nearShop = !!(room.shopX && !nearBench && Math.abs(player.x - room.shopX) < 3.4);
+        const nearLymph = !!(activeLymphNodeObj && !nearBench && !nearShop && Math.abs(player.x - activeLymphNodeObj.x) < 3.4);
         const vertEx = (!nearBench && !nearShop && !nearLymph) ? room.exits.find(ex => (ex.side === 'up' || ex.side === 'down') && Math.abs(player.x - ex.x) < 3.2 && Math.abs(player.y - (ex.y || 0)) < 4.8) : null;
 
         const promptEl = document.getElementById('world-action-prompt');
@@ -5605,12 +6031,12 @@
         btnInt.classList.toggle('bench-ready', hasInteract);
 
         if (nearBench) {
-          const bp = worldToScreen(room.benchX, 2.35);
-          promptEl.textContent = '🪑 [E] 坐上椅子休息發呆';
+          const bp = worldToScreen(room.benchX, 2.85);
+          promptEl.textContent = '🪑 [E] 坐上白百合長椅休憩';
           promptEl.classList.remove('hidden');
           promptEl.style.left = bp.x + 'px'; promptEl.style.top = bp.y + 'px';
         } else if (nearShop) {
-          const sp = worldToScreen(room.shopX, 3.35);
+          const sp = worldToScreen(room.shopX, 3.6);
           promptEl.textContent = '🏪 [E] 開啟藥局商店與裝備';
           promptEl.classList.remove('hidden');
           promptEl.style.left = sp.x + 'px'; promptEl.style.top = sp.y + 'px';
@@ -5631,14 +6057,28 @@
 
       if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
       if (player.dashRecoverTimer > 0) player.dashRecoverTimer = Math.max(0, player.dashRecoverTimer - dt);
+      if (player.dashAttackWindow > 0) player.dashAttackWindow = Math.max(0, player.dashAttackWindow - dt);
       if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
       if (player.parryTimer > 0) player.parryTimer = Math.max(0, player.parryTimer - dt);
       if (player.parryCd > 0) player.parryCd = Math.max(0, player.parryCd - dt);
       if (player.attackAnim > 0) player.attackAnim = Math.max(0, player.attackAnim - dt);
+      if (player.attackSquash > 0) player.attackSquash = Math.max(0, player.attackSquash - dt * 5.2);
+      player.attackLean *= Math.pow(0.02, dt * 4.5);
       if (player.cezComboTimer > 0) player.cezComboTimer = Math.max(0, player.cezComboTimer - dt);
       if (player.renal > 0) player.renal = Math.max(0, player.renal - 3.2 * dt);
       if (player.flora > 0) player.flora = Math.max(0, player.flora - 1.8 * dt);
-      Object.keys(player.cooldowns).forEach(k => { if (player.cooldowns[k] > 0) player.cooldowns[k] = Math.max(0, player.cooldowns[k] - dt); });
+      if (game.comboTimer > 0) {
+        game.comboTimer = Math.max(0, game.comboTimer - dt);
+        if (game.comboTimer <= 0) { game.comboCount = 0; updateComboHUD(false); }
+      }
+      let anyCd = false;
+      Object.keys(player.cooldowns).forEach(k => {
+        if (player.cooldowns[k] > 0) {
+          player.cooldowns[k] = Math.max(0, player.cooldowns[k] - dt);
+          anyCd = true;
+        }
+      });
+      if (anyCd) updateSkillCooldownOverlays();
 
       updatePillHeal(dt);
 
@@ -5646,7 +6086,7 @@
         const pk = activePickups[i];
         pk.mesh.rotation.y += dt * 2.2;
         pk.mesh.position.y = pk.baseY + Math.sin(ts * 0.004) * 0.22;
-        if (!player.isDead && !lymphWarp.active && Math.hypot(player.x - pk.x, (player.y + 1) - pk.baseY) < 1.8) {
+        if (!player.isDead && !lymphWarp.active && Math.hypot(player.x - pk.x, (player.y + 1) - pk.baseY) < 1.9) {
           roomGroup.remove(pk.mesh); activePickups.splice(i, 1); unlockDrug(pk.drugId);
         }
       }
@@ -5656,19 +6096,18 @@
         const ln = activeLymphNodeObj;
         const isLit = game.litLymphNodes.has(ln.meta.id);
         ln.core.rotation.y += dt * (isLit ? 1.8 : 0.4);
-        ln.core.position.y = 2.15 + Math.sin(ts * 0.0035) * 0.14;
-        ln.ring1.rotation.x += dt * (isLit ? 1.4 : 0.2);
-        ln.ring1.rotation.y += dt * (isLit ? 1.9 : 0.3);
+        ln.core.position.y = 2.38 + Math.sin(ts * 0.0035) * 0.14;
+        ln.ring1.rotation.z += dt * (isLit ? 1.4 : 0.2);
         ln.ring2.rotation.y -= dt * (isLit ? 1.5 : 0.25);
         ln.ring2.rotation.z += dt * (isLit ? 1.1 : 0.15);
         if (isLit) {
-          ln.light.intensity = 1.4 + Math.sin(ts * 0.006) * 0.25;
+          ln.light.intensity = 0.85 + Math.sin(ts * 0.006) * 0.18;
           ln.moteTimer -= dt;
           if (ln.moteTimer <= 0) {
-            ln.moteTimer = 0.22;
+            ln.moteTimer = 0.24;
             const mote = new THREE.Mesh(
-              new THREE.SphereGeometry(0.1, 6, 6),
-              new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.88 })
+              new THREE.SphereGeometry(0.08, 6, 6),
+              new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.85 })
             );
             mote.position.set(ln.x + (Math.random() - 0.5) * 1.8, 0.35 + Math.random() * 0.8, -0.35);
             fxGroup.add(mote);
@@ -5684,7 +6123,7 @@
       updateBeams(dt);
       updateParticlesAndSpirits(dt);
 
-      // Player Visuals
+      // Player Visuals (Kinetic squash-stretch, lunge lean & EXACT Respite Bench alignment!)
       let sxScale = player.facing, syScale = 1, rotZ = 0, bob = 0;
       if (player.isDead) {
         sxScale = player.facing; syScale = 1; rotZ = 0;
@@ -5696,21 +6135,27 @@
         lanternLight.position.set(player.x, player.y + 1.4, 1.5);
         lanternLight.intensity = 1.05;
       } else if (player.isResting) {
-        sxScale = 0.94;
-        syScale = 0.94 + Math.sin(ts * 0.0022) * 0.022;
-        rotZ = Math.sin(ts * 0.0014) * 0.03;
-        lanternLight.position.set(player.x + 0.55, player.y + 1.05, 1.3);
-        lanternLight.intensity = 0.72 + Math.sin(ts * 0.005) * 0.08;
+        // Seated snugly on the wooden planks of the grand 5.8x5.8 Respite Bench!
+        sxScale = 0.96;
+        syScale = 0.96 + Math.sin(ts * 0.0022) * 0.018;
+        rotZ = Math.sin(ts * 0.0014) * 0.025;
+        lanternLight.position.set(player.x + 0.45, player.y + 1.15, 0.85);
+        lanternLight.intensity = 0.68 + Math.sin(ts * 0.005) * 0.08;
       } else {
         bob = player.grounded && Math.abs(player.vx) > 0.5 ? Math.abs(Math.sin(ts * 0.015)) * 0.14 : Math.sin(ts * 0.004) * 0.05;
-        if (player.dashTimer > 0) {
-          sxScale = player.facing * 1.15;
-          syScale = 0.89;
-          rotZ = -player.facing * 0.22;
+        if (player.dashTimer > 0 || player.plungeActive) {
+          sxScale = player.facing * (player.plungeActive ? 0.88 : 1.16);
+          syScale = player.plungeActive ? 1.16 : 0.88;
+          rotZ = player.plungeActive ? (-player.facing * 0.36) : (-player.facing * 0.22);
           bob = 0.12;
           lanternLight.position.set(player.x - player.facing * 0.65, player.y + 1.35, 1.45);
           lanternLight.intensity = 0.85;
         } else {
+          // Kinetic attack squash-stretch & forward lean!
+          const sq = player.attackSquash;
+          sxScale = player.facing * (1 + sq * 0.16);
+          syScale = 1 - sq * 0.11;
+          rotZ = player.attackLean;
           if (player.healTimer > 0) {
             const el = 0.95 - player.healTimer;
             if (el < 0.42) rotZ = -player.facing * 0.14;
@@ -5721,25 +6166,26 @@
             syScale = 1 + 0.08 * r;
           }
           lanternLight.position.set(player.x + player.facing * 0.8, player.y + 1.4, 1.4);
-          lanternLight.intensity = 0.65;
+          lanternLight.intensity = 0.65 + sq * 0.45;
         }
       }
-      if (window.REQUIEM_3D && window.REQUIEM_3D.state.use3DCharacters && window.REQUIEM_3D.state.playerRig) {
-        if (player.mesh) player.mesh.visible = false;
-        window.REQUIEM_3D.updatePlayerRig(player, lymphWarp, dt, ts);
-      } else {
-        if (player.mesh) player.mesh.visible = true;
-        player.mesh.position.set(player.x, player.y + (player.isDead ? 0.95 : (player.isResting ? 1.10 : 1.18)) + bob, player.isResting ? 0.15 : 0.2);
+      if (player.mesh) {
+        player.mesh.visible = true;
+        const seatedX = player.isResting ? (player.x - 0.24) : player.x;
+        const seatedY = player.isDead ? (player.y + 0.95) : (player.isResting ? (player.y + 1.18) : (player.y + 1.18 + bob));
+        const seatedZ = player.isResting ? -0.34 : 0.2;
+        player.mesh.position.set(seatedX, seatedY, seatedZ);
         player.mesh.scale.set(sxScale, syScale, 1);
         player.mesh.rotation.z = rotZ;
         player.mesh.material.opacity = (!player.isDead && !lymphWarp.active && player.invuln > 0) ? (Math.sin(ts * 0.04) > 0 ? 0.5 : 1) : 1;
       }
       if (player.isResting && player.restHopTimer <= 0) {
-        player.shadow.position.set(player.x, 0.78, -0.22);
-        player.shadow.scale.set(0.74, 0.52, 1);
+        player.shadow.position.set(player.x - 0.06, 0.03, -0.34);
+        player.shadow.scale.set(0.85, 0.55, 1);
       } else {
-        player.shadow.position.set(player.x, 0.03, 0.2);
-        player.shadow.scale.set(lymphWarp.active ? 0.01 : 1, lymphWarp.active ? 0.01 : 1, 1);
+        const isOverGapNow = !!(room.gaps && room.gaps.some(gp => player.x > gp.x1 + 0.28 && player.x < gp.x2 - 0.28));
+        player.shadow.position.set(player.x, Math.max(0.03, player.y + 0.03), 0.2);
+        player.shadow.scale.set(lymphWarp.active || isOverGapNow ? 0.01 : 1, lymphWarp.active || isOverGapNow ? 0.01 : 1, 1);
       }
 
       player.parryMesh.position.set(player.x, player.y + 1.15, 0.35);
@@ -5747,20 +6193,25 @@
       const pCd = document.getElementById('parry-cd-text');
       if (pCd) pCd.textContent = player.parryCd > 0 ? player.parryCd.toFixed(1) : 'Q';
 
+      // Smooth Ender Lilies Camera with Directional Impact Kick + Vertical Spire Tracking + Impact Zoom Punch
+      camKickX *= Math.pow(0.01, rawDt * 4.5);
+      camPunchZoom *= Math.pow(0.01, rawDt * 4.0);
       camX += (player.x - camX) * 0.14;
-      camY += ((player.y * 0.35 + 3.4) - camY) * 0.1;
-      const targetZoom = player.isDead ? 2.6 : (player.isResting ? 2.1 : 0);
+      const targetCamY = player.isResting ? 2.85 : (player.y * 0.62 + 3.4);
+      camY += (targetCamY - camY) * 0.11;
+      const targetZoom = player.isDead ? 2.6 : (player.isResting ? 2.3 : 0);
       camZoom += (targetZoom - camZoom) * 0.06;
+      const effZoom = camZoom + camPunchZoom;
       const sx = game.shake > 0 ? (Math.random() - 0.5) * game.shake : 0;
       const sy = game.shake > 0 ? (Math.random() - 0.5) * game.shake : 0;
       if (game.shake > 0) game.shake = Math.max(0, game.shake - rawDt * 1.4);
 
       if (camMode === 'standard') {
-        rqCamera.position.set(camX + sx, camY + 1.2 - camZoom * 0.22 + sy, 12.8 - camZoom);
-        rqCamera.lookAt(camX, camY - 0.8 - camZoom * 0.15, 0);
+        rqCamera.position.set(camX + camKickX + sx, camY + 1.2 - effZoom * 0.22 + sy, 12.8 - effZoom);
+        rqCamera.lookAt(camX + camKickX * 0.5, camY - 0.8 - effZoom * 0.15, 0);
       } else {
-        rqCamera.position.set(camX - 2.6 + sx, camY + 2.4 - camZoom * 0.25 + sy, 12.2 - camZoom);
-        rqCamera.lookAt(camX + 0.6, camY - 0.9 - camZoom * 0.15, 0);
+        rqCamera.position.set(camX + camKickX - 2.6 + sx, camY + 2.4 - effZoom * 0.25 + sy, 12.2 - effZoom);
+        rqCamera.lookAt(camX + camKickX * 0.5 + 0.6, camY - 0.9 - effZoom * 0.15, 0);
       }
 
       if (window.REQUIEM_3D) {
@@ -6133,68 +6584,177 @@
       }
     }
 
-    function initSkillBarOnce() {
-      const bar = document.getElementById('skill-bar');
-      if (!bar || bar.dataset.inited === '1') return;
-      bar.dataset.inited = '1';
-      bar.innerHTML = DRUGS.map(d => `
-        <button id="slot-btn-${d.id}" data-drug="${d.id}" type="button"
-          class="skill-slot gothic-btn flex flex-col items-center justify-center opacity-45">
-          <span class="text-[8px] text-slate-300 leading-none pointer-events-none">${d.key || d.slot}</span>
-          <span id="slot-lbl-${d.id}" class="text-[9px] sm:text-[10px] font-black leading-tight pointer-events-none">🔒</span>
-          <span id="slot-chg-${d.id}" class="hidden absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-400 text-slate-950 border border-white text-[9px] font-black flex items-center justify-center shadow-[0_0_8px_rgba(251,191,36,0.9)] leading-none pointer-events-none">3</span>
-        </button>`).join('');
-      DRUGS.forEach(d => {
-        const btn = document.getElementById(`slot-btn-${d.id}`);
-        if (!btn) return;
-        let lastPickTs = 0;
-        const handlePick = (e) => {
-          const now = performance.now();
-          if (now - lastPickTs < 80) return;
-          lastPickTs = now;
-          e.preventDefault();
-          e.stopPropagation();
-          ensureAudio();
-          selectDrug(d.id);
-        };
-        btn.addEventListener('pointerdown', handlePick, { passive: false });
-        btn.addEventListener('touchstart', handlePick, { passive: false });
-      });
+    const SLOT_KEYS = ['J', 'K', 'L'];
+    const ARCHETYPE_BADGES = {
+      sanctuary: '聖殿', terrace: '石階', chasm: '斷橋', spire: '鐘塔', gauntlet: '長殿', boss: 'Boss殿'
+    };
+
+    function getSpiritThumbUrl(drug) {
+      if (!drug) return '';
+      return spritePreviewUrls[drug.spiritKey] || `./sprites/${drug.spiritKey}.png`;
     }
 
     function renderSkillBar() {
-      initSkillBarOnce();
+      const bar = document.getElementById('skill-bar');
+      if (!bar) return;
       const nearEnemy = activeEnemies[0];
-      DRUGS.forEach(d => {
-        const btn = document.getElementById(`slot-btn-${d.id}`);
-        const lbl = document.getElementById(`slot-lbl-${d.id}`);
-        const chg = document.getElementById(`slot-chg-${d.id}`);
-        if (!btn || !lbl) return;
-        const unlocked = game.unlocked.has(d.id);
-        const sel = game.selectedDrug === d.id;
+      const curSet = game.loadout[game.activeSet] || game.loadout[0];
+
+      bar.innerHTML = [0, 1, 2].map(idx => {
+        const drugId = curSet[idx];
+        const d = drugId ? DRUGS.find(x => x.id === drugId) : null;
+        const unlocked = !!(d && game.unlocked.has(d.id));
         const glow = unlocked && game.difficulty === 'intern' && nearEnemy && evaluateAntibiotic(d.id, nearEnemy.type, ROOMS[currentRoomId]?.regionId || 1).eff;
-        btn.classList.toggle('selected', sel);
-        btn.classList.toggle('effective-glow', !!glow);
-        btn.classList.toggle('opacity-45', !unlocked);
-        lbl.textContent = unlocked ? d.short : '🔒';
-        lbl.style.color = unlocked ? d.color : '#64748b';
-        if (chg) {
-          if (d.id === 'meropenem' && unlocked) {
-            chg.classList.remove('hidden');
-            chg.textContent = player.meropenemLeft;
-            chg.classList.toggle('bg-amber-400', player.meropenemLeft > 0);
-            chg.classList.toggle('text-slate-950', player.meropenemLeft > 0);
-            chg.classList.toggle('bg-rose-600', player.meropenemLeft <= 0);
-            chg.classList.toggle('text-white', player.meropenemLeft <= 0);
-          } else {
-            chg.classList.add('hidden');
-          }
-        }
-      });
+        const cd = d ? (player.cooldowns[d.id] || 0) : 0;
+        const thumb = unlocked ? getSpiritThumbUrl(d) : '';
+        const chgHtml = (d && d.id === 'meropenem' && unlocked)
+          ? `<span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full ${player.meropenemLeft > 0 ? 'bg-amber-400 text-slate-950' : 'bg-rose-600 text-white'} border border-white text-[9px] font-black flex items-center justify-center shadow pointer-events-none">${player.meropenemLeft}</span>`
+          : '';
+        return `
+          <button type="button" id="el-slot-${idx}"
+            onpointerdown="if (${unlocked}) { triggerSlotAttack(${idx}); } else { openLoadoutModal(); } event.stopPropagation();"
+            class="el-spirit-slot ${idx === 0 ? 'main-slot' : ''} ${glow ? 'effective-glow' : ''} ${cd > 0.05 ? 'on-cd' : ''}"
+            title="${unlocked ? (d.name + ' — ' + d.zhTitle + ' [' + SLOT_KEYS[idx] + ']') : '空槽位：點擊或按 C 裝備精靈'}">
+            ${unlocked
+              ? `<img src="${thumb}" alt="${d.short}" class="el-spirit-img" />`
+              : `<div class="w-full h-full flex items-center justify-center text-slate-500 text-lg font-bold pointer-events-none">＋</div>`}
+            <div id="el-cd-${idx}" class="el-cd-mask ${cd > 0.05 ? '' : 'hidden'}">${cd > 0.05 ? cd.toFixed(1) : ''}</div>
+            ${chgHtml}
+            <span class="el-keycap" style="border-color:${unlocked ? d.color : 'rgba(148,163,184,0.45)'}">${SLOT_KEYS[idx]}${unlocked ? '·' + d.short : ''}</span>
+          </button>`;
+      }).join('');
+
+      const swapBtn = document.getElementById('btn-set-swap');
+      if (swapBtn) {
+        swapBtn.textContent = `靈組 ${game.activeSet === 0 ? 'I' : 'II'} [R]`;
+        swapBtn.classList.toggle('border-amber-300/80', game.activeSet === 0);
+        swapBtn.classList.toggle('border-sky-300/80', game.activeSet === 1);
+      }
       updateAttackBtnLabel();
     }
 
-    // Top-right Local Organ Region Radar Minimap (Shows current organ's 15-room branching layout)
+    function updateSkillCooldownOverlays() {
+      const curSet = game.loadout[game.activeSet] || game.loadout[0];
+      for (let idx = 0; idx < 3; idx++) {
+        const drugId = curSet[idx];
+        const el = document.getElementById(`el-cd-${idx}`);
+        const slotBtn = document.getElementById(`el-slot-${idx}`);
+        if (!el || !slotBtn) continue;
+        const cd = drugId ? (player.cooldowns[drugId] || 0) : 0;
+        if (cd > 0.05) {
+          el.classList.remove('hidden');
+          el.textContent = cd.toFixed(1);
+          slotBtn.classList.add('on-cd');
+        } else {
+          el.classList.add('hidden');
+          slotBtn.classList.remove('on-cd');
+        }
+      }
+    }
+
+    let _lastSetSwapAt = 0;
+    function toggleLoadoutSet() {
+      const now = performance.now();
+      if (now - _lastSetSwapAt < 160) return;
+      _lastSetSwapAt = now;
+      game.activeSet = game.activeSet === 0 ? 1 : 0;
+      const curMain = game.loadout[game.activeSet][0];
+      if (curMain && game.unlocked.has(curMain)) game.selectedDrug = curMain;
+      playSFX('parry_start');
+      spawnFloat(player.x, player.y + 2.45, `⇄ 切換至靈組 ${game.activeSet === 0 ? 'I' : 'II'}`, game.activeSet === 0 ? '#fde047' : '#7dd3fc');
+      renderSkillBar();
+    }
+
+    function openLoadoutModal() {
+      renderLoadoutModal();
+      document.getElementById('loadout-modal').classList.remove('hidden');
+    }
+    function closeLoadoutModal() {
+      const el = document.getElementById('loadout-modal');
+      if (el) el.classList.add('hidden');
+    }
+    function selectLoadoutTarget(setIdx, slotIdx) {
+      game.loadoutEditTarget = { setIdx, slotIdx };
+      renderLoadoutModal();
+    }
+    function assignDrugToLoadout(drugId) {
+      if (!game.unlocked.has(drugId)) return;
+      const { setIdx, slotIdx } = game.loadoutEditTarget || { setIdx: game.activeSet, slotIdx: 0 };
+      // If already in another slot of the SAME set, swap cleanly!
+      const curSet = game.loadout[setIdx];
+      const existing = curSet.indexOf(drugId);
+      if (existing !== -1 && existing !== slotIdx) {
+        curSet[existing] = curSet[slotIdx];
+      }
+      curSet[slotIdx] = drugId;
+      if (setIdx === game.activeSet && slotIdx === 0) game.selectedDrug = drugId;
+      playSFX('pickup');
+      renderLoadoutModal();
+      renderSkillBar();
+    }
+    function renderLoadoutModal() {
+      const setsWrap = document.getElementById('loadout-sets-wrap');
+      const rosterGrid = document.getElementById('loadout-roster-grid');
+      if (!setsWrap || !rosterGrid) return;
+      const tgt = game.loadoutEditTarget || { setIdx: 0, slotIdx: 0 };
+
+      setsWrap.innerHTML = [0, 1].map(sIdx => {
+        const isAct = game.activeSet === sIdx;
+        const slotsHtml = [0, 1, 2].map(i => {
+          const dId = game.loadout[sIdx][i];
+          const d = dId ? DRUGS.find(x => x.id === dId) : null;
+          const isSel = (tgt.setIdx === sIdx && tgt.slotIdx === i);
+          return `
+            <button type="button" onclick="selectLoadoutTarget(${sIdx}, ${i})"
+              class="flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${isSel ? 'bg-sky-500/25 border-amber-300 ring-2 ring-amber-300/70' : 'bg-slate-900/80 border-slate-600/50 hover:border-sky-300/60'}">
+              <div class="w-12 h-12 rounded-full bg-slate-950/90 border border-slate-500/50 flex items-center justify-center overflow-hidden">
+                ${d ? `<img src="${getSpiritThumbUrl(d)}" class="w-full h-full object-contain p-0.5"/>` : '<span class="text-slate-600 text-lg">＋</span>'}
+              </div>
+              <span class="text-[10px] font-black text-amber-200">[${SLOT_KEYS[i]}] ${d ? d.short : '空槽'}</span>
+              <span class="text-[9px] text-slate-300 truncate max-w-[78px]">${d ? d.zhTitle : '點擊選擇'}</span>
+            </button>`;
+        }).join('');
+        return `
+          <div class="rounded-xl p-2.5 border ${isAct ? 'bg-slate-900/85 border-sky-300/55' : 'bg-slate-950/75 border-slate-700/60'}">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-black ${sIdx === 0 ? 'text-amber-200' : 'text-sky-200'}">靈組 ${sIdx === 0 ? 'I（主戰）' : 'II（備戰）'}</span>
+              ${isAct ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-100 font-bold">目前啟用</span>' : `<button onclick="game.activeSet=${sIdx}; renderLoadoutModal(); renderSkillBar();" class="text-[9px] px-2 py-0.5 rounded bg-slate-800 text-slate-200 hover:bg-slate-700">設為啟用</button>`}
+            </div>
+            <div class="grid grid-cols-3 gap-2">${slotsHtml}</div>
+          </div>`;
+      }).join('');
+
+      rosterGrid.innerHTML = DRUGS.map(d => {
+        const unlocked = game.unlocked.has(d.id);
+        const eqInCur = game.loadout[tgt.setIdx][tgt.slotIdx] === d.id;
+        return `
+          <button type="button" ${unlocked ? `onclick="assignDrugToLoadout('${d.id}')"` : 'disabled'}
+            class="flex flex-col items-center p-2 rounded-xl border text-center transition-all ${unlocked ? (eqInCur ? 'bg-amber-500/20 border-amber-300' : 'bg-slate-900/85 border-slate-600/50 hover:border-sky-300 cursor-pointer') : 'bg-slate-950/60 border-slate-800 opacity-40 cursor-not-allowed'}">
+            <div class="w-11 h-11 rounded-full bg-slate-950/80 border border-slate-600/40 flex items-center justify-center overflow-hidden mb-1">
+              ${unlocked ? `<img src="${getSpiritThumbUrl(d)}" class="w-full h-full object-contain p-0.5"/>` : '<span class="text-base">🔒</span>'}
+            </div>
+            <div class="text-[10px] font-black leading-tight" style="color:${unlocked ? d.color : '#64748b'}">${d.short} ${d.name}</div>
+            <div class="text-[8px] text-slate-400 leading-tight mt-0.5 truncate w-full">${d.zhTitle}</div>
+          </button>`;
+      }).join('');
+    }
+
+    function applyTouchMode() {
+      const isCoarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      const showTouch = game.touchMode === 'on' ? true : (game.touchMode === 'off' ? false : isCoarse);
+      document.body.classList.toggle('desktop-clean', !showTouch);
+      const btn = document.getElementById('btn-touch-toggle');
+      if (btn) {
+        const lbl = game.touchMode === 'auto' ? (showTouch ? '自動(開)' : '自動(關)') : (game.touchMode === 'on' ? '開啟' : '隱藏');
+        btn.textContent = `📱 觸控按鍵：${lbl}`;
+      }
+    }
+    function toggleTouchControls() {
+      game.touchMode = game.touchMode === 'auto' ? 'on' : (game.touchMode === 'on' ? 'off' : 'auto');
+      applyTouchMode();
+    }
+
+    // Top-right Local Organ Region Radar Minimap (Shows current organ's 6 connected architectural zones)
     function renderMinimap() {
       const grid = document.getElementById('minimap-grid');
       if (!grid) return;
@@ -6204,18 +6764,18 @@
       if (lbl && curReg) lbl.textContent = `🗺️ ${curReg.short || curReg.name} [M]`;
 
       const regRooms = Object.values(ROOMS).filter(r => r.regionId === curRoom.regionId);
-      const minX = Math.min(...regRooms.map(r => r.mapRect.x)) - 8;
-      const maxX = Math.max(...regRooms.map(r => r.mapRect.x + r.mapRect.w)) + 8;
-      const minY = Math.min(...regRooms.map(r => r.mapRect.y)) - 8;
-      const maxY = Math.max(...regRooms.map(r => r.mapRect.y + r.mapRect.h)) + 8;
-      const sx = 144 / Math.max(1, maxX - minX);
-      const sy = 54 / Math.max(1, maxY - minY);
+      const minX = Math.min(...regRooms.map(r => r.mapRect.x)) - 14;
+      const maxX = Math.max(...regRooms.map(r => r.mapRect.x + r.mapRect.w)) + 14;
+      const minY = Math.min(...regRooms.map(r => r.mapRect.y)) - 10;
+      const maxY = Math.max(...regRooms.map(r => r.mapRect.y + r.mapRect.h)) + 10;
+      const sx = 132 / Math.max(1, maxX - minX);
+      const sy = 44 / Math.max(1, maxY - minY);
       const regIds = new Set(regRooms.map(r => r.id));
 
       const linesSvg = `<svg class="absolute inset-0 w-full h-full pointer-events-none">${MAP_CONNECTIONS.map(([a, b]) => {
         if (!regIds.has(a) || !regIds.has(b)) return '';
         const ra = ROOMS[a].mapRect, rb = ROOMS[b].mapRect;
-        return `<line x1="${(ra.x + ra.w / 2 - minX) * sx}" y1="${(ra.y + ra.h / 2 - minY) * sy}" x2="${(rb.x + rb.w / 2 - minX) * sx}" y2="${(rb.y + rb.h / 2 - minY) * sy}" stroke="rgba(148,163,184,0.52)" stroke-width="1.1"/>`;
+        return `<line x1="${(ra.x + ra.w / 2 - minX) * sx}" y1="${(ra.y + ra.h / 2 - minY) * sy}" x2="${(rb.x + rb.w / 2 - minX) * sx}" y2="${(rb.y + rb.h / 2 - minY) * sy}" stroke="rgba(148,163,184,0.62)" stroke-width="1.5"/>`;
       }).join('')}</svg>`;
 
       const nodesHtml = regRooms.map(r => {
@@ -6224,16 +6784,16 @@
         const cleared = game.clearedRooms.has(r.id);
         const litLymph = r.lymphId && game.litLymphNodes.has(r.lymphId);
         const x = (r.mapRect.x - minX) * sx, y = (r.mapRect.y - minY) * sy;
-        const w = Math.max(6, r.mapRect.w * sx), h = Math.max(5.5, r.mapRect.h * sy);
+        const w = Math.max(12, r.mapRect.w * sx), h = Math.max(10, r.mapRect.h * sy);
         const bg = cur ? 'bg-sky-400 ring-1 ring-white' : (cleared ? 'bg-amber-400/85' : (visited ? 'bg-slate-500' : 'bg-slate-800/75 border border-slate-700/60'));
         const dot = litLymph ? `<span class="w-1.5 h-1.5 rounded-full bg-teal-300 shadow-[0_0_4px_#2dd4bf] absolute -top-0.5 -right-0.5"></span>` : '';
-        return `<div style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;" class="absolute rounded-[2px] ${bg}">${dot}</div>`;
+        return `<div style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;" class="absolute rounded-[3px] ${bg}">${dot}</div>`;
       }).join('');
       grid.innerHTML = linesSvg + nodesHtml;
       updateHUD();
     }
 
-    // Full 1560x640 Anatomical 120-Room Organ World Map Modal (auto-centers on current room)
+    // Full 1120x520 Connected 48-Zone Organ World Map Modal
     function openWorldMapModal() {
       renderWorldMap();
       document.getElementById('worldmap-modal').classList.remove('hidden');
@@ -6241,8 +6801,8 @@
       const curR = ROOMS[currentRoomId];
       if (sc && curR) {
         setTimeout(() => {
-          sc.scrollLeft = Math.max(0, curR.mapRect.x - sc.clientWidth / 2 + 14);
-          sc.scrollTop = Math.max(0, curR.mapRect.y - sc.clientHeight / 2 + 9);
+          sc.scrollLeft = Math.max(0, curR.mapRect.x - sc.clientWidth / 2 + 50);
+          sc.scrollTop = Math.max(0, curR.mapRect.y - sc.clientHeight / 2 + 20);
         }, 20);
       }
     }
@@ -6252,18 +6812,20 @@
     function renderWorldMap() {
       const canvas = document.getElementById('worldmap-canvas');
       if (!canvas) return;
+      const totalRooms = Object.keys(ROOMS).length;
       const sealEl = document.getElementById('map-seals-status');
-      if (sealEl) sealEl.textContent = `已探索：${game.visitedRooms.size}/120 房・區域 Boss 淨化：${game.defeatedBosses.size}/9 ${game.defeatedBosses.has('crab') ? '・👑 ICU 終局已淨化' : ''}`;
+      if (sealEl) sealEl.textContent = `已探索：${game.visitedRooms.size}/${totalRooms} 區・區域 Boss 淨化：${game.defeatedBosses.size}/9 ${game.defeatedBosses.has('crab') ? '・👑 ICU 終局已淨化' : ''}`;
 
       const linesSvg = `<svg class="absolute inset-0 w-full h-full pointer-events-none">${MAP_CONNECTIONS.map(([a, b]) => {
+        if (!ROOMS[a] || !ROOMS[b]) return '';
         const ra = ROOMS[a].mapRect, rb = ROOMS[b].mapRect;
         const vis = game.visitedRooms.has(a) || game.visitedRooms.has(b);
-        return `<line x1="${ra.x + ra.w / 2}" y1="${ra.y + ra.h / 2}" x2="${rb.x + rb.w / 2}" y2="${rb.y + rb.h / 2}" stroke="${vis ? 'rgba(226,232,240,0.68)' : 'rgba(71,85,105,0.36)'}" stroke-width="1.8" ${vis ? '' : 'stroke-dasharray="3 2"'}/>`;
+        return `<line x1="${ra.x + ra.w / 2}" y1="${ra.y + ra.h / 2}" x2="${rb.x + rb.w / 2}" y2="${rb.y + rb.h / 2}" stroke="${vis ? 'rgba(226,232,240,0.72)' : 'rgba(71,85,105,0.42)'}" stroke-width="2.2" ${vis ? '' : 'stroke-dasharray="4 3"'}/>`;
       }).join('')}</svg>`;
 
       const labelsHtml = ORGAN_REGIONS.map(reg => {
-        const lp = reg.labelPos || { x: 16, y: (reg.rowY || 28) };
-        return `<div style="left:${lp.x}px;top:${lp.y}px;color:${reg.color};" class="absolute text-[10px] font-black tracking-wide drop-shadow pointer-events-none">${reg.name} (15房)</div>`;
+        const lp = reg.labelPos || { x: 16, y: (reg.rowY || 28) + 8 };
+        return `<div style="left:${lp.x}px;top:${lp.y}px;color:${reg.color};" class="absolute text-[11px] font-black tracking-wide drop-shadow pointer-events-none">${reg.name}</div>`;
       }).join('');
 
       const roomsHtml = Object.values(ROOMS).map(r => {
@@ -6272,17 +6834,19 @@
         const cleared = game.clearedRooms.has(r.id);
         const hasPickup = r.pickups.some(pk => !game.unlocked.has(pk.drugId));
         const hasBoss = r.enemies.some(en => PATHOGENS[en.type]?.isBoss && !game.defeatedBosses.has(en.type));
-        let cls = 'bg-slate-900/75 border-slate-700/70 text-slate-600';
-        if (cur) cls = 'bg-sky-500/85 border-white text-white shadow-[0_0_12px_rgba(56,189,248,0.9)]';
+        let cls = 'bg-slate-900/75 border-slate-700/70 text-slate-500';
+        if (cur) cls = 'bg-sky-500/85 border-white text-white shadow-[0_0_14px_rgba(56,189,248,0.9)]';
         else if (cleared) cls = 'bg-amber-500/45 border-amber-300/90 text-amber-100';
         else if (visited) cls = 'bg-slate-800/90 border-slate-400/75 text-slate-200';
 
-        const badges = `${hasPickup ? '<span class="text-amber-300">●</span>' : ''}${hasBoss ? '<span class="text-rose-400">★</span>' : ''}`;
+        const archTag = ARCHETYPE_BADGES[r.archetype] || '';
+        const badges = `${hasPickup ? ' <span class="text-amber-300">●</span>' : ''}${hasBoss ? ' <span class="text-rose-400">★</span>' : ''}`;
         return `
           <div title="${r.name}" style="left:${r.mapRect.x}px;top:${r.mapRect.y}px;width:${r.mapRect.w}px;height:${r.mapRect.h}px;"
             onmouseenter="document.getElementById('worldmap-hover-info').textContent='${(r.name + ' — ' + r.desc).split(String.fromCharCode(39)).join('')}'"
-            class="absolute rounded-[3px] border flex items-center justify-center text-[8px] font-bold select-none ${cls}">
-            ${visited ? r.subId : ''}${badges}
+            class="absolute rounded-md border flex flex-col items-center justify-center px-1 leading-tight select-none ${cls}">
+            <div class="text-[9px] font-black truncate max-w-full">${r.regionId}-${r.subId} ${archTag}${badges}</div>
+            <div class="text-[8px] opacity-80 truncate max-w-full">${visited ? r.short.replace(/^\d+-\d+\s*/, '') : '未探索'}</div>
           </div>`;
       }).join('');
 
@@ -6292,8 +6856,8 @@
         return `
           <button onclick="startLymphaticWarp('${ln.id}')"
             onmouseenter="document.getElementById('worldmap-hover-info').textContent='${isLit ? ('🌿 ' + ln.name + '（已點亮・點擊搭乘淋巴液流傳送）：' + ln.desc) : ('🌑 ' + ln.name + '（尚未點亮・需先徒步探索抵達）')}'"
-            style="left:${ln.mapX - 12}px;top:${ln.mapY - 12}px;"
-            class="absolute w-[24px] h-[24px] rounded-full flex items-center justify-center text-[10px] border-2 transition-transform hover:scale-125 active:scale-95 z-10
+            style="left:${ln.mapX - 13}px;top:${ln.mapY - 13}px;"
+            class="absolute w-[26px] h-[26px] rounded-full flex items-center justify-center text-[11px] border-2 transition-transform hover:scale-125 active:scale-95 z-10
             ${isLit ? 'bg-teal-950/95 border-teal-300 text-teal-200 shadow-[0_0_14px_rgba(45,212,191,0.95)] cursor-pointer' : 'bg-slate-950/90 border-slate-600 text-slate-500 opacity-75 cursor-not-allowed'}
             ${isHere ? 'ring-2 ring-amber-300' : ''}"
             title="${ln.name} (${isLit ? '點擊淋巴傳送' : '未點亮'})">
@@ -6504,6 +7068,8 @@
     function resetGame() {
       clearDeathVisuals();
       game.unlocked = new Set(['cefazolin']); game.selectedDrug = 'cefazolin';
+      game.loadout = [['cefazolin', null, null], [null, null, null]];
+      game.activeSet = 0; game.comboCount = 0; game.comboTimer = 0; updateComboHUD(false);
       game.visitedRooms = new Set([1]); game.clearedRooms = new Set();
       game.litLymphNodes = new Set(['lymph_skin']);
       game.defeatedBosses = new Set();
@@ -6958,11 +7524,12 @@
       openAudioModal, closeAudioModal, toggleBGM, toggleSFX, setBGMVol, setSFXVol, setAudioTheme, testAudioSlot, uploadAudioSlot, resetAudioSlot, resetAllAudio,
       openSpriteModal, closeSpriteModal, handleSpriteFile, resetSingleSprite, resetAllSprites, reloadHostedSprites, saveDriveBridgeUrl, clearDriveBridgeUrl, updateNormalStrength,
       toggleMenuDrawer, openWorldMapModal, closeWorldMapModal, lightAllLymphNodes, startLymphaticWarp,
+      openLoadoutModal, closeLoadoutModal, selectLoadoutTarget, assignDrugToLoadout, toggleLoadoutSet, toggleTouchControls,
       toggleCameraMode, cycleButtonSize, openCodexModal, unlockAllDrugs, summonTestCdiff, triggerTestDeath,
       toggleHDVisuals, toggle3DCharMode, loadRoom,
       enterFullscreenLandscape, enableForcedLandscape, toggleForcedLandscape, dismissPortraitPrompt,
       resetGame, respawnAtBench, resetGameFromDeath, exportRenamedSpritesZip, exportAssetPack, importAssetPack,
-      triggerInteract, triggerTakePill, triggerDash, triggerParry, triggerJump, triggerAttack, selectDrug, dismissLoadingScreen
+      triggerInteract, triggerTakePill, triggerDash, triggerParry, triggerJump, triggerAttack, triggerSlotAttack, selectDrug, dismissLoadingScreen
     });
 
     let hasBooted = false;
@@ -6975,6 +7542,7 @@
           if (savedName && savedName.trim()) game.playerName = savedName.trim().slice(0, 16);
         } catch (e) {}
         applyPlayerNameUI();
+        applyTouchMode();
         initThree();
         initControls();
         window.addEventListener('resize', checkOrientation);
@@ -7013,9 +7581,10 @@
           setLoadingProgress(42 + Math.round(pct * 52), `🖼️ 載入手繪原圖 (${Math.round(pct * 100)}%)...`);
         });
 
-        // Rebuild starting sanctuary with painterly cathedral backdrop, cobble bridge, bench/shop/lymph & loaded sprites
+        // Rebuild starting sanctuary with painterly cathedral backdrop, cobble bridge, grand bench/shop/lymph & loaded sprites
         loadRoom(currentRoomId, player.x, player.isResting, false);
         applyPlayerPoseTexture('player');
+        renderSkillBar();
 
         await audioDB.open();
         const savedAuds = await audioDB.getAll();

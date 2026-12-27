@@ -589,47 +589,105 @@
     roomGroup.add(mistVeil);
     state.parallaxLayers.push({ obj: mistVeil, baseX: midX, factor: 0.14 });
 
-    // 2) PAINTERLY NORMAL-MAPPED MOSSY COBBLESTONE BRIDGE (Walkable top at Y = 0)
-    const bridgeTopMat = makeCobbleMaterial(mood, totalW / 4.2, 1.2, 1.0);
-    const bridgeFrontMat = makeCobbleMaterial(mood, totalW / 3.8, 0.32, 0.62);
-    const bridgeDeck = new THREE.Mesh(
-      new THREE.BoxGeometry(totalW, 0.85, 4.6),
-      [bridgeFrontMat, bridgeFrontMat, bridgeTopMat, bridgeFrontMat, bridgeFrontMat, bridgeFrontMat]
-    );
-    bridgeDeck.position.set(midX, -0.425, 0);
-    bridgeDeck.receiveShadow = true;
-    roomGroup.add(bridgeDeck);
-
-    // Carved dark gothic stone apron & deep shadowed retaining wall beneath the bridge
-    const underWallMat = makeCobbleMaterial(mood, totalW / 4.0, 1.4, 0.28);
-    const underWall = new THREE.Mesh(new THREE.BoxGeometry(totalW, 4.2, 4.2), underWallMat);
-    underWall.position.set(midX, -2.95, 0.0);
-    underWall.receiveShadow = true;
-    roomGroup.add(underWall);
-
-    // Dark weathered gothic stone coping trim along front edge of bridge (NO bright white strip!)
-    const lipMat = new THREE.MeshStandardMaterial({ color: 0x222c3c, roughness: 0.94, metalness: 0.08 });
-    const frontLip = new THREE.Mesh(new THREE.BoxGeometry(totalW, 0.16, 0.24), lipMat);
-    frontLip.position.set(midX, -0.06, 2.24);
-    frontLip.receiveShadow = true;
-    roomGroup.add(frontLip);
-
-    // Delicate gothic wrought-iron parapet rail behind the walkway (at z = -2.18)
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x161c28, roughness: 0.65, metalness: 0.55 });
-    const topRail = new THREE.Mesh(new THREE.BoxGeometry(totalW, 0.08, 0.08), ironMat);
-    topRail.position.set(midX, 0.92, -2.18);
-    roomGroup.add(topRail);
-    const botRail = new THREE.Mesh(new THREE.BoxGeometry(totalW, 0.07, 0.07), ironMat);
-    botRail.position.set(midX, 0.22, -2.18);
-    roomGroup.add(botRail);
-    for (let px = -ext + 2; px <= room.width + ext; px += 4.0) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.05, 0.12), ironMat);
-      post.position.set(px, 0.52, -2.18);
-      roomGroup.add(post);
-      const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), ironMat);
-      finial.position.set(px, 1.12, -2.18);
-      roomGroup.add(finial);
+    // 2) PAINTERLY NORMAL-MAPPED MOSSY COBBLESTONE BRIDGE (Segmented around real chasm gaps!)
+    const gaps = (room.gaps || []).slice().sort((a, b) => a.x1 - b.x1);
+    const segments = [];
+    let curX = -ext;
+    for (const gp of gaps) {
+      if (gp.x1 > curX + 0.5) segments.push({ x1: curX, x2: gp.x1 });
+      curX = Math.max(curX, gp.x2);
     }
+    if (curX < room.width + ext) segments.push({ x1: curX, x2: room.width + ext });
+
+    const lipMat = new THREE.MeshStandardMaterial({ color: 0x222c3c, roughness: 0.94, metalness: 0.08 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x161c28, roughness: 0.65, metalness: 0.55 });
+    const stoneDarkMat = new THREE.MeshStandardMaterial({ color: 0x17202e, roughness: 0.94, metalness: 0.06 });
+
+    segments.forEach(seg => {
+      const segW = seg.x2 - seg.x1;
+      const segMid = (seg.x1 + seg.x2) * 0.5;
+      const bridgeTopMat = makeCobbleMaterial(mood, Math.max(1, segW / 4.2), 1.2, 1.0);
+      const bridgeFrontMat = makeCobbleMaterial(mood, Math.max(1, segW / 3.8), 0.32, 0.62);
+      const bridgeDeck = new THREE.Mesh(
+        new THREE.BoxGeometry(segW, 0.85, 4.6),
+        [bridgeFrontMat, bridgeFrontMat, bridgeTopMat, bridgeFrontMat, bridgeFrontMat, bridgeFrontMat]
+      );
+      bridgeDeck.position.set(segMid, -0.425, 0);
+      bridgeDeck.receiveShadow = true;
+      roomGroup.add(bridgeDeck);
+
+      const underWallMat = makeCobbleMaterial(mood, Math.max(1, segW / 4.0), 1.4, 0.28);
+      const underWall = new THREE.Mesh(new THREE.BoxGeometry(segW, 5.2, 4.2), underWallMat);
+      underWall.position.set(segMid, -3.45, 0.0);
+      underWall.receiveShadow = true;
+      roomGroup.add(underWall);
+
+      const frontLip = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.16, 0.24), lipMat);
+      frontLip.position.set(segMid, -0.06, 2.24);
+      frontLip.receiveShadow = true;
+      roomGroup.add(frontLip);
+
+      // Back wrought-iron gothic parapet rail only along solid bridge segments
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.08, 0.08), ironMat);
+      topRail.position.set(segMid, 0.92, -2.18);
+      roomGroup.add(topRail);
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.07, 0.07), ironMat);
+      botRail.position.set(segMid, 0.22, -2.18);
+      roomGroup.add(botRail);
+      for (let px = seg.x1 + 1.5; px <= seg.x2 - 1.2; px += 4.2) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.05, 0.12), ironMat);
+        post.position.set(px, 0.52, -2.18);
+        roomGroup.add(post);
+        const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), ironMat);
+        finial.position.set(px, 1.12, -2.18);
+        roomGroup.add(finial);
+      }
+    });
+
+    // Swirling abyssal mist & broken ledge warning rims inside chasm gaps!
+    gaps.forEach(gp => {
+      const gw = gp.x2 - gp.x1;
+      const gMid = (gp.x1 + gp.x2) * 0.5;
+      const chasmGlow = new THREE.Mesh(
+        new THREE.PlaneGeometry(gw + 1.5, 4.4),
+        new THREE.MeshBasicMaterial({
+          color: mood.rimCol,
+          map: buildMistGradientTexture(),
+          transparent: true,
+          opacity: 0.34,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      chasmGlow.position.set(gMid, -1.65, 0.4);
+      roomGroup.add(chasmGlow);
+      // Warning stone bollards flanking chasm edges
+      [gp.x1 - 0.35, gp.x2 + 0.35].forEach(bx => {
+        const bollard = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.42), lipMat);
+        bollard.position.set(bx, 0.36, 1.85);
+        roomGroup.add(bollard);
+      });
+    });
+
+    // 2B) SOLID STEPPED GOTHIC STONE TERRACES (Multi-elevation playable architecture!)
+    (room.solids || []).forEach(s => {
+      const sTopMat = makeCobbleMaterial(mood, Math.max(1, s.w / 3.4), 1.05, 1.02);
+      const sSideMat = makeCobbleMaterial(mood, Math.max(1, s.w / 3.4), Math.max(0.4, s.h / 2.2), 0.52);
+      const block = new THREE.Mesh(
+        new THREE.BoxGeometry(s.w, s.h, 4.2),
+        [sSideMat, sSideMat, sTopMat, sSideMat, sSideMat, sSideMat]
+      );
+      block.position.set(s.x, s.h * 0.5, 0);
+      block.castShadow = true;
+      block.receiveShadow = true;
+      roomGroup.add(block);
+
+      // Carved stone front cornice lip along the top front edge (keeps cobblestone top surface visible!)
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(s.w + 0.14, 0.15, 0.24), lipMat);
+      cap.position.set(s.x, s.h - 0.075, 2.12);
+      cap.receiveShadow = true;
+      roomGroup.add(cap);
+    });
 
     // 3) VOLUMETRIC MOONLIGHT GOD-RAYS & WARM GOTHIC CANDLELIGHT POOLS
     const rayCol = room.bbbShield ? 0xa5b4fc : mood.rayCol;
@@ -651,7 +709,6 @@
     }
 
     // 4) TEXTURED MOSSY STONE FLOATING PLATFORMS
-    const apronMat = new THREE.MeshStandardMaterial({ color: 0x161d2b, roughness: 0.94, metalness: 0.05 });
     room.platforms.forEach(p => {
       const pTopMat = makeCobbleMaterial(mood, Math.max(1, p.w / 2.8), 0.75, 0.95);
       const pSideMat = makeCobbleMaterial(mood, Math.max(1, p.w / 2.6), 0.26, 0.58);
@@ -666,10 +723,77 @@
 
       const under = new THREE.Mesh(
         new THREE.BoxGeometry(p.w * 0.86, 0.22, 1.9),
-        apronMat
+        stoneDarkMat
       );
       under.position.set(p.x, p.y - 0.54, 0);
       roomGroup.add(under);
+    });
+
+    // 4B) ENVIRONMENTAL STORYTELLING PROPS (Candelabras, Ruined Gothic Arches, Crystals, Foreground Parallax Pillars)
+    (room.decor || []).forEach((dc, idx) => {
+      const dy = dc.y || 0;
+      if (dc.type === 'candelabra') {
+        const grp = new THREE.Group();
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 2.1, 8), ironMat);
+        stem.position.y = 1.05;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.08), ironMat);
+        bar.position.y = 1.92;
+        grp.add(stem, bar);
+        [-0.38, 0, 0.38].forEach((cx, ci) => {
+          const candle = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.055, ci === 1 ? 0.42 : 0.30, 6),
+            new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+          );
+          candle.position.set(cx, 2.08 + (ci === 1 ? 0.06 : 0), 0);
+          const flame = createGlowParticleMesh(mood.sconceCol || 0xffcf70, 0.72);
+          flame.position.set(cx, 2.34 + (ci === 1 ? 0.08 : 0), 0.02);
+          flame.material.opacity = 0.72;
+          grp.add(candle, flame);
+        });
+        grp.position.set(dc.x, dy, -1.65);
+        roomGroup.add(grp);
+      } else if (dc.type === 'ruined_arch') {
+        const archGrp = new THREE.Group();
+        const colMat = makeCobbleMaterial(mood, 0.6, 2.8, 0.44);
+        const colL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 7.6, 0.9), colMat);
+        colL.position.set(-2.9, 3.8, 0);
+        const colR = new THREE.Mesh(new THREE.BoxGeometry(0.85, 6.2, 0.9), colMat);
+        colR.position.set(2.9, 3.1, 0);
+        const lintel = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.36, 6, 16, Math.PI * 0.78), colMat);
+        lintel.position.set(0, 6.8, 0);
+        lintel.rotation.z = 0.22;
+        archGrp.add(colL, colR, lintel);
+        archGrp.position.set(dc.x, 0, -2.55);
+        roomGroup.add(archGrp);
+      } else if (dc.type === 'crystal_cluster') {
+        const cGrp = new THREE.Group();
+        const cMat = new THREE.MeshStandardMaterial({
+          color: mood.rimCol, emissive: mood.rimCol, emissiveIntensity: 0.75,
+          roughness: 0.25, metalness: 0.2, transparent: true, opacity: 0.85
+        });
+        [[-0.32, 0.65, 0.28], [0, 1.15, 0], [0.34, 0.78, -0.26]].forEach(([ox, ch, tilt]) => {
+          const cr = new THREE.Mesh(new THREE.ConeGeometry(0.18, ch, 5), cMat);
+          cr.position.set(ox, ch * 0.45, 0);
+          cr.rotation.z = tilt;
+          cGrp.add(cr);
+        });
+        const cg = createGlowParticleMesh(mood.rimCol, 1.45);
+        cg.position.set(0, 0.65, 0.1);
+        cg.material.opacity = 0.35;
+        cGrp.add(cg);
+        cGrp.position.set(dc.x, dy, -1.55);
+        roomGroup.add(cGrp);
+      } else if (dc.type === 'fg_pillar') {
+        // Subtle dark atmospheric gothic foreground silhouette column for Ender Lilies 2.5D depth
+        const fgMat = makeCobbleMaterial(mood, 0.35, 5.2, 0.14);
+        fgMat.transparent = true;
+        fgMat.opacity = 0.28;
+        fgMat.depthWrite = false;
+        const fgPillar = new THREE.Mesh(new THREE.BoxGeometry(0.68, 16, 0.55), fgMat);
+        fgPillar.position.set(dc.x, 6.5, 3.85);
+        roomGroup.add(fgPillar);
+        state.parallaxLayers.push({ obj: fgPillar, baseX: dc.x, factor: -0.16 });
+      }
     });
 
     // 5) ORGAN-SPECIFIC ATMOSPHERIC PARTICLES
@@ -819,20 +943,26 @@
 
   function buildApothecaryBench3D(x) {
     const grp = new THREE.Group();
-    const plane = createPainterlyPropPlane('bench', 4.5, 4.5, 0);
+    // Grand Ender Lilies scale (5.8x5.8): bench backrest rises gracefully above the protagonist,
+    // and shift plane +0.64 on X so the exact center of the wooden seat sits at local x = 0 (world x = room.benchX)!
+    const plane = createPainterlyPropPlane('bench', 5.8, 5.8, 0);
+    plane.position.x = 0.64;
     grp.add(plane);
-    grp.add(createContactShadow(2.1, 0.75, 0.45));
 
-    // Soft warm glow halo over the hand-painted amber lantern
-    const glow = createGlowParticleMesh(0xffd27a, 1.15);
-    glow.position.set(0.32, 3.12, 0.14);
-    glow.material.opacity = 0.42;
+    const shadow = createContactShadow(2.8, 0.85, 0.45);
+    shadow.position.x = 0.64;
+    grp.add(shadow);
+
+    // Soft warm glow halo aligned right over the painted amber lantern
+    const glow = createGlowParticleMesh(0xffd27a, 1.35);
+    glow.position.set(1.06, 4.02, 0.14);
+    glow.material.opacity = 0.44;
     grp.add(glow);
 
-    const lamp = new THREE.PointLight(0xffcf70, 0.95, 10.5, 1.9);
-    lamp.position.set(0.35, 3.1, 0.95);
+    const lamp = new THREE.PointLight(0xffcf70, 1.05, 11.5, 1.85);
+    lamp.position.set(1.06, 4.02, 1.05);
     grp.add(lamp);
-    state.flickerLights.push({ light: lamp, base: 0.95, amp: 0.16, phase: x * 1.1 });
+    state.flickerLights.push({ light: lamp, base: 1.05, amp: 0.16, phase: x * 1.1 });
     grp.userData.lampLight = lamp;
 
     grp.position.set(x, 0, -0.52);
@@ -841,19 +971,19 @@
 
   function buildShopStall3D(x) {
     const grp = new THREE.Group();
-    const plane = createPainterlyPropPlane('shop', 4.9, 4.9, 0);
+    const plane = createPainterlyPropPlane('shop', 5.2, 5.2, 0);
     grp.add(plane);
-    grp.add(createContactShadow(2.4, 0.85, 0.45));
+    grp.add(createContactShadow(2.5, 0.85, 0.45));
 
-    const glow = createGlowParticleMesh(0xfde68a, 1.0);
-    glow.position.set(0.82, 2.55, 0.14);
+    const glow = createGlowParticleMesh(0xfde68a, 1.05);
+    glow.position.set(0.86, 2.70, 0.14);
     glow.material.opacity = 0.38;
     grp.add(glow);
 
-    const light = new THREE.PointLight(0x5eead4, 0.82, 9.5, 1.9);
-    light.position.set(0.2, 2.4, 1.05);
+    const light = new THREE.PointLight(0x5eead4, 0.85, 10.0, 1.9);
+    light.position.set(0.2, 2.5, 1.05);
     grp.add(light);
-    state.flickerLights.push({ light, base: 0.82, amp: 0.12, phase: x * 0.9 + 1.4 });
+    state.flickerLights.push({ light, base: 0.85, amp: 0.12, phase: x * 0.9 + 1.4 });
 
     grp.position.set(x, 0, -0.95);
     return grp;
