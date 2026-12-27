@@ -401,14 +401,81 @@
     }
   }
 
+  function applyMuralTextureToMat(mat, tex) {
+    if (!mat || !tex) return;
+    const t = tex.clone();
+    t.needsUpdate = true;
+    t.encoding = THREE.sRGBEncoding;
+    t.wrapS = THREE.MirroredRepeatWrapping;
+    t.wrapT = THREE.ClampToEdgeWrapping;
+    t.repeat.set(1.6, 1.0);
+    mat.map = t;
+    mat.needsUpdate = true;
+  }
+
+  function setTargetBiome(scene, regionId) {
+    if (!regionId || state.targetRegionId === regionId) return;
+    state.targetRegionId = regionId;
+    state.currentRegionId = regionId;
+    const mood = ORGAN_MOODS[regionId] || ORGAN_MOODS[1];
+    applyAtmosphereForRegion(scene, regionId);
+
+    if (!state.muralA || !state.muralB) return;
+    // Promote current front mural to back layer, then fade new biome in on top!
+    if (state.muralB.material.opacity > 0.5 && state.muralB.material.map) {
+      state.muralA.material.map = state.muralB.material.map;
+      state.muralA.material.color.copy(state.muralB.material.color);
+      state.muralA.material.needsUpdate = true;
+    }
+    state.muralB.material.opacity = 0.0;
+    state.muralB.material.color.setHex(mood.muralTint);
+    state.muralCrossfade = 0.0;
+    const bgKey = 'bg_' + regionId;
+    if (state.texCache.has(bgKey)) {
+      applyMuralTextureToMat(state.muralB.material, state.texCache.get(bgKey));
+    } else {
+      loadPainterlyTexture(bgKey, BG_URLS[regionId] || BG_URLS[1], { mirrorX: true }).then(tex => {
+        if (tex && state.targetRegionId === regionId && state.muralB) {
+          applyMuralTextureToMat(state.muralB.material, tex);
+        }
+      });
+    }
+  }
+
   function renderFrame(renderer, scene, camera, camX, dt, ts) {
     const t = ts * 0.001;
+    const camY = camera ? camera.position.y : 3.4;
     if (state.moonLight) {
-      state.moonLight.position.set(camX + 10, 22, 14);
-      state.moonLight.target.position.set(camX, 1, 0);
+      state.moonLight.position.set(camX + 10, camY + 19, 14);
+      state.moonLight.target.position.set(camX, camY - 2, 0);
       state.moonLight.target.updateMatrixWorld();
     }
-    // Gentle 2.5D parallax on background mural & mist layers
+
+    // Smooth cinematic Biome Crossfade (Zero black-screen loading between all 8 Organs!)
+    const mood = ORGAN_MOODS[state.targetRegionId || state.currentRegionId || 1] || ORGAN_MOODS[1];
+    const lerpRate = Math.min(1, (dt || 0.016) * 2.2);
+    if (scene.background && scene.background.lerp) scene.background.lerp(new THREE.Color(mood.bg), lerpRate);
+    if (scene.fog && scene.fog.color) scene.fog.color.lerp(new THREE.Color(mood.fog), lerpRate);
+    if (state.moonLight) state.moonLight.color.lerp(new THREE.Color(mood.moonCol), lerpRate);
+    if (state.rimLight) state.rimLight.color.lerp(new THREE.Color(mood.rimCol), lerpRate);
+    if (state.gradePass) state.gradePass.uniforms.uTint.value.lerp(new THREE.Color(mood.rimCol), lerpRate);
+    if (state.mistVeil && state.mistVeil.material) {
+      state.mistVeil.material.color.lerp(new THREE.Color(mood.mistCol), lerpRate);
+      state.mistVeil.position.set(camX, camY - 0.8, -3.8);
+    }
+    if (state.muralA && state.muralB) {
+      const uvScroll = camX * 0.014;
+      state.muralA.position.set(camX, camY + 2.2, -11.0);
+      state.muralB.position.set(camX, camY + 2.2, -10.8);
+      if (state.muralA.material.map) state.muralA.material.map.offset.x = uvScroll;
+      if (state.muralB.material.map) state.muralB.material.map.offset.x = uvScroll;
+      if (state.muralCrossfade != null && state.muralCrossfade < 1) {
+        state.muralCrossfade = Math.min(1, state.muralCrossfade + (dt || 0.016) * 1.05);
+        state.muralB.material.opacity = state.muralCrossfade;
+      }
+    }
+
+    // Gentle 2.5D parallax on foreground silhouette pillars
     const center = state.currentRoomWidth * 0.5;
     for (let i = 0; i < state.parallaxLayers.length; i++) {
       const pl = state.parallaxLayers[i];
@@ -533,6 +600,7 @@
     state.flickerLights = [];
     const regionId = room.regionId || 1;
     state.currentRegionId = regionId;
+    state.targetRegionId = regionId;
     state.currentRoomWidth = room.width || 36;
     const mood = ORGAN_MOODS[regionId] || ORGAN_MOODS[1];
 
@@ -543,181 +611,132 @@
     if (state.rimLight) state.rimLight.color.setHex(mood.rimCol);
     if (state.gradePass) state.gradePass.uniforms.uTint.value.setHex(mood.rimCol);
 
-    const ext = 24;
-    const totalW = room.width + ext * 2;
-    const midX = room.width * 0.5;
-
-    // 1) PAINTERLY 16:9 CATHEDRAL BACKDROP MURAL (Seamless mirrored repeat + gentle 2.5D parallax!)
-    const muralH = 22.5;
-    const muralTileW = muralH * (16 / 9);
-    const muralSpanW = Math.max(totalW + 40, muralTileW * 2);
-    const repU = muralSpanW / muralTileW;
-
-    const muralMat = new THREE.MeshBasicMaterial({
-      color: mood.muralTint,
-      fog: false,
-    });
+    // 1) CAMERA-FOLLOWING DUAL CROSSFADE PAINTERLY CATHEDRAL MURALS (Seamless across all 8 Organs & 4 Vertical Tiers!)
+    const muralMatA = new THREE.MeshBasicMaterial({ color: mood.muralTint, fog: false });
+    const muralMatB = new THREE.MeshBasicMaterial({ color: mood.muralTint, transparent: true, opacity: 0.0, fog: false, depthWrite: false });
     const bgKey = 'bg_' + regionId;
-    const applyMuralTex = (tex) => {
-      if (!tex || state.currentRegionId !== regionId) return;
-      const t = tex.clone();
-      t.needsUpdate = true;
-      t.encoding = THREE.sRGBEncoding;
-      t.wrapS = THREE.MirroredRepeatWrapping;
-      t.wrapT = THREE.ClampToEdgeWrapping;
-      t.repeat.set(repU, 1);
-      t.offset.set(0.5 - repU * 0.5, 0);
-      muralMat.map = t;
-      muralMat.needsUpdate = true;
-    };
     if (state.texCache.has(bgKey)) {
-      applyMuralTex(state.texCache.get(bgKey));
+      applyMuralTextureToMat(muralMatA, state.texCache.get(bgKey));
     } else {
-      loadPainterlyTexture(bgKey, BG_URLS[regionId] || BG_URLS[1], { mirrorX: true }).then(applyMuralTex);
+      loadPainterlyTexture(bgKey, BG_URLS[regionId] || BG_URLS[1], { mirrorX: true }).then(tex => {
+        if (tex) applyMuralTextureToMat(muralMatA, tex);
+      });
     }
+    const muralA = new THREE.Mesh(new THREE.PlaneGeometry(66, 28), muralMatA);
+    muralA.position.set(10, 5.6, -11.0);
+    const muralB = new THREE.Mesh(new THREE.PlaneGeometry(66, 28), muralMatB);
+    muralB.position.set(10, 5.6, -10.8);
+    roomGroup.add(muralA, muralB);
+    state.muralA = muralA;
+    state.muralB = muralB;
+    state.muralCrossfade = 1.0;
 
-    const muralPlane = new THREE.Mesh(new THREE.PlaneGeometry(muralSpanW, muralH), muralMat);
-    muralPlane.position.set(midX, 8.2, -10.5);
-    roomGroup.add(muralPlane);
-    state.parallaxLayers.push({ obj: muralPlane, baseX: midX, factor: 0.32 });
-
-    // Soft Ender Lilies lower depth-mist veil separating background art from playable foreground!
+    // Soft camera-following Ender Lilies lower depth-mist veil
     const mistVeil = new THREE.Mesh(
-      new THREE.PlaneGeometry(totalW + 30, 10.5),
+      new THREE.PlaneGeometry(68, 12.5),
       new THREE.MeshBasicMaterial({
         color: mood.mistCol,
         map: buildMistGradientTexture(),
         transparent: true,
-        opacity: 0.48,
+        opacity: 0.44,
         depthWrite: false,
         fog: false,
       })
     );
-    mistVeil.position.set(midX, 3.4, -3.6);
+    mistVeil.position.set(10, 2.8, -3.8);
     roomGroup.add(mistVeil);
-    state.parallaxLayers.push({ obj: mistVeil, baseX: midX, factor: 0.14 });
-
-    // 2) PAINTERLY NORMAL-MAPPED MOSSY COBBLESTONE BRIDGE (Segmented around real chasm & water gaps!)
-    const gaps = (room.gaps || []).slice().sort((a, b) => a.x1 - b.x1);
-    const segments = [];
-    let curX = -ext;
-    for (const gp of gaps) {
-      if (gp.x1 > curX + 0.5) segments.push({ x1: curX, x2: gp.x1 });
-      curX = Math.max(curX, gp.x2);
-    }
-    if (curX < room.width + ext) segments.push({ x1: curX, x2: room.width + ext });
+    state.mistVeil = mistVeil;
 
     const lipMat = new THREE.MeshStandardMaterial({ color: 0x222c3c, roughness: 0.94, metalness: 0.08 });
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x161c28, roughness: 0.65, metalness: 0.55 });
     const stoneDarkMat = new THREE.MeshStandardMaterial({ color: 0x17202e, roughness: 0.94, metalness: 0.06 });
 
-    segments.forEach(seg => {
+    // 2) MULTI-TIER PAINTERLY COBBLESTONE DECKS (Supports unified 4-tier world AND legacy single-tier rooms!)
+    const deckList = (room.decks && room.decks.length) ? room.decks : (() => {
+      const ext = 24;
+      const gaps = (room.gaps || []).slice().sort((a, b) => a.x1 - b.x1);
+      const segs = [];
+      let curX = -ext;
+      for (const gp of gaps) {
+        if (gp.x1 > curX + 0.5) segs.push({ x1: curX, x2: gp.x1, y: 0, regionId });
+        curX = Math.max(curX, gp.x2);
+      }
+      if (curX < room.width + ext) segs.push({ x1: curX, x2: room.width + ext, y: 0, regionId });
+      return segs;
+    })();
+
+    deckList.forEach(seg => {
       const segW = seg.x2 - seg.x1;
       const segMid = (seg.x1 + seg.x2) * 0.5;
-      const bridgeTopMat = makeCobbleMaterial(mood, Math.max(1, segW / 4.2), 1.2, 1.0);
-      const bridgeFrontMat = makeCobbleMaterial(mood, Math.max(1, segW / 3.8), 0.32, 0.62);
+      const dy = seg.y || 0;
+      const segMood = ORGAN_MOODS[seg.regionId || regionId] || mood;
+      const bridgeTopMat = makeCobbleMaterial(segMood, Math.max(1, segW / 4.2), 1.2, 1.0);
+      const bridgeFrontMat = makeCobbleMaterial(segMood, Math.max(1, segW / 3.8), 0.32, 0.62);
       const bridgeDeck = new THREE.Mesh(
         new THREE.BoxGeometry(segW, 0.85, 4.6),
         [bridgeFrontMat, bridgeFrontMat, bridgeTopMat, bridgeFrontMat, bridgeFrontMat, bridgeFrontMat]
       );
-      bridgeDeck.position.set(segMid, -0.425, 0);
+      bridgeDeck.position.set(segMid, dy - 0.425, 0);
       bridgeDeck.receiveShadow = true;
       roomGroup.add(bridgeDeck);
 
-      const underWallMat = makeCobbleMaterial(mood, Math.max(1, segW / 4.0), 1.4, 0.28);
-      const underWall = new THREE.Mesh(new THREE.BoxGeometry(segW, 5.6, 4.2), underWallMat);
-      underWall.position.set(segMid, -3.65, 0.0);
+      // Thinner gothic masonry underside on upper tiers so lower tiers remain visible & dramatic!
+      const underH = dy <= -20 ? 5.2 : 1.75;
+      const underWallMat = makeCobbleMaterial(segMood, Math.max(1, segW / 4.0), Math.max(0.5, underH / 2.6), 0.32);
+      const underWall = new THREE.Mesh(new THREE.BoxGeometry(segW, underH, 4.0), underWallMat);
+      underWall.position.set(segMid, dy - 0.85 - underH * 0.5, 0.0);
       underWall.receiveShadow = true;
       roomGroup.add(underWall);
 
       const frontLip = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.16, 0.24), lipMat);
-      frontLip.position.set(segMid, -0.06, 2.24);
+      frontLip.position.set(segMid, dy - 0.06, 2.24);
       frontLip.receiveShadow = true;
       roomGroup.add(frontLip);
 
-      // Back wrought-iron gothic parapet rail only along solid bridge segments
+      // Back wrought-iron gothic parapet rail along each tier deck
       const topRail = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.08, 0.08), ironMat);
-      topRail.position.set(segMid, 0.92, -2.18);
+      topRail.position.set(segMid, dy + 0.92, -2.18);
       roomGroup.add(topRail);
       const botRail = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.07, 0.07), ironMat);
-      botRail.position.set(segMid, 0.22, -2.18);
+      botRail.position.set(segMid, dy + 0.22, -2.18);
       roomGroup.add(botRail);
-      for (let px = seg.x1 + 1.5; px <= seg.x2 - 1.2; px += 4.6) {
+      for (let px = seg.x1 + 2.0; px <= seg.x2 - 1.5; px += 5.4) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.05, 0.12), ironMat);
-        post.position.set(px, 0.52, -2.18);
+        post.position.set(px, dy + 0.52, -2.18);
         roomGroup.add(post);
-        const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), ironMat);
-        finial.position.set(px, 1.12, -2.18);
-        roomGroup.add(finial);
       }
     });
 
-    // Swirling abyssal mist for non-water chasm gaps
-    gaps.filter(gp => !gp.isWater).forEach(gp => {
-      const gw = gp.x2 - gp.x1;
-      const gMid = (gp.x1 + gp.x2) * 0.5;
-      const chasmGlow = new THREE.Mesh(
-        new THREE.PlaneGeometry(gw + 1.5, 4.4),
-        new THREE.MeshBasicMaterial({
-          color: mood.rimCol,
-          map: buildMistGradientTexture(),
-          transparent: true,
-          opacity: 0.30,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        })
-      );
-      chasmGlow.position.set(gMid, -1.65, 0.4);
-      roomGroup.add(chasmGlow);
-      [gp.x1 - 0.35, gp.x2 + 0.35].forEach(bx => {
-        const bollard = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.42), lipMat);
-        bollard.position.set(bx, 0.36, 1.85);
-        roomGroup.add(bollard);
-      });
-    });
-
-    // 2A) SWIMMABLE UNDERWATER AQUEDUCT BASINS (Animated GLSL caustics + submerged stone floor!)
+    // 2A) SWIMMABLE UNDERWATER AQUEDUCT BASINS & FLOODED DIVING WELLS
     (room.waterZones || []).forEach(wz => {
       const ww = wz.x2 - wz.x1;
       const wMid = (wz.x1 + wz.x2) * 0.5;
       const wDepth = Math.max(2.0, wz.surfaceY - wz.bottomY);
       const floorMat = makeCobbleMaterial(mood, Math.max(2, ww / 3.8), 1.1, 0.52);
-      const basinFloor = new THREE.Mesh(new THREE.BoxGeometry(ww + 2.4, 1.0, 4.6), floorMat);
+      const basinFloor = new THREE.Mesh(new THREE.BoxGeometry(ww + 2.0, 1.0, 4.6), floorMat);
       basinFloor.position.set(wMid, wz.bottomY - 0.5, 0);
       basinFloor.receiveShadow = true;
       roomGroup.add(basinFloor);
 
-      // Deep submerged backdrop wall behind the pool
-      const backMat = makeCobbleMaterial(mood, Math.max(2, ww / 4.2), 1.5, 0.22);
-      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(ww + 1.0, wDepth + 1.0), backMat);
+      const backMat = makeCobbleMaterial(mood, Math.max(2, ww / 4.2), Math.max(1.2, wDepth / 3.0), 0.22);
+      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(ww + 1.0, wDepth + 0.8), backMat);
       backWall.position.set(wMid, wz.bottomY + wDepth * 0.5, -2.1);
       roomGroup.add(backWall);
 
-      // Shimmering animated watercolor + caustic water front veil
       const waterMat = new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        uniforms: {
-          uColor: { value: new THREE.Color(wz.tint || 0x0ea5e9) },
-          uTime: { value: 0 }
-        },
-        vertexShader: `
-          varying vec2 vUv;
-          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-        `,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        uniforms: { uColor: { value: new THREE.Color(wz.tint || 0x0ea5e9) }, uTime: { value: 0 } },
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: `
-          uniform vec3 uColor;
-          uniform float uTime;
-          varying vec2 vUv;
+          uniform vec3 uColor; uniform float uTime; varying vec2 vUv;
           void main() {
-            float waveY = 0.96 + 0.018 * sin(vUv.x * 22.0 + uTime * 2.8) + 0.010 * cos(vUv.x * 39.0 - uTime * 2.1);
+            float waveY = 0.96 + 0.016 * sin(vUv.x * 22.0 + uTime * 2.8) + 0.008 * cos(vUv.x * 39.0 - uTime * 2.1);
             if (vUv.y > waveY) discard;
-            float foam = smoothstep(waveY - 0.055, waveY, vUv.y);
-            float caustic = pow(max(0.0, sin(vUv.x * 32.0 + vUv.y * 8.0 + uTime * 2.0) * cos(vUv.x * 19.0 - vUv.y * 12.0 - uTime * 1.5)), 2.0) * smoothstep(0.0, 0.85, vUv.y);
-            float depthGrad = mix(0.62, 0.24, vUv.y);
+            float foam = smoothstep(waveY - 0.045, waveY, vUv.y);
+            float caustic = pow(max(0.0, sin(vUv.x * 32.0 + vUv.y * 12.0 + uTime * 2.0) * cos(vUv.x * 19.0 - vUv.y * 14.0 - uTime * 1.5)), 2.0) * smoothstep(0.0, 0.88, vUv.y);
+            float depthGrad = mix(0.56, 0.22, vUv.y);
             vec3 col = mix(uColor * 0.45, uColor * 1.25, vUv.y) + vec3(0.75, 0.95, 1.0) * (foam * 0.72 + caustic * 0.28);
-            gl_FragColor = vec4(col, clamp(depthGrad + foam * 0.45 + caustic * 0.14, 0.0, 0.82));
+            gl_FragColor = vec4(col, clamp(depthGrad + foam * 0.45 + caustic * 0.14, 0.0, 0.78));
           }
         `
       });
@@ -727,7 +746,7 @@
       roomGroup.add(waterVeil);
     });
 
-    // 2B) GLOWING UPDRAFT AIR VENTS & HORIZONTAL WIND TUNNELS (Animated GLSL flowing air ribbons!)
+    // 2B) GLOWING UPDRAFT AIR CHIMNEYS & HORIZONTAL WIND TUNNELS
     (room.windZones || []).forEach(wz => {
       const ww = wz.x2 - wz.x1;
       const wh = wz.y2 - wz.y1;
@@ -735,34 +754,20 @@
       const wMidY = (wz.y1 + wz.y2) * 0.5;
       const isHoriz = Math.abs(wz.vx || 0) > Math.abs(wz.vy || 0);
       const windMat = new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-          uColor: { value: new THREE.Color(wz.tint || 0x7dd3fc) },
-          uTime: { value: 0 },
-          uHoriz: { value: isHoriz ? 1.0 : 0.0 }
-        },
-        vertexShader: `
-          varying vec2 vUv;
-          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-        `,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        uniforms: { uColor: { value: new THREE.Color(wz.tint || 0x7dd3fc) }, uTime: { value: 0 }, uHoriz: { value: isHoriz ? 1.0 : 0.0 } },
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: `
-          uniform vec3 uColor;
-          uniform float uTime;
-          uniform float uHoriz;
-          varying vec2 vUv;
+          uniform vec3 uColor; uniform float uTime; uniform float uHoriz; varying vec2 vUv;
           void main() {
             vec2 p = uHoriz > 0.5 ? vec2(vUv.y, vUv.x) : vUv;
-            float edge = sin(p.x * 3.14159265) * smoothstep(0.0, 0.14, p.y) * smoothstep(1.0, 0.84, p.y);
-            float flow = fract(p.y * 3.5 - uTime * 1.45 + sin(p.x * 9.0) * 0.15);
+            float edge = sin(p.x * 3.14159265) * smoothstep(0.0, 0.10, p.y) * smoothstep(1.0, 0.88, p.y);
+            float flow = fract(p.y * 4.5 - uTime * 1.45 + sin(p.x * 9.0) * 0.15);
             float streak1 = exp(-pow(sin(p.x * 16.0 + uTime * 1.8) * 1.4, 2.0)) * smoothstep(0.0, 0.35, flow) * smoothstep(1.0, 0.55, flow);
             float streak2 = exp(-pow(sin(p.x * 26.0 - uTime * 2.4 + p.y * 6.0) * 1.6, 2.0)) * 0.55;
             float alpha = edge * (0.14 + (streak1 + streak2) * 0.38);
             if (alpha < 0.015) discard;
-            vec3 col = mix(uColor, vec3(0.95, 0.99, 1.0), clamp(streak1 * 0.7, 0.0, 1.0));
-            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.58));
+            gl_FragColor = vec4(mix(uColor, vec3(0.95, 0.99, 1.0), clamp(streak1 * 0.7, 0.0, 1.0)), clamp(alpha, 0.0, 0.58));
           }
         `
       });
@@ -772,43 +777,34 @@
       roomGroup.add(windPlane);
     });
 
-    // 2C) SOLID STEPPED GOTHIC STONE TERRACES (Multi-elevation playable architecture!)
+    // 2C) SOLID STEPPED GOTHIC STONE TERRACES (Across ALL vertical tiers via s.baseY!)
     (room.solids || []).forEach(s => {
-      const sTopMat = makeCobbleMaterial(mood, Math.max(1, s.w / 3.4), 1.05, 1.02);
-      const sSideMat = makeCobbleMaterial(mood, Math.max(1, s.w / 3.4), Math.max(0.4, s.h / 2.2), 0.52);
+      const by = s.baseY || 0;
+      const sMood = ORGAN_MOODS[s.regionId || regionId] || mood;
+      const sTopMat = makeCobbleMaterial(sMood, Math.max(1, s.w / 3.4), 1.05, 1.02);
+      const sSideMat = makeCobbleMaterial(sMood, Math.max(1, s.w / 3.4), Math.max(0.4, s.h / 2.2), 0.52);
       const block = new THREE.Mesh(
         new THREE.BoxGeometry(s.w, s.h, 4.2),
         [sSideMat, sSideMat, sTopMat, sSideMat, sSideMat, sSideMat]
       );
-      block.position.set(s.x, s.h * 0.5, 0);
+      block.position.set(s.x, by + s.h * 0.5, 0);
       block.castShadow = true;
       block.receiveShadow = true;
       roomGroup.add(block);
 
-      // Carved stone front cornice lip along the top front edge (keeps cobblestone top surface visible!)
       const cap = new THREE.Mesh(new THREE.BoxGeometry(s.w + 0.14, 0.15, 0.24), lipMat);
-      cap.position.set(s.x, s.h - 0.075, 2.12);
+      cap.position.set(s.x, by + s.h - 0.075, 2.12);
       cap.receiveShadow = true;
       roomGroup.add(cap);
     });
 
-    // 3) VOLUMETRIC MOONLIGHT GOD-RAYS & WARM GOTHIC CANDLELIGHT POOLS
-    const rayCol = room.bbbShield ? 0xa5b4fc : mood.rayCol;
-    const rayStep = room.width > 120 ? 26 : 18;
-    let sconceCount = 0;
-    for (let rx = 8; rx < room.width - 2; rx += rayStep) {
-      const ray = createGodRayMesh(5.6, 18, rayCol, 0.10);
+    // 3) VOLUMETRIC MOONLIGHT GOD-RAYS (Spaced cleanly across all tiers)
+    const rayStep = room.width > 120 ? 32 : 18;
+    for (let rx = 12; rx < room.width - 8; rx += rayStep) {
+      const ray = createGodRayMesh(5.6, 18, mood.rayCol, 0.09);
       ray.position.set(rx + 1.5, 5.8, -3.2);
       ray.rotation.z = -0.32;
       roomGroup.add(ray);
-
-      if (sconceCount < 3) {
-        const scLight = new THREE.PointLight(mood.sconceCol || 0xffc66d, 0.42, 12, 2.0);
-        scLight.position.set(rx, 3.6, -1.6);
-        roomGroup.add(scLight);
-        state.flickerLights.push({ light: scLight, base: 0.42, amp: 0.08, phase: rx * 0.7 });
-        sconceCount++;
-      }
     }
 
     // 4) TEXTURED MOSSY STONE FLOATING PLATFORMS
@@ -824,16 +820,13 @@
       plat.receiveShadow = true;
       roomGroup.add(plat);
 
-      const under = new THREE.Mesh(
-        new THREE.BoxGeometry(p.w * 0.86, 0.22, 1.9),
-        stoneDarkMat
-      );
+      const under = new THREE.Mesh(new THREE.BoxGeometry(p.w * 0.86, 0.22, 1.9), stoneDarkMat);
       under.position.set(p.x, p.y - 0.54, 0);
       roomGroup.add(under);
     });
 
-    // 4B) ENVIRONMENTAL STORYTELLING PROPS (Candelabras, Ruined Gothic Arches, Crystals, Foreground Parallax Pillars)
-    (room.decor || []).forEach((dc, idx) => {
+    // 4B) ENVIRONMENTAL STORYTELLING PROPS (Anchored cleanly to dc.y on any vertical tier!)
+    (room.decor || []).forEach(dc => {
       const dy = dc.y || 0;
       if (dc.type === 'candelabra') {
         const grp = new THREE.Group();
@@ -866,7 +859,7 @@
         lintel.position.set(0, 6.8, 0);
         lintel.rotation.z = 0.22;
         archGrp.add(colL, colR, lintel);
-        archGrp.position.set(dc.x, 0, -2.55);
+        archGrp.position.set(dc.x, dy, -2.55);
         roomGroup.add(archGrp);
       } else if (dc.type === 'crystal_cluster') {
         const cGrp = new THREE.Group();
@@ -887,15 +880,14 @@
         cGrp.position.set(dc.x, dy, -1.55);
         roomGroup.add(cGrp);
       } else if (dc.type === 'fg_pillar') {
-        // Subtle dark atmospheric gothic foreground silhouette column for Ender Lilies 2.5D depth
         const fgMat = makeCobbleMaterial(mood, 0.35, 5.2, 0.14);
         fgMat.transparent = true;
-        fgMat.opacity = 0.28;
+        fgMat.opacity = 0.26;
         fgMat.depthWrite = false;
-        const fgPillar = new THREE.Mesh(new THREE.BoxGeometry(0.68, 16, 0.55), fgMat);
-        fgPillar.position.set(dc.x, 6.5, 3.85);
+        const fgPillar = new THREE.Mesh(new THREE.BoxGeometry(0.68, 15, 0.55), fgMat);
+        fgPillar.position.set(dc.x, dy + 6.5, 3.85);
         roomGroup.add(fgPillar);
-        state.parallaxLayers.push({ obj: fgPillar, baseX: dc.x, factor: -0.16 });
+        state.parallaxLayers.push({ obj: fgPillar, baseX: dc.x, factor: -0.14 });
       }
     });
 
@@ -959,30 +951,34 @@
     }
   }
 
-  function updateAtmosphere(camX, dt, ts) {
+  function updateAtmosphere(camX, dt, ts, camY = 3.4) {
     if (!state.atmosPoints || !state.atmosMeta) return;
     const pos = state.atmosPoints.geometry.attributes.position.array;
     const vel = state.atmosMeta.vel;
     const mode = state.atmosMeta.mode;
     const t = ts * 0.001;
+    const yMin = camY - 11, yMax = camY + 13;
     for (let i = 0; i < state.atmosMeta.count; i++) {
       const ix = i * 3, ph = vel[ix + 2], spd = vel[ix + 1];
       if (mode === 'rain_petals' || mode === 'water_spray') {
         pos[ix]     -= dt * (mode === 'water_spray' ? 1.0 : 2.0) * spd;
         pos[ix + 1] -= dt * (mode === 'water_spray' ? 6.0 : 9.8) * spd;
-        if (pos[ix + 1] < 0) { pos[ix + 1] = 18; pos[ix] = camX + (Math.random() - 0.5) * 46; }
+        if (pos[ix + 1] < yMin || pos[ix + 1] > yMax + 4) { pos[ix + 1] = yMax; pos[ix] = camX + (Math.random() - 0.5) * 46; }
       } else if (mode === 'bubbles' || mode === 'embers' || mode === 'spores') {
         pos[ix]     += Math.sin(t * 1.4 + ph) * dt * 0.85;
         pos[ix + 1] += dt * (mode === 'embers' ? 2.2 : 1.0) * spd;
-        if (pos[ix + 1] > 18) { pos[ix + 1] = 0.2; pos[ix] = camX + (Math.random() - 0.5) * 46; }
+        if (pos[ix + 1] > yMax || pos[ix + 1] < yMin - 4) { pos[ix + 1] = yMin; pos[ix] = camX + (Math.random() - 0.5) * 46; }
       } else if (mode === 'ash_sparks') {
         pos[ix]     += Math.sin(t * 1.8 + ph) * dt * 1.1 - dt * 0.5;
         pos[ix + 1] -= dt * 1.7 * spd;
-        if (pos[ix + 1] < 0) { pos[ix + 1] = 18; pos[ix] = camX + (Math.random() - 0.5) * 46; }
+        if (pos[ix + 1] < yMin || pos[ix + 1] > yMax + 4) { pos[ix + 1] = yMax; pos[ix] = camX + (Math.random() - 0.5) * 46; }
       } else {
         pos[ix]     += (Math.sin(t * 0.8 + ph) * 0.65 - 0.35) * dt;
         pos[ix + 1] += Math.cos(t * 0.6 + ph) * 0.32 * dt;
-        if (Math.abs(pos[ix] - camX) > 26) pos[ix] = camX + (Math.random() - 0.5) * 42;
+        if (Math.abs(pos[ix] - camX) > 26 || Math.abs(pos[ix + 1] - camY) > 14) {
+          pos[ix] = camX + (Math.random() - 0.5) * 42;
+          pos[ix + 1] = camY + (Math.random() - 0.5) * 20;
+        }
       }
     }
     state.atmosPoints.geometry.attributes.position.needsUpdate = true;
@@ -992,7 +988,7 @@
       for (let i = 0; i < 44; i++) {
         pp[i * 3]     += (Math.sin(t * 1.2 + i) * 1.0 - 0.65) * dt;
         pp[i * 3 + 1] -= (0.95 + (i % 4) * 0.2) * dt;
-        if (pp[i * 3 + 1] < 0) { pp[i * 3 + 1] = 15 + Math.random() * 3; pp[i * 3] = camX + (Math.random() - 0.5) * 42; }
+        if (pp[i * 3 + 1] < yMin || pp[i * 3 + 1] > yMax + 4) { pp[i * 3 + 1] = yMax; pp[i * 3] = camX + (Math.random() - 0.5) * 42; }
       }
       state.petalPoints.geometry.attributes.position.needsUpdate = true;
     }
@@ -1388,6 +1384,7 @@
     renderFrame,
     flashSpellLight,
     preloadCoreAndStreamRest,
+    setTargetBiome,
     buildGothicRoom,
     initAtmosphere,
     updateAtmosphere,
