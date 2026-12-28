@@ -1728,7 +1728,10 @@
               activeEnemies.forEach(e => {
                 if (Math.abs(e.x - tx) <= 4.4 && Math.abs(e.y - baseY) <= 3.6) {
                   const hit = applyAntibioticHit(drug, e, 1.38);
-                  if (hit) { e.stunTimer = Math.max(e.stunTimer, 1.25); e.vx = (e.x >= tx ? 1 : -1) * 7.5; }
+                  if (hit && !e.isBoss) {
+                    e.stunTimer = Math.max(e.stunTimer, 0.95);
+                    e.vx = (e.x >= tx ? 1 : -1) * 7.2;
+                  }
                 }
               });
             }
