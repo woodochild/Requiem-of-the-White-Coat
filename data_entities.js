@@ -14,42 +14,54 @@
       id: 'cefazolin', spiritKey: 'spirit_cefazolin', slot: 1, short: 'CEZ', name: 'Cefazolin',
       zhTitle: '銀白聖劍騎士', drugClass: '一代頭孢菌素', key: '1',
       cd: 0.36, dmg: 26, range: 4.0, color: '#e0f2fe', hex: 0xe0f2fe,
-      attackStyle: 'sword_combo3', // 舊版經典：三連月輪斬
+      attackStyle: 'sword_combo3',
+      ultName: '聖殿斷罪・十連天劍陣', ultSub: 'LAST RITE — TENFOLD CATHEDRAL BLADES',
+      ultDesc: '召喚十柄巨型銀白光劍懸空齊射貫穿全場，最終聖劍天降劈開大地！', ultStyle: 'sky_swords',
       codex: '基礎革蘭氏陽性與社區常見 G(-)（肺鏈、化膿鏈、大腸、克雷伯）；不涵蓋 MRSA、腸球菌、非典型、綠膿、厭氧與 ESBL。'
     },
     {
       id: 'augmentin', spiritKey: 'spirit_augmentin', slot: 2, short: 'AMC', name: 'Augmentin',
       zhTitle: '雙生盾劍士', drugClass: '胺基青黴素＋酵素抑制劑', key: '2',
       cd: 0.48, dmg: 30, range: 5.0, color: '#6ee7b7', hex: 0x6ee7b7,
-      attackStyle: 'twin_shield_wave', // 雙生破酶盾波（破酶＋震退）
+      attackStyle: 'twin_shield_wave',
+      ultName: '翡翠聖盾・大教堂障壁衝擊', ultSub: 'LAST RITE — CLAVULANATE AEGIS BASTION',
+      ultDesc: '展開貫穿天地的翡翠聖盾震碎全場敵彈，並推壓出毀滅性破酶聖光衝擊波！', ultStyle: 'aegis_fortress',
       codex: '內含 Clavulanate 破除常見 β-內醯胺酶！專克產酶流感嗜血桿菌，並涵蓋腸球菌與厭氧脆弱擬桿菌。'
     },
     {
       id: 'azithromycin', spiritKey: 'spirit_azithro', slot: 3, short: 'AZM', name: 'Azithromycin',
       zhTitle: '銀青星塵弓靈', drugClass: '巨環類抗生素', key: '3',
       cd: 0.48, dmg: 28, range: 9.0, color: '#67e8f9', hex: 0x67e8f9,
-      attackStyle: 'homing_arrows3', // 舊版經典：三連追蹤星環箭
+      attackStyle: 'homing_arrows3',
+      ultName: '極寒星雨・千矢貫穹', ultSub: 'LAST RITE — CRYOGENIC STARFALL BARRAGE',
+      ultDesc: '躍向蒼穹齊射二十餘道極寒冰晶長矢覆蓋全場，凍結並粉碎胞內病原體！', ultStyle: 'frost_arrow_rain',
       codex: '抑制 50S 核糖體，專克無細胞壁「肺炎黴漿菌」與胞內「退伍軍人菌」；不涵蓋常見腸桿菌與 MRSA。'
     },
     {
       id: 'doxycycline', spiritKey: 'spirit_doxy', slot: 4, short: 'DOX', name: 'Doxycycline',
       zhTitle: '琥珀狩獵者', drugClass: '四環黴素類', key: '4',
       cd: 0.54, dmg: 32, range: 8.8, color: '#fcd34d', hex: 0xfcd34d,
-      attackStyle: 'amber_snipe_arrow', // 琥珀穿甲狙擊箭（附緩速）
+      attackStyle: 'amber_snipe_arrow',
+      ultName: '琥珀軌道・貫界狙擊砲', ultSub: 'LAST RITE — AMBER HYPER-RAIL CANNON',
+      ultDesc: '展開黃金瞄準法陣，發射橫貫整座聖殿的琥珀超電磁狙擊光洪！', ultStyle: 'amber_railgun',
       codex: '社區型 CA-MRSA 口服王牌！同時有效克制無細胞壁黴漿菌、退伍軍人菌與部分院內不動桿菌。'
     },
     {
       id: 'ceftriaxone', spiritKey: 'spirit_ceftri', slot: 5, short: 'CRO', name: 'Ceftriaxone',
       zhTitle: '穿障蒼穹槍', drugClass: '三代頭孢菌素', key: '5',
       cd: 0.62, dmg: 40, range: 11.0, color: '#a5b4fc', hex: 0xa5b4fc,
-      attackStyle: 'piercing_rail_spear', // 舊版經典：穿透血腦屏障蒼穹光槍
+      attackStyle: 'piercing_rail_spear',
+      ultName: '星界貫穿・血腦破界七星閃', ultSub: 'LAST RITE — SEVENFOLD ASTRAL CONSTELLATION',
+      ultDesc: '無視血腦屏障減傷，以七芒星軌連續穿刺全場並引爆星界極光！', ultStyle: 'starlight_seven_pierce',
       codex: '強力穿透血腦屏障 (BBB)！中樞腦膜炎雙球菌與流感嗜血桿菌首選；會被 ESBL 分解且不抗綠膿與 MRSA。'
     },
     {
       id: 'levofloxacin', spiritKey: 'spirit_levo', slot: 6, short: 'LVX', name: 'Levofloxacin',
       zhTitle: '疾風雙刃刺客', drugClass: '呼吸系氟喹諾酮', key: '6',
       cd: 0.46, dmg: 36, range: 6.6, color: '#34d399', hex: 0x34d399,
-      attackStyle: 'gale_twin_dash', // 疾風殘影十字雙刃斬
+      attackStyle: 'gale_twin_dash',
+      ultName: '疾風無雙・十六連影舞斷空', ultSub: 'LAST RITE — SIXTEENFOLD GALE DIMENSION SLASH',
+      ultDesc: '暗幕中瞬間斬出十六道交錯翠綠水墨裂空斬痕，隨後同時碎裂引爆！', ultStyle: 'gale_dimension_slash',
       toxType: 'flora', toxAmt: 14,
       codex: '退伍軍人菌首選！具廣泛呼吸道 G(+)/G(-)、部分抗綠膿與二線抗結核分枝桿菌能力。'
     },
@@ -57,14 +69,18 @@
       id: 'metronidazole', spiritKey: 'spirit_metro', slot: 7, short: 'MTZ', name: 'Metronidazole',
       zhTitle: '幽紫提燈賢者', drugClass: '硝基咪唑類', key: '7',
       cd: 0.70, dmg: 34, range: 6.8, color: '#c084fc', hex: 0xc084fc,
-      attackStyle: 'lantern_dot_field', // 舊版經典：3D 旋轉幽紫淨化陣（顯形潛行厭氧菌）
+      attackStyle: 'lantern_dot_field',
+      ultName: '冥燈召魂・深淵淨化煉獄', ultSub: 'LAST RITE — VIOLET SOUL-FIRE PURGATORY',
+      ultDesc: '地面綻放三座巨大幽紫鎮魂法陣，沖天冥火吞沒全場並強制顯形滅殺厭氧菌！', ultStyle: 'soul_purgatory',
       codex: '專一性厭氧殺手！能讓潛行的「脆弱擬桿菌」立刻顯形並重創，同時對「困難梭狀桿菌」有效；對需氧菌完全無效。'
     },
     {
       id: 'vancomycin', spiritKey: 'spirit_vanco', slot: 8, short: 'VAN', name: 'Vancomycin',
       zhTitle: '金珀戰錘巨靈', drugClass: '醣肽類抗生素', key: '8',
       cd: 0.88, dmg: 46, range: 4.8, color: '#fbbf24', hex: 0xfbbf24,
-      attackStyle: 'sky_hammer_slam', // 舊版經典：天降重錘＋碎石震波＋破紅晶盾
+      attackStyle: 'sky_hammer_slam',
+      ultName: '萬古天墜・大教堂崩解', ultSub: 'LAST RITE — TITANIC GLYCOPEPTIDE CATACLYSM',
+      ultDesc: '自聖殿穹頂砸落巨型熔金聖錘，徹底粉碎紅晶護盾並掀起雙向裂地熔岩柱！', ultStyle: 'titan_hammer_drop',
       toxType: 'renal', toxAmt: 18,
       codex: '擊碎 MRSA 紅晶護盾與壓制腸球菌、口服治 C. diff 的主力；但大分子無法穿透 G(-) 外膜，且對 VRE 無效。'
     },
@@ -72,7 +88,9 @@
       id: 'cefepime', spiritKey: 'spirit_cefepime', slot: 9, short: 'FEP', name: 'Cefepime',
       zhTitle: '蒼藍長槍騎士', drugClass: '四代頭孢菌素', key: '9',
       cd: 0.72, dmg: 42, range: 9.2, color: '#60a5fa', hex: 0x60a5fa,
-      attackStyle: 'comet_drill_lance', // 舊版經典：殘影彗星螺旋長槍貫穿
+      attackStyle: 'comet_drill_lance',
+      ultName: '星藍螺旋・天穹萬槍突刺', ultSub: 'LAST RITE — SPIRAL ASTRAL LANCE VOLLEY',
+      ultDesc: '九道螺旋星藍彗星長槍自背後奔騰齊射，貫穿全場並於終點爆發超新星！', ultStyle: 'astral_lance_barrage',
       toxType: 'flora', toxAmt: 18,
       codex: '抗綠膿桿菌與院內 G(-) 核心火力，亦可穿透血腦屏障；對 MRSA、腸球菌與厭氧菌無效。'
     },
@@ -80,7 +98,9 @@
       id: 'tazocin', spiritKey: 'spirit_tazocin', slot: 10, short: 'TZP', name: 'Tazocin',
       zhTitle: '銀翼雙劍舞者', drugClass: '抗綠膿青黴素＋抑制劑', key: '0',
       cd: 0.68, dmg: 42, range: 7.4, color: '#93c5fd', hex: 0x93c5fd,
-      attackStyle: 'silver_wing_vortex', // 銀翼雙劍旋風連舞（同時傷前後）
+      attackStyle: 'silver_wing_vortex',
+      ultName: '銀翼雙劍・蒼穹圓舞終曲', ultSub: 'LAST RITE — SERAPHIC TWIN-BLADE CYCLONE',
+      ultDesc: '雙柄巨大銀翼長劍旋舞化為席捲全場的聖光刃風暴，六連狂斬並伴隨白羽漫天！', ultStyle: 'winged_cyclone',
       toxType: 'flora', toxAmt: 20,
       codex: '院內廣效主力，一舉覆蓋綠膿桿菌、厭氧脆弱擬桿菌與敏感腸球菌；但嚴重 ESBL 與 MRSA 非首選。'
     },
@@ -88,7 +108,9 @@
       id: 'meropenem', spiritKey: 'spirit_mero', slot: 11, short: 'MEM', name: 'Meropenem',
       zhTitle: '白金審判熾天使', drugClass: '碳青黴烯奧義', key: '',
       cd: 1.25, dmg: 70, range: 12.0, color: '#fef08a', hex: 0xfef08a, charges: 3,
-      attackStyle: 'seraph_triple_pillars', // 舊版經典：熾天使降臨＋三連審判光柱＋白金落羽
+      attackStyle: 'seraph_triple_pillars',
+      ultName: '熾天使・白金審判極光', ultSub: 'LAST RITE — SERAPHIC PLATINUM JUDGMENT',
+      ultDesc: '展開六翼白金聖輪，自蒼穹連續降下五道毀滅性審判極光柱淨化整座戰場！', ultStyle: 'seraph_judgment',
       toxType: 'flora', toxAmt: 34,
       codex: '每次休息限用 3 發！ESBL 產酶桿菌與多重抗藥 G(-)／厭氧／腦膜炎終極首選；對 MRSA、VRE、CRAB 與黴漿菌無效。'
     },
@@ -96,21 +118,27 @@
       id: 'daptomycin', spiritKey: 'spirit_dapto', slot: 12, short: 'DAP', name: 'Daptomycin',
       zhTitle: '雷霆光鞭使', drugClass: '環脂肽類抗生素', key: '',
       cd: 0.56, dmg: 48, range: 6.8, color: '#fb923c', hex: 0xfb923c,
-      attackStyle: 'thunder_whip_lash', // 雷霆高壓電鞭掃擊（連鎖電弧）
+      attackStyle: 'thunder_whip_lash',
+      ultName: '萬雷鏈獄・極化電漿風暴', ultSub: 'LAST RITE — THUNDERCHAIN DEPOLARIZATION',
+      ultDesc: '金色雷鏈封鎖全場，九道貫天落雷連續劈裂敵軍細胞膜電位！', ultStyle: 'thunder_chain_storm',
       codex: '血流與心內膜炎 MRSA、VRE 迅速殺菌王牌！注意：會被「肺泡表面張力素」去活化，於第 3 區肺泡高塔無法發揮效力！'
     },
     {
       id: 'linezolid', spiritKey: 'spirit_linezolid', slot: 13, short: 'LZD', name: 'Linezolid',
       zhTitle: '赤紅星火法師', drugClass: '噁唑烷酮類', key: '',
       cd: 0.62, dmg: 48, range: 7.6, color: '#fda4af', hex: 0xfda4af,
-      attackStyle: 'crimson_starfire_nova', // 舊版經典：赤紅星火新星爆破
+      attackStyle: 'crimson_starfire_nova',
+      ultName: '緋紅日冕・太陽輪迴爆炎', ultSub: 'LAST RITE — CRIMSON CORONA SUPERNOVA',
+      ultDesc: '高空凝聚灼熱緋紅太陽日冕，極速膨脹後坍縮引爆全畫面超新星烈焰！', ultStyle: 'crimson_supernova',
       codex: '強力涵蓋 MRSA、VRE 萬古抗藥腸球菌與多重抗藥結核分枝桿菌，且組織與肺部、中樞穿透力極佳！'
     },
     {
       id: 'colistin', spiritKey: 'spirit_colistin', slot: 14, short: 'CST', name: 'Colistin',
       zhTitle: '禁忌黑荊棘魔女', drugClass: '多黏菌素 (最後防線)', key: '',
       cd: 0.85, dmg: 56, range: 8.4, color: '#d8b4fe', hex: 0xd8b4fe,
-      attackStyle: 'abyss_thorn_eruption', // 破土黑荊棘連環穿刺（撕裂 G- 外膜）
+      attackStyle: 'abyss_thorn_eruption',
+      ultName: '禁忌黑荊棘・外膜撕裂葬', ultSub: 'LAST RITE — ABYSSAL BRAMBLE ECLIPSE',
+      ultDesc: '暗紫月蝕降臨，八道巨型深淵黑荊棘破土狂湧，終以一記橫貫全場的巨鐮斬斷外膜！', ultStyle: 'abyssal_bramble_eclipse',
       toxType: 'renal', toxAmt: 26,
       codex: 'ICU 終局最後防線！專克碳青黴烯抗藥「CRAB 超級菌」與多重抗藥綠膿／ESBL；對 G(+) 無效且腎毒性較高。'
     },
@@ -118,7 +146,9 @@
       id: 'fluconazole', spiritKey: 'spirit_fluco', slot: 15, short: 'FLU', name: 'Fluconazole',
       zhTitle: '翡翠聖杯修女', drugClass: '三唑類抗真菌藥', key: '',
       cd: 0.60, dmg: 46, range: 8.2, color: '#5eead4', hex: 0x5eead4,
-      attackStyle: 'emerald_chalice_rain', // 翡翠聖杯淨化甘露光雨（兼微幅回血）
+      attackStyle: 'emerald_chalice_rain',
+      ultName: '白百合祈願・聖泉大淨化', ultSub: 'LAST RITE — SANCTUARY LILY BLOOM',
+      ultDesc: '全場綻放翠白百合花海：瞬間回復 55% 生命、清除全毒性＋補 1 藥丸，並毀滅全場真菌！', ultStyle: 'lily_sanctuary_bloom',
       codex: '抑制真菌細胞膜麥角固醇合成，唯一能徹底淨化「白色念珠菌 (真菌)」的聖杯精靈；對所有細菌無效。'
     }
   ];

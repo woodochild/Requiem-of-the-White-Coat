@@ -35,9 +35,11 @@
     dash_whoosh:   './assets/sfx/sfx_dash_whoosh.wav' + SFX_VER,
     splash:        './assets/sfx/sfx_splash.wav' + SFX_VER,
     boss_roar:     './assets/sfx/sfx_boss_roar.wav' + SFX_VER,
-    sacred_bell:   './assets/sfx/sfx_sacred_bell.wav' + SFX_VER,
-    rest_chime:    './assets/sfx/sfx_rest_chime.wav' + SFX_VER,
-    pickup:        './assets/sfx/sfx_pickup.wav' + SFX_VER
+    sacred_bell:    './assets/sfx/sfx_sacred_bell.wav' + SFX_VER,
+    rest_chime:     './assets/sfx/sfx_rest_chime.wav' + SFX_VER,
+    pickup:         './assets/sfx/sfx_pickup.wav' + SFX_VER,
+    ultimate_cutin: './assets/sfx/sfx_ultimate_cutin.wav' + SFX_VER,
+    ultimate_burst: './assets/sfx/sfx_ultimate_burst.wav' + SFX_VER
   };
 
   // Every antibiotic spirit & combat action maps to distinct, acoustic, non-canned stereo Foley recipes!
@@ -83,9 +85,12 @@
     pickup:            [{ f: 'pickup',        g: 0.92, r: 1.00 }],
     level_up:          [{ f: 'rest_chime',    g: 0.92, r: 1.18 }, { f: 'sacred_bell',   g: 0.44, r: 1.32, d: 0.08 }],
     lymph_warp:        [{ f: 'splash',        g: 0.65, r: 1.16 }, { f: 'chalice_chime', g: 0.72, r: 1.06, d: 0.05 }],
-    boss_roar:         [{ f: 'boss_roar',     g: 1.00, r: 0.98 }],
-    boss_slam:         [{ f: 'hammer_slam',   g: 0.92, r: 0.86 }],
-    player_death:      [{ f: 'sacred_bell',   g: 0.94, r: 0.66 }, { f: 'boss_roar',     g: 0.36, r: 0.70, d: 0.08 }]
+    boss_roar:         [{ f: 'boss_roar',      g: 1.00, r: 0.98 }],
+    boss_slam:         [{ f: 'hammer_slam',    g: 0.92, r: 0.86 }],
+    player_death:      [{ f: 'sacred_bell',    g: 0.94, r: 0.66 }, { f: 'boss_roar',      g: 0.36, r: 0.70, d: 0.08 }],
+    ultimate_cutin:    [{ f: 'ultimate_cutin', g: 1.00, r: 1.00 }],
+    ultimate_burst:    [{ f: 'ultimate_burst', g: 1.00, r: 1.00 }],
+    sp_ready:          [{ f: 'chalice_chime',  g: 0.82, r: 1.18 }, { f: 'parry_start',    g: 0.45, r: 1.15 }]
   };
 
   const state = {

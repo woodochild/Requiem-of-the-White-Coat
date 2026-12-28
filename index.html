@@ -448,6 +448,55 @@
       height: 1px;
       background: linear-gradient(90deg, transparent, rgba(244,63,94,0.75) 25%, rgba(226,232,240,0.9) 50%, rgba(244,63,94,0.75) 75%, transparent);
     }
+
+    /* EPIC LAST RITES ULTIMATE CUT-IN & SP GAUGE */
+    @keyframes spReadyPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(251,191,36,0.7), inset 0 0 8px rgba(255,255,255,0.5); filter: brightness(1.05); }
+      50%      { box-shadow: 0 0 22px rgba(254,240,138,1), inset 0 0 12px rgba(255,255,255,0.85); filter: brightness(1.3); }
+    }
+    .sp-ready-glow { animation: spReadyPulse 1.15s ease-in-out infinite; }
+    @keyframes ultPortraitSlash {
+      0%   { transform: translateX(-110px) scale(1.22); opacity: 0; filter: brightness(2.4) blur(3px); }
+      28%  { transform: translateX(0px) scale(1.04); opacity: 1; filter: brightness(1.25) blur(0px); }
+      78%  { transform: translateX(14px) scale(1.0); opacity: 1; filter: brightness(1.05); }
+      100% { transform: translateX(65px) scale(1.08); opacity: 0; }
+    }
+    @keyframes ultTitleSweep {
+      0%   { transform: translateX(70px) scale(0.92); opacity: 0; letter-spacing: 0.35em; }
+      26%  { transform: translateX(0px) scale(1.0); opacity: 1; letter-spacing: 0.16em; }
+      80%  { transform: translateX(-8px) scale(1.02); opacity: 1; }
+      100% { transform: translateX(-40px) scale(1.06); opacity: 0; }
+    }
+    @keyframes ultMandalaSpin {
+      from { transform: translate(-50%, -50%) rotate(0deg) scale(0.75); opacity: 0.15; }
+      35%  { opacity: 0.72; }
+      to   { transform: translate(-50%, -50%) rotate(110deg) scale(1.28); opacity: 0; }
+    }
+    #ultimate-cutin {
+      position: absolute; inset: 0; z-index: 48; pointer-events: none;
+      opacity: 0; transition: opacity 0.16s ease; overflow: hidden;
+    }
+    #ultimate-cutin.active { opacity: 1; }
+    #ultimate-cutin .ult-letterbox-top,
+    #ultimate-cutin .ult-letterbox-bot {
+      position: absolute; left: 0; right: 0; height: 11.5%;
+      background: linear-gradient(180deg, #02040a 75%, rgba(2,4,10,0.85));
+      border-color: rgba(254,240,138,0.55);
+      transition: transform 0.24s cubic-bezier(0.22,1,0.36,1);
+    }
+    #ultimate-cutin .ult-letterbox-top { top: 0; border-bottom: 1px solid rgba(254,240,138,0.45); transform: translateY(-100%); }
+    #ultimate-cutin .ult-letterbox-bot { bottom: 0; border-top: 1px solid rgba(254,240,138,0.45); transform: translateY(100%); }
+    #ultimate-cutin.active .ult-letterbox-top,
+    #ultimate-cutin.active .ult-letterbox-bot { transform: translateY(0); }
+    #ultimate-cutin.active .ult-portrait-anim { animation: ultPortraitSlash 1.08s cubic-bezier(0.16,1,0.3,1) forwards; }
+    #ultimate-cutin.active .ult-title-anim { animation: ultTitleSweep 1.08s cubic-bezier(0.16,1,0.3,1) forwards; }
+    #ultimate-cutin.active .ult-mandala-anim { animation: ultMandalaSpin 1.15s ease-out forwards; }
+
+    #save-toast {
+      position: absolute; bottom: 16px; right: 16px; z-index: 46; pointer-events: none;
+      opacity: 0; transform: translateY(8px); transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    #save-toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
@@ -458,6 +507,36 @@
     <div id="lymph-vignette"></div>
     <div id="room-fade-curtain"></div>
     <div id="death-vignette"></div>
+
+    <!-- EPIC LAST RITES FULL-SCREEN CINEMATIC CUT-IN OVERLAY -->
+    <div id="ultimate-cutin" aria-hidden="true">
+      <div id="ult-bg-tint" class="absolute inset-0 bg-[radial-gradient(circle_at_35%_50%,rgba(254,240,138,0.32),rgba(5,8,20,0.92)_68%)]"></div>
+      <svg class="ult-mandala-anim absolute left-[34%] top-1/2 w-[540px] h-[540px] opacity-60" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(254,240,138,0.8)" stroke-width="1.4" stroke-dasharray="6 4"/>
+        <circle cx="100" cy="100" r="74" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
+        <polygon points="100,12 122,78 188,100 122,122 100,188 78,122 12,100 78,78" fill="none" stroke="rgba(254,240,138,0.75)" stroke-width="1.2"/>
+        <polygon points="100,26 154,154 26,64 174,64 46,154" fill="none" stroke="rgba(186,230,253,0.45)" stroke-width="0.9"/>
+      </svg>
+      <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[42%] border-y border-amber-200/45 bg-gradient-to-r from-slate-950/90 via-slate-900/72 to-slate-950/88 flex items-center justify-center gap-6 px-6 sm:px-14">
+        <div class="ult-portrait-anim relative shrink-0 w-40 h-40 sm:w-56 sm:h-56 flex items-center justify-center">
+          <div id="ult-portrait-halo" class="absolute inset-2 rounded-full blur-2xl opacity-75 bg-amber-300/60"></div>
+          <img id="ult-cutin-img" src="" alt="奧義精靈" class="relative z-10 w-full h-full object-contain drop-shadow-[0_0_26px_rgba(255,255,255,0.92)]" />
+        </div>
+        <div class="ult-title-anim text-left max-w-xl z-10 space-y-1.5">
+          <div id="ult-cutin-sub" class="text-[10px] sm:text-xs font-black tracking-[0.28em] text-amber-200/95 uppercase">LAST RITE — ULTIMATE REQUIEM</div>
+          <div id="ult-cutin-name" class="serif-title text-2xl sm:text-4xl font-black text-white drop-shadow-[0_0_24px_rgba(254,240,138,0.9)]">聖殿斷罪・十連天劍陣</div>
+          <div class="filigree-line w-full"></div>
+          <div id="ult-cutin-desc" class="text-[11px] sm:text-xs font-bold text-sky-100/95 tracking-wide">召喚十柄巨型銀白光劍貫穿全場！</div>
+        </div>
+      </div>
+      <div class="ult-letterbox-top"></div>
+      <div class="ult-letterbox-bot"></div>
+    </div>
+
+    <!-- SUBTLE AUTO-SAVE INDICATOR TOAST -->
+    <div id="save-toast" class="gothic-panel px-3 py-1.5 rounded-full border-amber-300/65 text-[10px] font-black text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.35)]">
+      💾 白袍紀錄已自動存檔
+    </div>
 
     <!-- INITIAL ASSET LOADING PAGE -->
     <div id="loading-screen" class="p-4">
@@ -484,7 +563,7 @@
 
     <!-- MINIMALIST ENDER LILIES TOP HUD -->
     <div id="top-hud" class="absolute top-0 left-0 right-0 z-30 flex items-start justify-between gap-2 pointer-events-none px-3 pt-2.5">
-      <!-- Top-Left: Sleek Ender Lilies Translucent HP, Prayer Flasks & Minimal Stats (No bulky box!) -->
+      <!-- Top-Left: Sleek Ender Lilies Translucent HP, Last Rites SP Gauge, Prayer Flasks & Minimal Stats -->
       <div class="pointer-events-auto shrink-0 flex items-start gap-2.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
         <button onclick="openNameModal()" class="w-11 h-11 rounded-full border border-sky-200/65 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center hover:border-amber-300 transition-colors shrink-0" title="點擊更改角色名稱">
           <span id="hud-level" class="text-[11px] font-black text-amber-200 leading-none">Lv.1</span>
@@ -498,6 +577,13 @@
           <!-- Slender Ender Lilies Crimson-Ivory HP Gauge -->
           <div class="w-full h-2 bg-slate-950/80 rounded-full overflow-hidden border border-slate-300/35 shadow-[0_0_10px_rgba(0,0,0,0.75)]">
             <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-500 via-rose-300 to-amber-100 transition-all duration-150" style="width:100%"></div>
+          </div>
+          <!-- Ender Lilies Last Rites Ultimate SP Gauge -->
+          <div id="hud-sp-wrap" class="flex items-center gap-1.5" title="攻擊命中與完美彈反累積奧義氣槽，滿 100% 按 [U] 發動主精靈史詩奧義！">
+            <div id="hud-sp-shell" class="flex-1 h-[6px] bg-slate-950/85 rounded-full overflow-hidden border border-amber-300/45 transition-all">
+              <div id="hud-sp-bar" class="h-full bg-gradient-to-r from-sky-500 via-cyan-300 to-amber-200 transition-all duration-150" style="width:0%"></div>
+            </div>
+            <span id="hud-sp-text" class="text-[8.5px] font-black text-amber-200/95 shrink-0 tracking-tight">✦ 0%</span>
           </div>
           <div class="w-full h-[3px] bg-slate-950/75 rounded-full overflow-hidden" title="經驗值進度">
             <div id="hud-exp-bar" class="h-full bg-gradient-to-r from-amber-400 via-yellow-200 to-amber-200 transition-all duration-200" style="width:0%"></div>
@@ -533,8 +619,8 @@
 
       <!-- Top-Right: Minimalist Organ Radar Minimap + Single Compact Menu Drawer -->
       <div class="flex items-start gap-1.5 pointer-events-auto relative shrink-0">
-        <button onclick="openLoadoutModal()" class="gothic-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold border-sky-300/55 text-sky-100" title="開啟藥典精靈編成 (C)">✨ 編成 [C]</button>
-        <button onclick="openRelicsModal()" class="gothic-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold border-amber-300/60 text-amber-100" title="佩戴地圖限定聖物裝飾 (B)">💎 裝飾 [B]</button>
+        <button id="btn-hud-loadout" onclick="openLoadoutModal()" class="gothic-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold border-sky-300/55 text-sky-100" title="藥典精靈編成（坐上白百合長椅方可更改）">✨ 編成 [C]</button>
+        <button id="btn-hud-relics" onclick="openRelicsModal()" class="gothic-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold border-amber-300/60 text-amber-100" title="地圖聖物裝飾（坐上白百合長椅方可更換）">💎 裝飾 [B]</button>
         <button onclick="toggleMenuDrawer()" class="gothic-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-white">☰ 選單</button>
         <button onclick="openWorldMapModal()" class="gothic-panel rounded-xl px-2 py-1.5 shrink-0 text-left hover:border-teal-300/80 transition-colors" title="點擊展開 8 大器官 29 區一體化立體全圖與淋巴傳送 (M)">
           <div class="flex items-center justify-between text-[9px] text-slate-300 mb-1 gap-2">
@@ -559,6 +645,8 @@
             <button onclick="openRelicsModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-100 border-amber-300/60 truncate">💎 地圖聖物裝飾 [B]</button>
             <button onclick="openWorldMapModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-teal-100 border-teal-300/60 truncate">🗺️ 器官全圖 / 傳送 [M]</button>
             <button onclick="openShopModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-emerald-100 border-emerald-300/50 truncate">🏪 藥局商店與裝備</button>
+            <button onclick="saveGameProgress('manual', true); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-200 border-amber-300/65 truncate">💾 立即手動存檔</button>
+            <button onclick="fillUltimateSP(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-yellow-200 border-yellow-300/65 truncate">🌟 測試奧義滿氣 (100%)</button>
             <button onclick="openCodexModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-200 truncate">📖 15靈抗菌譜圖鑑</button>
             <button onclick="openAudioModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-sky-100 border-sky-300/50 truncate">🎵 音效與教堂混響</button>
             <button onclick="openSpriteModal(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-100 border-amber-300/50 truncate">🖼️ 原圖與雲端同步</button>
@@ -572,7 +660,7 @@
             <button onclick="summonTestCdiff(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-fuchsia-200 border-fuchsia-400/50 truncate">👹 測試召喚 C.diff</button>
             <button onclick="triggerTestDeath(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-rose-200 border-rose-400/60 truncate">💀 測試死亡畫面</button>
             <button id="btn-btn-size" onclick="cycleButtonSize()" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-slate-200 truncate">🎛️ 觸控大小：大</button>
-            <button onclick="resetGame(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-slate-300 border-slate-500/40 truncate">↺ 重置遊戲</button>
+            <button onclick="resetGame(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-rose-200 border-rose-500/45 truncate">🗑️ 清除存檔並重開</button>
             <button onclick="exportAssetPack(); toggleMenuDrawer(false);" class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-teal-200 border-teal-400/50 truncate">💾 備份圖檔與音效</button>
             <label class="gothic-btn w-full py-1.5 px-2 rounded-lg text-left font-bold text-amber-200 border-amber-400/50 truncate cursor-pointer flex items-center">
               📂 還原素材包 (.json)
@@ -583,9 +671,17 @@
       </div>
     </div>
 
-    <!-- SERENE RESTING BANNER -->
-    <div id="rest-banner" class="hidden absolute top-[62px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-4 py-1.5 rounded-full gothic-panel border-amber-300/60 text-center shadow-[0_0_24px_rgba(251,191,36,0.25)]">
-      <span class="text-[11px] sm:text-xs font-bold text-amber-100 tracking-wide">🪑 <span id="rest-player-name">白袍藥師</span> 正在白百合長椅休憩… 體力與藥劑已補滿（按 C 編成精靈・按 B 佩戴聖物裝飾）</span>
+    <!-- SERENE INTERACTIVE WHITE-LILY RESPITE BENCH BAR -->
+    <div id="rest-banner" class="hidden absolute top-[62px] left-1/2 -translate-x-1/2 z-30 pointer-events-auto px-3.5 py-2 rounded-2xl gothic-panel border-amber-300/75 text-center shadow-[0_0_28px_rgba(251,191,36,0.32)] space-y-1.5">
+      <div class="text-[11px] sm:text-xs font-black text-amber-100 tracking-wide">
+        🪑 <span id="rest-player-name">白袍藥師</span> 正在白百合長椅休憩・生命與藥劑已回滿・<span class="text-emerald-300">💾 已自動存檔</span>
+      </div>
+      <div class="flex items-center justify-center flex-wrap gap-1.5">
+        <button type="button" onclick="openLoadoutModal()" class="gothic-btn px-2.5 py-1 rounded-lg text-[10px] font-black text-sky-100 border-sky-300/70 shadow-[0_0_12px_rgba(56,189,248,0.28)]">✨ 編組精靈 [C]</button>
+        <button type="button" onclick="openRelicsModal()" class="gothic-btn px-2.5 py-1 rounded-lg text-[10px] font-black text-amber-100 border-amber-300/75 shadow-[0_0_12px_rgba(251,191,36,0.28)]">💎 更換聖物 [B]</button>
+        <button type="button" onclick="openWorldMapModal()" class="gothic-btn px-2.5 py-1 rounded-lg text-[10px] font-black text-teal-100 border-teal-300/70">🌿 淋巴傳送 [M]</button>
+        <button type="button" onclick="exitRestMode()" class="gothic-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-200 border-slate-400/50">起身探索 [A/D]</button>
+      </div>
     </div>
 
     <!-- LYMPHATIC CARRIER BANNER -->
@@ -632,18 +728,25 @@
       <div id="combo-bonus-txt" class="text-[10px] font-bold text-amber-200/95 tracking-widest drop-shadow">✦ 精準鎮魂連段 +6%</div>
     </div>
 
-    <!-- BOTTOM-LEFT: ENDER LILIES SIGNATURE 3-SLOT SPIRIT LOADOUT CLUSTER (J / K / L + Set I/II) -->
+    <!-- BOTTOM-LEFT: ENDER LILIES SIGNATURE 3-SLOT SPIRIT LOADOUT CLUSTER + GOLDEN ULTIMATE [U] ORB -->
     <div id="ender-spirit-hud">
       <div id="skill-bar" class="flex items-end gap-2.5"></div>
+      <button id="btn-ultimate" type="button" onclick="triggerUltimate()"
+        class="relative w-14 h-14 rounded-full border-2 border-amber-300/45 bg-slate-950/85 flex flex-col items-center justify-center overflow-hidden opacity-60 transition-all hover:scale-105 shrink-0"
+        title="奧義・鎮魂終曲 [U]（儲氣 100% 發動目前 [J] 主精靈專屬史詩大招！）">
+        <img id="btn-ult-img" src="" alt="" class="hidden absolute inset-1 w-[calc(100%-8px)] h-[calc(100%-8px)] object-contain opacity-85" />
+        <span id="btn-ult-pct" class="relative z-10 text-[10px] font-black text-amber-200 drop-shadow-[0_1px_4px_#000]">0%</span>
+        <span class="relative z-10 text-[8.5px] font-black text-yellow-100 bg-slate-950/80 px-1.5 rounded-full border border-amber-300/50 leading-tight mt-0.5">U·奧義</span>
+      </button>
       <div class="el-set-pill">
         <button id="btn-set-swap" onclick="toggleLoadoutSet()" class="gothic-btn px-2 py-1 rounded-lg text-[10px] font-black text-amber-200 border-amber-300/55" title="切換雙靈組 (R / Tab)">靈組 I [R]</button>
-        <button onclick="openLoadoutModal()" class="gothic-btn px-2 py-0.5 rounded-lg text-[9px] font-bold text-slate-300 hover:text-white" title="自訂精靈配置 (C)">編成 [C]</button>
+        <button id="btn-bar-loadout" onclick="openLoadoutModal()" class="gothic-btn px-2 py-0.5 rounded-lg text-[9px] font-bold text-slate-300 hover:text-white" title="精靈編成（長椅限定更改）">編成 [C]</button>
       </div>
     </div>
 
     <!-- WHISPER-QUIET DESKTOP KEYBIND GUIDE -->
     <div id="keybind-whisper">
-      A/D 移動・Space 跳・Shift 衝刺・<span class="text-sky-200 font-bold">J / K / L 召喚三精靈</span>・S+J 下墜斬・Q 格擋・R 切靈組・C 編成・F 吃藥・E 互動
+      A/D 移動・Space 跳・Shift 衝刺・<span class="text-sky-200 font-bold">J / K / L 召喚三精靈</span>・<span class="text-amber-200 font-bold">U 史詩奧義</span>・Q 格擋・R 切靈組・F 吃藥・E 長椅互動
     </div>
 
     <!-- BOTTOM-LEFT: VIRTUAL JOYSTICK (Auto-hidden on Desktop, Shown on Touch/Toggle) -->
@@ -713,9 +816,13 @@
         <div class="px-4 py-2.5 border-b border-slate-500/30 flex items-center justify-between gap-2">
           <div>
             <h2 class="text-sm sm:text-base font-black text-sky-100">✨ 藥典精靈編成（Ender Lilies 雙靈組 × 3 槽系統）</h2>
-            <p class="text-[10px] text-slate-300">戰鬥中以 <b class="text-sky-200">J / K / L</b> 獨立冷卻自由穿插施放三位精靈，並以 <b class="text-amber-200">R</b> 瞬切【靈組 I ⇄ 靈組 II】</p>
+            <p class="text-[10px] text-slate-300">戰鬥中以 <b class="text-sky-200">J / K / L</b> 獨立冷卻自由施放，<b class="text-amber-200">[J] 主精靈</b> 決定滿氣時 <b class="text-yellow-200">[U] 史詩奧義</b>，以 <b class="text-amber-200">R</b> 瞬切【靈組 I ⇄ II】</p>
           </div>
           <button onclick="closeLoadoutModal()" class="gothic-btn w-7 h-7 rounded-full text-xs font-bold">✕</button>
+        </div>
+        <div id="loadout-bench-lock" class="hidden px-4 py-2 bg-amber-950/85 border-b border-amber-400/50 text-[11px] font-black text-amber-200 flex items-center justify-between gap-2">
+          <span>🔒 唯讀檢視中：必須先坐上「白百合長椅」休憩，方可重新編組精靈！</span>
+          <span class="text-[10px] text-amber-300/90 shrink-0">🪑 靠近長椅按 [E]</span>
         </div>
         <div class="p-3 modal-scroll space-y-3">
           <div id="loadout-sets-wrap" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
@@ -966,6 +1073,10 @@
             <button onclick="closeRelicsModal()" class="gothic-btn w-7 h-7 rounded-full text-xs font-bold">✕</button>
           </div>
         </div>
+        <div id="relics-bench-lock" class="hidden px-4 py-2 bg-amber-950/85 border-b border-amber-400/50 text-[11px] font-black text-amber-200 flex items-center justify-between gap-2">
+          <span>🔒 唯讀檢視中：必須先坐上「白百合長椅」休憩，方可更換或佩戴地圖聖物！</span>
+          <span class="text-[10px] text-amber-300/90 shrink-0">🪑 靠近長椅按 [E]</span>
+        </div>
         <div class="px-3.5 py-2.5 bg-slate-900/85 border-b border-slate-500/25">
           <div class="text-[10px] font-bold text-amber-200/95 mb-1.5">✦ 目前已佩戴裝飾槽位（點擊槽位可卸下，點擊下方已收藏聖物即可立即佩戴）</div>
           <div id="relics-equipped-slots" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
@@ -1117,11 +1228,11 @@
   </script>
 
   <!-- MODULAR DATA, PAINTERLY HD-2D VISUALS & STUDIO SFX FILES (External-first with Cache Busting + Built-in Full Fallback) -->
-  <script src="./data_entities.js?v=20261228a" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
-  <script src="./data_world.js?v=20261228a" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
-  <script src="./visuals_3d.js?v=20261228a" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
-  <script src="./combat_vfx_3d.js?v=20261228a" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
-  <script src="./audio_sfx.js?v=20261228a" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
+  <script src="./data_entities.js?v=20261228b" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
+  <script src="./data_world.js?v=20261228b" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
+  <script src="./visuals_3d.js?v=20261228b" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
+  <script src="./combat_vfx_3d.js?v=20261228b" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
+  <script src="./audio_sfx.js?v=20261228b" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
   <script>
     if (!window.REQUIEM_ENTITIES) {
       console.info('[Requiem] 啟用內建 data_entities 完整備援資料');
@@ -3147,12 +3258,165 @@
       stats: { parries: 0, kills: 0 },
       lastKiller: { name: '未知病原體', tip: '善用對應抗生素與 Q 鍵完美格擋。' },
       hitstop: 0, shake: 0,
+      ultSlowTimer: 0, ultActiveTimer: 0,
+      lastBench: { roomId: 1, x: 18.5, y: 0, seatY: 0.54 },
       forcedLandscape: false, portraitDismissed: false,
       sizeIdx: 1
     };
     function hasEquippedRelic(id) {
       return Array.isArray(game.equippedRelics) && game.equippedRelics.includes(id);
     }
+
+    // =========================================================================
+    // FULL AUTO-SAVE & LOAD ENGINE (localStorage: requiem_save_v1)
+    // =========================================================================
+    const SAVE_KEY = 'requiem_save_v1';
+    let __saveToastTimer = null;
+    function showSaveToast(msg = '💾 白袍紀錄已自動存檔') {
+      const el = document.getElementById('save-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(__saveToastTimer);
+      __saveToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+    function saveGameProgress(reason = 'auto', showToast = false) {
+      try {
+        const data = {
+          version: 1,
+          savedAt: Date.now(),
+          difficulty: game.difficulty,
+          player: {
+            level: player.level,
+            exp: player.exp,
+            expToNext: player.expToNext,
+            coins: player.coins,
+            baseMaxHp: player.baseMaxHp,
+            baseAtk: player.baseAtk,
+            baseDef: player.baseDef,
+            bonusPills: player.bonusPills,
+            pills: player.pills,
+            meropenemLeft: player.meropenemLeft,
+            sp: Math.round(player.sp || 0),
+            ownedItems: [...player.ownedItems],
+            equipped: { ...player.equipped }
+          },
+          unlocked: [...game.unlocked],
+          selectedDrug: game.selectedDrug,
+          loadout: game.loadout.map(s => [...s]),
+          activeSet: game.activeSet,
+          ownedRelics: [...game.ownedRelics],
+          equippedRelics: [...game.equippedRelics],
+          defeatedBosses: [...game.defeatedBosses],
+          collectedTreasures: [...game.collectedTreasures],
+          brokenWalls: [...game.brokenWalls],
+          pulledLevers: [...game.pulledLevers],
+          litLymphNodes: [...game.litLymphNodes],
+          discoveredZones: [...game.discoveredZones],
+          visitedRooms: [...game.visitedRooms],
+          stats: { ...game.stats },
+          lastBench: {
+            roomId: currentRoomId || 1,
+            x: player.activeBenchX != null ? player.activeBenchX : (game.lastBench?.x || 18.5),
+            y: Math.max(-34, Math.min(40, Math.round((player.activeBenchSeatY != null ? (player.activeBenchSeatY - 0.54) : (game.lastBench?.y || 0)) * 10) / 10)),
+            seatY: player.activeBenchSeatY != null ? player.activeBenchSeatY : (game.lastBench?.seatY || 0.54)
+          }
+        };
+        game.lastBench = data.lastBench;
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        if (showToast || reason === 'bench' || reason === 'boss' || reason === 'manual') {
+          showSaveToast(reason === 'manual' ? '💾 已手動儲存白袍進度！' : (reason === 'boss' ? '💾 討伐紀錄已自動存檔' : '💾 白袍紀錄已自動存檔'));
+        }
+        return true;
+      } catch (e) {
+        console.warn('[Save] failed:', e);
+        return false;
+      }
+    }
+    function loadGameProgress() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const d = JSON.parse(raw);
+        if (!d || d.version !== 1 || !d.player) return false;
+        if (d.difficulty) game.difficulty = d.difficulty;
+        const p = d.player;
+        player.level = Math.max(1, Number(p.level) || 1);
+        player.exp = Math.max(0, Number(p.exp) || 0);
+        player.expToNext = Math.max(50, Number(p.expToNext) || 100);
+        player.coins = Math.max(0, Number(p.coins) || 60);
+        player.baseMaxHp = Math.max(100, Number(p.baseMaxHp) || 100);
+        player.baseAtk = Math.max(10, Number(p.baseAtk) || 10);
+        player.baseDef = Math.max(2, Number(p.baseDef) || 2);
+        player.bonusPills = Math.max(0, Math.min(5, Number(p.bonusPills) || 0));
+        player.meropenemLeft = Math.max(0, Math.min(3, Number(p.meropenemLeft != null ? p.meropenemLeft : 3)));
+        player.sp = Math.max(0, Math.min(100, Number(p.sp) || 0));
+        player.ownedItems = new Set(Array.isArray(p.ownedItems) ? p.ownedItems : []);
+        player.equipped = Object.assign({ coat: null, lantern: null, badge: null }, p.equipped || {});
+
+        const validDrugIds = new Set(DRUGS.map(x => x.id));
+        const unl = (Array.isArray(d.unlocked) ? d.unlocked : ['cefazolin']).filter(id => validDrugIds.has(id));
+        if (!unl.length) unl.push('cefazolin');
+        game.unlocked = new Set(unl);
+        game.selectedDrug = validDrugIds.has(d.selectedDrug) ? d.selectedDrug : unl[0];
+        if (Array.isArray(d.loadout) && d.loadout.length === 2) {
+          game.loadout = d.loadout.map(set => [0, 1, 2].map(i => (set && validDrugIds.has(set[i]) && game.unlocked.has(set[i])) ? set[i] : null));
+          if (!game.loadout[0][0]) game.loadout[0][0] = unl[0];
+        }
+        game.activeSet = d.activeSet === 1 ? 1 : 0;
+        game.ownedRelics = new Set((Array.isArray(d.ownedRelics) ? d.ownedRelics : []).filter(id => !!RELICS[id]));
+        game.equippedRelics = [0, 1, 2, 3].map(i => {
+          const rid = Array.isArray(d.equippedRelics) ? d.equippedRelics[i] : null;
+          return (rid && game.ownedRelics.has(rid)) ? rid : null;
+        });
+        game.defeatedBosses = new Set(Array.isArray(d.defeatedBosses) ? d.defeatedBosses : []);
+        game.collectedTreasures = new Set(Array.isArray(d.collectedTreasures) ? d.collectedTreasures : []);
+        game.brokenWalls = new Set(Array.isArray(d.brokenWalls) ? d.brokenWalls : []);
+        game.pulledLevers = new Set(Array.isArray(d.pulledLevers) ? d.pulledLevers : []);
+        game.litLymphNodes = new Set(Array.isArray(d.litLymphNodes) ? d.litLymphNodes : []);
+        const dz = Array.isArray(d.discoveredZones) && d.discoveredZones.length ? d.discoveredZones : ['z_skin_hub'];
+        game.discoveredZones = new Set(dz);
+        game.visitedRooms = new Set(Array.isArray(d.visitedRooms) && d.visitedRooms.length ? d.visitedRooms : [1]);
+        if (d.stats) game.stats = Object.assign({ parries: 0, kills: 0 }, d.stats);
+        if (d.lastBench && Number.isFinite(d.lastBench.x)) {
+          game.lastBench = {
+            roomId: d.lastBench.roomId || 1,
+            x: d.lastBench.x,
+            y: Number.isFinite(d.lastBench.y) ? d.lastBench.y : 0,
+            seatY: Number.isFinite(d.lastBench.seatY) ? d.lastBench.seatY : ((Number.isFinite(d.lastBench.y) ? d.lastBench.y : 0) + 0.54)
+          };
+          player.activeBenchX = game.lastBench.x;
+          player.activeBenchSeatY = game.lastBench.seatY;
+        }
+        recalcPlayerStats(true);
+        player.pills = player.maxPills;
+        return true;
+      } catch (e) {
+        console.warn('[Load] failed:', e);
+        return false;
+      }
+    }
+    function clearSavedProgress() {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    }
+    function syncBenchLockHUD() {
+      const rest = !!player.isResting;
+      const bL = document.getElementById('btn-hud-loadout');
+      const bR = document.getElementById('btn-hud-relics');
+      const bB = document.getElementById('btn-bar-loadout');
+      if (bL) {
+        bL.textContent = rest ? '✨ 編成 [C]' : '🔒 編成 [C]';
+        bL.classList.toggle('border-amber-300', rest);
+        bL.classList.toggle('shadow-[0_0_12px_rgba(251,191,36,0.45)]', rest);
+      }
+      if (bR) {
+        bR.textContent = rest ? '💎 裝飾 [B]' : '🔒 裝飾 [B]';
+        bR.classList.toggle('border-amber-300', rest);
+        bR.classList.toggle('shadow-[0_0_12px_rgba(251,191,36,0.45)]', rest);
+      }
+      if (bB) bB.textContent = rest ? '編成 [C]' : '🔒 編成 [C]';
+    }
+
     const SIZE_PRESETS = [
       { label: '標準', scale: 0.86 },
       { label: '大',   scale: 1.00 },
@@ -3170,6 +3434,7 @@
       ownedItems: new Set(),
       equipped: { coat: null, lantern: null, badge: null },
       hp: 100, maxHp: 100, pills: 3, maxPills: 3,
+      sp: 0, maxSp: 100,
       grounded: true, jumpsLeft: 2, dropTimer: 0,
       airHoverTimer: 0, airHoverCount: 0,
       dashTimer: 0, dashCd: 0, dashGhostTimer: 0, dashRecoverTimer: 0, dashAttackWindow: 0, invuln: 0,
@@ -3524,6 +3789,7 @@
         ln.el.innerHTML = `<div class="px-2.5 py-0.5 rounded-full text-[9px] font-black border bg-teal-950/90 border-teal-300/80 text-teal-100 shadow-[0_0_12px_rgba(45,212,191,0.55)]">🌿 淋巴節點・${meta.name} [E]</div>`;
       }
       renderMinimap();
+      if (!silent) saveGameProgress('lymph');
       return true;
     }
 
@@ -4148,7 +4414,9 @@
       document.getElementById('rest-vignette').classList.add('active');
       document.getElementById('world-action-prompt').classList.add('hidden');
       spawnBurst(player.activeBenchX, player.activeBenchSeatY + 1.2, 0xfef08a, 10);
+      syncBenchLockHUD();
       updateHUD(); renderSkillBar();
+      if (!instant) saveGameProgress('bench', true);
     }
 
     function exitRestMode(silent = false) {
@@ -4162,6 +4430,7 @@
       if (!player.isDead && !lymphWarp.active) applyPlayerPoseTexture('player');
       document.getElementById('rest-banner').classList.add('hidden');
       document.getElementById('rest-vignette').classList.remove('active');
+      syncBenchLockHUD();
     }
 
     function spawnDaydreamBubble() {
@@ -4287,6 +4556,163 @@
       }
     }
 
+    // =========================================================================
+    // EPIC LAST RITES ULTIMATE SYSTEM (儲氣槽 SP + 全屏電影特寫 Cut-In + 15 精靈獨立大招)
+    // =========================================================================
+    let __ultCutinTimer = null;
+    function addUltimateSP(amount) {
+      if (player.isDead || !amount) return;
+      const prev = player.sp || 0;
+      player.sp = Math.min(player.maxSp || 100, prev + amount);
+      if (prev < 100 && player.sp >= 100) {
+        playSFX('sp_ready');
+        spawnFloat(player.x, player.y + 2.75, '🌟 奧義滿氣！按 [U] 發動鎮魂終曲！', '#fef08a');
+        spawnBurst(player.x, player.y + 1.4, 0xfef08a, 18);
+      }
+      updateHUD();
+    }
+    function fillUltimateSP() {
+      ensureAudio();
+      player.sp = 100;
+      playSFX('sp_ready');
+      const primId = (game.loadout[game.activeSet] && game.loadout[game.activeSet][0]) || game.selectedDrug || 'cefazolin';
+      const primDrug = DRUGS.find(d => d.id === primId) || DRUGS[0];
+      showBanner(`🌟 奧義已充能 100% — 《${primDrug.ultName || '鎮魂終曲'}》`, '按 [U] 鍵或點擊左下角發光「U·奧義」鈕，立即欣賞史詩級全屏奧義演出！');
+      updateHUD();
+    }
+    function triggerUltimate() {
+      ensureAudio();
+      if (player.isDead || lymphWarp.active || lymphAwaken.active) return;
+      if (game.ultActiveTimer > 0) return;
+      if ((player.sp || 0) < 100) {
+        playSFX('clang_immune');
+        spawnFloat(player.x, player.y + 2.35, `✦ 奧義氣槽 ${Math.floor(player.sp || 0)}% / 100%（攻擊或 Q 彈反集氣）`, '#fde68a');
+        return;
+      }
+      cancelCastWindup();
+      if (player.isResting) exitRestMode();
+
+      const primId = (game.loadout[game.activeSet] && game.loadout[game.activeSet][0]) || game.selectedDrug || 'cefazolin';
+      const drug = DRUGS.find(d => d.id === primId) || DRUGS[0];
+      const castRoomId = currentRoomId;
+
+      player.sp = 0;
+      player.invuln = 2.45; // Full invulnerability during entire Last Rite spectacle!
+      player.attackAnim = 0.85;
+      player.vx = 0;
+      game.ultSlowTimer = 0.56;
+      game.ultActiveTimer = 1.75;
+      camPunchZoom = -4.2; // Dramatic cinematic close-up zoom!
+      game.shake = 0.32;
+      playSFX('ultimate_cutin');
+      if (navigator.vibrate) try { navigator.vibrate([45, 25, 90]); } catch (err) {}
+      updateHUD();
+
+      // 1. Trigger Full-Screen Gothic Cut-In Overlay (0.95s dramatic showcase)
+      const cutEl = document.getElementById('ultimate-cutin');
+      if (cutEl) {
+        const imgEl = document.getElementById('ult-cutin-img');
+        const nameEl = document.getElementById('ult-cutin-name');
+        const subEl = document.getElementById('ult-cutin-sub');
+        const descEl = document.getElementById('ult-cutin-desc');
+        const bgEl = document.getElementById('ult-bg-tint');
+        const haloEl = document.getElementById('ult-portrait-halo');
+        if (imgEl) imgEl.src = getSpiritThumbUrl(drug);
+        if (nameEl) nameEl.textContent = drug.ultName || `${drug.name}・鎮魂終曲`;
+        if (subEl) subEl.textContent = drug.ultSub || 'LAST RITE — ULTIMATE REQUIEM';
+        if (descEl) descEl.textContent = drug.ultDesc || drug.codex;
+        if (bgEl) bgEl.style.background = `radial-gradient(circle at 35% 50%, ${drug.color}55, rgba(4,7,18,0.93) 68%)`;
+        if (haloEl) haloEl.style.backgroundColor = drug.color;
+        cutEl.classList.remove('active');
+        void cutEl.offsetWidth; // Force reflow so slash-in animations replay cleanly every time!
+        cutEl.classList.add('active');
+        clearTimeout(__ultCutinTimer);
+        __ultCutinTimer = setTimeout(() => cutEl.classList.remove('active'), 1020);
+      }
+
+      // 2. Detonate the Spirit's Unique Full-Screen GLSL Spectacle after 0.46s Cut-In Peak!
+      const shownImmune = new Set();
+      const onUltWaveHit = (cx, radius, mult = 1.0, opts = {}) => {
+        if (currentRoomId !== castRoomId || player.isDead) return;
+        const room = ROOMS[currentRoomId];
+        const st = getPlayerStats();
+        // Optional projectile clear (Augmentin Aegis Fortress!)
+        if (opts.clearProjectiles) {
+          for (let i = activeProjectiles.length - 1; i >= 0; i--) {
+            const pr = activeProjectiles[i];
+            if (!pr.reflected) {
+              spawnBurst(pr.x, pr.y, drug.hex, 6);
+              fxGroup.remove(pr.mesh);
+              activeProjectiles.splice(i, 1);
+            }
+          }
+        }
+        // Optional sanctuary full cleanse & heal (Fluconazole White-Lily Bloom!)
+        if (opts.sanctuaryHeal) {
+          const healAmt = Math.round(player.maxHp * 0.55);
+          player.hp = Math.min(player.maxHp, player.hp + healAmt);
+          player.renal = 0; player.flora = 0;
+          player.pills = Math.min(player.maxPills, player.pills + 1);
+          spawnFloat(player.x, player.y + 2.8, `🌿 聖泉淨化 +${healAmt} HP・全毒性清除！`, '#5eead4');
+          updateHUD();
+        }
+        // Damage all enemies within Ultimate zone — strictly obeying Clinical Antimicrobial Spectrum!
+        activeEnemies.slice().forEach(e => {
+          if (Math.abs(e.x - cx) > radius || Math.abs((e.y + e.h * 0.5) - (player.y + 1.5)) > 11.5) return;
+          if (opts.revealStealth && e.stealth && !e.revealed) {
+            e.revealed = true;
+            spawnFloat(e.x, e.y + e.h + 0.7, '✦ 深淵顯形！', '#c084fc');
+          }
+          const res = evaluateAntibiotic(drug.id, e.type, room?.regionId || 1);
+          if (res.eff) {
+            const bbbPen = (!opts.ignoreBBB && room?.bbbShield && !['ceftriaxone', 'meropenem', 'linezolid', 'cefepime'].includes(drug.id))
+              ? (st.bbbPierce ? 0.85 : 0.55) : 1.0;
+            const bossBonus = e.isBoss ? (st.bossDmgMult || 1.0) : 1.0;
+            let dmg = Math.max(18, Math.round(drug.dmg * 2.45 * st.atkMult * (res.mult || 1) * mult * bbbPen * bossBonus));
+            if (e.isBoss) {
+              // Dedicated Ultimate burst ceiling (22% Boss maxHp per wave -> devastating & rewarding!)
+              dmg = Math.min(dmg, Math.max(120, Math.round(e.maxHp * 0.22)));
+            }
+            if (e.shield > 0) {
+              const extraBreak = Math.min(e.shield, Math.round(e.maxShield * (opts.extraShieldBreak ? 0.65 : 0.42)));
+              e.shield -= extraBreak;
+              spawnFloat(e.x, e.y + e.h + 1.1, `💥 奧義破盾 -${extraBreak}`, '#fde047');
+              if (e.shield <= 0) playSFX('shield_break');
+            }
+            e.stunTimer = Math.max(e.stunTimer, e.isBoss ? 1.65 : 2.4);
+            playSFX('hit_crit');
+            spawnBurst(e.x, e.y + e.h * 0.5, drug.hex, 18);
+            spawnFloat(e.x, e.y + e.h + 0.55, `🌟 奧義 -${dmg}! ${res.note}`, '#fef08a');
+            damageEnemy(e, dmg, true);
+          } else if (!shownImmune.has(e)) {
+            shownImmune.add(e);
+            playSFX('clang_immune');
+            spawnBurst(e.x, e.y + e.h * 0.5, 0xfef08a, 6);
+            spawnFloat(e.x, e.y + e.h + 0.6, `🛡️ 抗藥彈開：${res.note}`, '#fda4af');
+          }
+        });
+      };
+
+      setTimeout(() => {
+        if (currentRoomId !== castRoomId || player.isDead) return;
+        playSFX('ultimate_burst');
+        camPunchZoom = 3.2; // Dramatic zoom-out reveal on detonation!
+        game.shake = Math.max(game.shake, 0.65);
+        if (window.REQUIEM_3D) window.REQUIEM_3D.flashSpellLight(player.x + player.facing * 3.5, player.y + 2.5, drug.hex, 6.5, 0.85, 24);
+        if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.executeUltimateVFX) {
+          window.REQUIEM_COMBAT_3D.executeUltimateVFX({
+            drug, player, fxGroup, activeParticles, spriteTextures,
+            spawnBurst, playSFX,
+            addShake: (s) => { game.shake = Math.max(game.shake, s); },
+            onUltWaveHit,
+            isValidRoom: () => currentRoomId === castRoomId && !player.isDead
+          });
+        } else {
+          onUltWaveHit(player.x + player.facing * 4, 15, 2.0);
+        }
+      }, 460);
+    }
+
     function applyAntibioticHit(drug, e, dmgMult = 1.0, showImmune = true) {
       if (!activeEnemies.includes(e)) return false;
       if (drug.id === 'metronidazole' && e.stealth && !e.revealed) {
@@ -4315,7 +4741,9 @@
           dmg = Math.min(dmg, singleHitCap);
         }
         const isHeavy = (dmgMult >= 1.12 || (res.mult || 1) >= 1.3 || e.stunTimer > 0);
-        playSFX('hit_enemy');
+        playSFX(isHeavy ? 'hit_heavy' : 'hit_enemy');
+        // Charge Last Rites SP gauge on effective combat hits!
+        addUltimateSP(isHeavy ? 8.5 : 5.5);
 
         // Visceral Hit-Feel: micro hit-stop, directional camera kick, zoom-punch & directional knockback!
         const pushDir = (e.x >= player.x ? 1 : -1);
@@ -5542,7 +5970,10 @@
         const sd = Math.min(e.shield, Math.round(dmg * 1.15));
         e.shield -= sd;
         spawnFloat(e.x, e.y + e.h + 0.85, `紅晶盾 -${sd}`, '#fbbf24');
-        if (e.shield <= 0) playSFX('shield_break');
+        if (e.shield <= 0) {
+          playSFX('shield_break');
+          addUltimateSP(16);
+        }
       }
       e.hp -= dmg; e.flashTimer = 0.14;
       // 3-Phase Boss Escalation: Phase 2 at 66% HP, Phase 3 Desperation at 33% HP!
@@ -5596,6 +6027,7 @@
             } else {
               showBanner(`✨ ${game.playerName} 已淨化 Lv.${e.lv} ${PATHOGENS[e.type].name}！`, '臨床用藥精準有效・獲得豐厚經驗與藥幣');
             }
+            saveGameProgress('boss', true);
           }
           roomGroup.remove(e.mesh); roomGroup.remove(e.shadow); e.el.remove();
           activeEnemies.splice(idx, 1);
@@ -5652,6 +6084,7 @@
       if (navigator.vibrate) try { navigator.vibrate([35, 20, 75]); } catch (err) {}
       flashParryScreen();
       playSFX('parry_success');
+      addUltimateSP(26);
       if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.spawnPerfectParryVFX) {
         window.REQUIEM_COMBAT_3D.spawnPerfectParryVFX(fxGroup, activeParticles, player.x, player.y, player.facing, reflectedProj);
       } else {
@@ -5659,7 +6092,7 @@
       }
       if (window.REQUIEM_3D) window.REQUIEM_3D.flashSpellLight(player.x, player.y + 1.25, 0x5eead4, 4.5, 0.34, 15);
       const coinTxt = st.parryCoin > 0 ? ` +${st.parryCoin}🪙` : '';
-      spawnFloat(player.x, player.y + 2.55, reflectedProj ? '✦ 完美彈反！反彈 2.2x' : `✦ 完美格擋！破防暈眩 +${pHeal}HP${coinTxt}`, '#5eead4');
+      spawnFloat(player.x, player.y + 2.55, reflectedProj ? '✦ 完美彈反！反彈 2.2x +26%奧義' : `✦ 完美格擋！破防暈眩 +${pHeal}HP${coinTxt} +26%奧義`, '#5eead4');
       if (sourceEnemy && !reflectedProj) {
         sourceEnemy.stunTimer = 2.0; sourceEnemy.state = 'idle'; sourceEnemy.telegraph = null;
         sourceEnemy.vx = -sourceEnemy.facing * 7.2;
@@ -5697,6 +6130,7 @@
       const st = getPlayerStats();
       const finalDmg = Math.max(1, Math.round(amount - st.def * 0.65));
       player.hp = Math.max(0, player.hp - finalDmg);
+      addUltimateSP(5);
       // Crisp brief invulnerability window (i-frames) + knockback recoil!
       player.invuln = 1.15 + (st.invulnBonus || 0);
       player.hurtTimer = 0.24;
@@ -6459,6 +6893,7 @@
         if (k === 'j' || k === 'enter') triggerSlotAttack(0);
         if (k === 'k') triggerSlotAttack(1);
         if (k === 'l') triggerSlotAttack(2);
+        if (k === 'u' && !e.repeat) triggerUltimate();
         if (k === 'q' || k === 'i') triggerParry();
         if (k === 'e') triggerInteract();
         if (k === 'f') triggerTakePill();
@@ -6574,12 +7009,12 @@
       if (tr.type === 'relic' && tr.relicId) {
         game.ownedRelics.add(tr.relicId);
         // Auto-equip into first empty Relic Accessory Slot (4 slots)!
-        let autoMsg = '已收入聖物收藏庫（按 B 可調整 4 槽佩戴組合）';
+        let autoMsg = '已收入聖物收藏庫（回白百合長椅休憩後按 B 調整）';
         if (!game.equippedRelics.includes(tr.relicId)) {
           const emptyIdx = game.equippedRelics.indexOf(null);
           if (emptyIdx !== -1) {
             game.equippedRelics[emptyIdx] = tr.relicId;
-            autoMsg = `✨ 已自動佩戴至裝飾槽 #${emptyIdx + 1}（按 B 自由替換）`;
+            autoMsg = `✨ 已自動佩戴至裝飾槽 #${emptyIdx + 1}（長椅休憩後按 B 可替換）`;
           }
         }
         recalcPlayerStats(false);
@@ -6593,6 +7028,7 @@
       }
       updateHUD();
       renderMinimap();
+      saveGameProgress('treasure');
     }
 
     function pullLever(lv) {
@@ -6611,6 +7047,7 @@
       }
       spawnBurst(lv.x, lv.y + 1.2, 0x34d399, 16);
       showBanner('⚙️ 捷徑鐵閘已開啟！', '方才受阻的通道已永久暢通，可自由往返休憩長椅');
+      saveGameProgress('lever');
     }
 
     function triggerInteract() {
@@ -6674,6 +7111,7 @@
         : '按 [C] 開啟藥典精靈編成隨時替換上陣';
       showBanner(`✨ 獲得抗生素精靈：${d.name}`, eqHint);
       selectDrug(drugId);
+      saveGameProgress('unlock');
       renderSkillBar(); renderMinimap(); updateHUD();
     }
     function unlockAllDrugs() {
@@ -6681,11 +7119,12 @@
       // Populate an immediately fun, balanced Ender Lilies 2-Set × 3-Slot loadout!
       game.loadout = [
         ['cefazolin', 'azithromycin', 'meropenem'],
-        ['levofloxacin', 'daptomycin', 'vancomycin']
+        ['vancomycin', 'daptomycin', 'colistin']
       ];
       game.selectedDrug = game.loadout[game.activeSet][0];
+      saveGameProgress('unlock');
       renderSkillBar(); renderMinimap(); updateHUD();
-      showBanner('🔓 已解鎖全 15 位精靈並配置雙靈組', '按 J/K/L 穿插連攜施放・按 R 切靈組・按 C 自由編成');
+      showBanner('🔓 已解鎖全 15 位精靈並配置雙靈組', '按 J/K/L 穿插連攜施放・按 R 切靈組・坐上長椅按 C 自由編成');
     }
     function selectDrug(drugId) {
       if (!game.unlocked.has(drugId)) return;
@@ -6724,7 +7163,13 @@
         return;
       }
 
-      const dt = player.isDead ? rawDt * 0.35 : rawDt;
+      if (game.ultActiveTimer > 0) game.ultActiveTimer = Math.max(0, game.ultActiveTimer - rawDt);
+      let timeScale = player.isDead ? 0.35 : 1.0;
+      if (game.ultSlowTimer > 0) {
+        game.ultSlowTimer = Math.max(0, game.ultSlowTimer - rawDt);
+        timeScale = 0.06;
+      }
+      const dt = rawDt * timeScale;
       const room = ROOMS[currentRoomId];
 
       if (benchLampLight) {
@@ -8140,6 +8585,35 @@
       document.getElementById('hud-collected').textContent = `藥典${game.unlocked.size}/${DRUGS.length}`;
       document.getElementById('hud-hp-text').textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
       document.getElementById('hud-hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+      const spVal = Math.max(0, Math.min(100, player.sp || 0));
+      const spReady = spVal >= 100;
+      const spBar = document.getElementById('hud-sp-bar');
+      const spTxt = document.getElementById('hud-sp-text');
+      const spShell = document.getElementById('hud-sp-shell');
+      if (spBar) {
+        spBar.style.width = `${spVal}%`;
+        spBar.className = spReady
+          ? 'h-full bg-gradient-to-r from-amber-400 via-yellow-200 to-white transition-all duration-150'
+          : 'h-full bg-gradient-to-r from-sky-500 via-cyan-300 to-amber-200 transition-all duration-150';
+      }
+      if (spTxt) spTxt.textContent = spReady ? '🌟 滿氣 [U]' : `✦ ${Math.floor(spVal)}%`;
+      if (spShell) spShell.classList.toggle('sp-ready-glow', spReady);
+      const ultBtn = document.getElementById('btn-ultimate');
+      const ultImg = document.getElementById('btn-ult-img');
+      const ultPct = document.getElementById('btn-ult-pct');
+      if (ultBtn) {
+        const primId = (game.loadout[game.activeSet] && game.loadout[game.activeSet][0]) || game.selectedDrug || 'cefazolin';
+        const primDrug = DRUGS.find(d => d.id === primId) || DRUGS[0];
+        if (ultImg && primDrug) {
+          ultImg.src = getSpiritThumbUrl(primDrug);
+          ultImg.classList.remove('hidden');
+        }
+        if (ultPct) ultPct.textContent = spReady ? '滿氣!' : `${Math.floor(spVal)}%`;
+        ultBtn.classList.toggle('sp-ready-glow', spReady);
+        ultBtn.classList.toggle('opacity-60', !spReady);
+        ultBtn.classList.toggle('border-amber-200', spReady);
+        ultBtn.title = primDrug ? `🌟 奧義 [U]：《${primDrug.ultName || '鎮魂終曲'}》（${Math.floor(spVal)}%）` : '奧義 [U]';
+      }
       const expBar = document.getElementById('hud-exp-bar');
       if (expBar) expBar.style.width = `${Math.min(100, (player.exp / player.expToNext) * 100)}%`;
       const atkEl = document.getElementById('hud-atk'), defEl = document.getElementById('hud-def'), coinEl = document.getElementById('hud-coins');
@@ -8325,6 +8799,7 @@
       playSFX('parry_start');
       spawnFloat(player.x, player.y + 2.45, `⇄ 切換至靈組 ${game.activeSet === 0 ? 'I' : 'II'}`, game.activeSet === 0 ? '#fde047' : '#7dd3fc');
       renderSkillBar();
+      updateHUD();
     }
 
     function openLoadoutModal() {
@@ -8341,6 +8816,11 @@
     }
     function assignDrugToLoadout(drugId) {
       if (!game.unlocked.has(drugId)) return;
+      if (!player.isResting) {
+        playSFX('clang_immune');
+        showBanner('🪑 僅限於白百合長椅休憩時調整編成！', '靠近任一座白百合長椅按 [E] 坐下休憩後，即可自由重新編組精靈與聖物。');
+        return;
+      }
       const { setIdx, slotIdx } = game.loadoutEditTarget || { setIdx: game.activeSet, slotIdx: 0 };
       const curSet = game.loadout[setIdx];
       const existing = curSet.indexOf(drugId);
@@ -8350,38 +8830,45 @@
       curSet[slotIdx] = drugId;
       if (setIdx === game.activeSet && slotIdx === 0) game.selectedDrug = drugId;
       playSFX('pickup');
+      saveGameProgress('loadout');
       renderLoadoutModal();
       renderSkillBar();
+      updateHUD();
     }
     function renderLoadoutModal() {
       const setsWrap = document.getElementById('loadout-sets-wrap');
       const rosterGrid = document.getElementById('loadout-roster-grid');
       if (!setsWrap || !rosterGrid) return;
+      const canEdit = !!player.isResting;
+      const lockEl = document.getElementById('loadout-bench-lock');
+      if (lockEl) lockEl.classList.toggle('hidden', canEdit);
       const tgt = game.loadoutEditTarget || { setIdx: 0, slotIdx: 0 };
 
       setsWrap.innerHTML = [0, 1].map(sIdx => {
         const isAct = game.activeSet === sIdx;
+        const primaryDrug = game.loadout[sIdx][0] ? DRUGS.find(x => x.id === game.loadout[sIdx][0]) : null;
         const slotsHtml = [0, 1, 2].map(i => {
           const dId = game.loadout[sIdx][i];
           const d = dId ? DRUGS.find(x => x.id === dId) : null;
-          const isSel = (tgt.setIdx === sIdx && tgt.slotIdx === i);
+          const isSel = canEdit && (tgt.setIdx === sIdx && tgt.slotIdx === i);
           return `
-            <button type="button" onclick="selectLoadoutTarget(${sIdx}, ${i})"
-              class="flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${isSel ? 'bg-sky-500/25 border-amber-300 ring-2 ring-amber-300/70' : 'bg-slate-900/80 border-slate-600/50 hover:border-sky-300/60'}">
-              <div class="w-12 h-12 rounded-full bg-slate-950/90 border border-slate-500/50 flex items-center justify-center overflow-hidden">
+            <button type="button" ${canEdit ? `onclick="selectLoadoutTarget(${sIdx}, ${i})"` : ''}
+              class="flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${isSel ? 'bg-sky-500/25 border-amber-300 ring-2 ring-amber-300/70' : 'bg-slate-900/80 border-slate-600/50'} ${canEdit ? 'hover:border-sky-300/60 cursor-pointer' : 'cursor-default opacity-85'}">
+              <div class="w-12 h-12 rounded-full bg-slate-950/90 border ${i === 0 ? 'border-amber-300/80' : 'border-slate-500/50'} flex items-center justify-center overflow-hidden">
                 ${d ? `<img src="${getSpiritThumbUrl(d)}" class="w-full h-full object-contain p-0.5"/>` : '<span class="text-slate-600 text-lg">＋</span>'}
               </div>
-              <span class="text-[10px] font-black text-amber-200">[${SLOT_KEYS[i]}] ${d ? d.short : '空槽'}</span>
-              <span class="text-[9px] text-slate-300 truncate max-w-[78px]">${d ? d.zhTitle : '點擊選擇'}</span>
+              <span class="text-[10px] font-black ${i === 0 ? 'text-amber-200' : 'text-sky-200'}">[${SLOT_KEYS[i]}] ${d ? d.short : '空槽'}${i === 0 ? ' ★' : ''}</span>
+              <span class="text-[9px] text-slate-300 truncate max-w-[78px]">${d ? d.zhTitle : (canEdit ? '點擊選擇' : '空')}</span>
             </button>`;
         }).join('');
         return `
           <div class="rounded-xl p-2.5 border ${isAct ? 'bg-slate-900/85 border-sky-300/55' : 'bg-slate-950/75 border-slate-700/60'}">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-black ${sIdx === 0 ? 'text-amber-200' : 'text-sky-200'}">靈組 ${sIdx === 0 ? 'I（主戰）' : 'II（備戰）'}</span>
-              ${isAct ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-100 font-bold">目前啟用</span>' : `<button onclick="game.activeSet=${sIdx}; renderLoadoutModal(); renderSkillBar();" class="text-[9px] px-2 py-0.5 rounded bg-slate-800 text-slate-200 hover:bg-slate-700">設為啟用</button>`}
+              ${isAct ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-100 font-bold">目前啟用</span>' : `<button onclick="game.activeSet=${sIdx}; renderLoadoutModal(); renderSkillBar(); updateHUD();" class="text-[9px] px-2 py-0.5 rounded bg-slate-800 text-slate-200 hover:bg-slate-700">設為啟用</button>`}
             </div>
             <div class="grid grid-cols-3 gap-2">${slotsHtml}</div>
+            ${primaryDrug ? `<div class="mt-2 px-2 py-1 rounded-lg bg-amber-950/45 border border-amber-300/40 text-[9.5px] text-amber-100 truncate">🌟 奧義 [U]：<b class="text-yellow-200">${primaryDrug.ultName || '鎮魂終曲'}</b></div>` : ''}
           </div>`;
       }).join('');
 
@@ -8390,12 +8877,14 @@
         const eqInCur = game.loadout[tgt.setIdx][tgt.slotIdx] === d.id;
         return `
           <button type="button" ${unlocked ? `onclick="assignDrugToLoadout('${d.id}')"` : 'disabled'}
-            class="flex flex-col items-center p-2 rounded-xl border text-center transition-all ${unlocked ? (eqInCur ? 'bg-amber-500/20 border-amber-300' : 'bg-slate-900/85 border-slate-600/50 hover:border-sky-300 cursor-pointer') : 'bg-slate-950/60 border-slate-800 opacity-40 cursor-not-allowed'}">
+            title="${d.ultName ? ('🌟 奧義：' + d.ultName + ' — ' + d.ultDesc) : d.codex}"
+            class="flex flex-col items-center p-2 rounded-xl border text-center transition-all ${unlocked ? (eqInCur ? 'bg-amber-500/20 border-amber-300' : (canEdit ? 'bg-slate-900/85 border-slate-600/50 hover:border-sky-300 cursor-pointer' : 'bg-slate-900/65 border-slate-700/60 opacity-70 cursor-not-allowed')) : 'bg-slate-950/60 border-slate-800 opacity-40 cursor-not-allowed'}">
             <div class="w-11 h-11 rounded-full bg-slate-950/80 border border-slate-600/40 flex items-center justify-center overflow-hidden mb-1">
               ${unlocked ? `<img src="${getSpiritThumbUrl(d)}" class="w-full h-full object-contain p-0.5"/>` : '<span class="text-base">🔒</span>'}
             </div>
             <div class="text-[10px] font-black leading-tight" style="color:${unlocked ? d.color : '#64748b'}">${d.short} ${d.name}</div>
             <div class="text-[8px] text-slate-400 leading-tight mt-0.5 truncate w-full">${d.zhTitle}</div>
+            ${unlocked && d.ultName ? `<div class="text-[7.5px] text-amber-300/90 leading-tight mt-0.5 truncate w-full">🌟 ${d.ultName.split('・')[0]}</div>` : ''}
           </button>`;
       }).join('');
     }
@@ -8817,11 +9306,18 @@
     function equipRelic(relicId) {
       if (!game.ownedRelics.has(relicId)) return;
       const stEl = document.getElementById('relics-status-text');
+      if (!player.isResting) {
+        playSFX('clang_immune');
+        if (stEl) stEl.textContent = '🔒 僅限坐上「白百合長椅」休憩時，方可更換或佩戴地圖聖物！';
+        showBanner('🪑 僅限於白百合長椅休憩時更換聖物！', '靠近任一座白百合長椅按 [E] 坐下休憩後即可自由搭配。');
+        return;
+      }
       const curIdx = game.equippedRelics.indexOf(relicId);
       if (curIdx !== -1) {
         game.equippedRelics[curIdx] = null;
         recalcPlayerStats(false);
         playSFX('pickup');
+        saveGameProgress('relic');
         if (stEl) stEl.textContent = `已卸下聖物裝飾「${RELICS[relicId]?.name}」`;
         renderRelicsModal();
         return;
@@ -8835,16 +9331,23 @@
       game.equippedRelics[emptyIdx] = relicId;
       recalcPlayerStats(false);
       playSFX('pickup');
+      saveGameProgress('relic');
       if (stEl) stEl.textContent = `✨ 已將「${RELICS[relicId]?.name}」佩戴至槽位 #${emptyIdx + 1}！特殊數值已生效`;
       renderRelicsModal();
     }
     function unequipRelicSlot(slotIdx) {
       const rid = game.equippedRelics[slotIdx];
       if (!rid) return;
+      const stEl = document.getElementById('relics-status-text');
+      if (!player.isResting) {
+        playSFX('clang_immune');
+        if (stEl) stEl.textContent = '🔒 僅限坐上「白百合長椅」休憩時，方可卸下或替換聖物！';
+        return;
+      }
       game.equippedRelics[slotIdx] = null;
       recalcPlayerStats(false);
       playSFX('pickup');
-      const stEl = document.getElementById('relics-status-text');
+      saveGameProgress('relic');
       if (stEl) stEl.textContent = `已從槽位 #${slotIdx + 1} 卸下「${RELICS[rid]?.name}」`;
       renderRelicsModal();
     }
@@ -8858,12 +9361,16 @@
       });
       recalcPlayerStats(false);
       playSFX('pickup');
+      saveGameProgress('relic');
       renderMinimap();
       if (!document.getElementById('relics-modal').classList.contains('hidden')) renderRelicsModal();
-      showBanner('💎 已解鎖全 10 件地圖限定聖物裝飾！', '按 [B] 開啟聖物裝飾工坊自由搭配 4 槽流派！');
+      showBanner('💎 已解鎖全 10 件地圖限定聖物裝飾！', '坐上白百合長椅後按 [B] 即可自由搭配 4 槽流派！');
     }
     function renderRelicsModal() {
       const allRelics = Object.values(RELICS);
+      const canEdit = !!player.isResting;
+      const lockEl = document.getElementById('relics-bench-lock');
+      if (lockEl) lockEl.classList.toggle('hidden', canEdit);
       const badgeEl = document.getElementById('relics-count-badge');
       if (badgeEl) badgeEl.textContent = `${game.ownedRelics.size} / ${allRelics.length} 已收藏`;
 
@@ -8879,12 +9386,12 @@
           const rl = rid ? RELICS[rid] : null;
           return `
             <button type="button" onclick="unequipRelicSlot(${idx})"
-              class="text-left rounded-xl p-2 border transition-colors flex items-center gap-2 ${rl ? 'bg-amber-950/35 border-amber-300/75 hover:border-rose-400/80' : 'bg-slate-950/75 border-dashed border-slate-700/80 cursor-default'}">
+              class="text-left rounded-xl p-2 border transition-colors flex items-center gap-2 ${rl ? ('bg-amber-950/35 border-amber-300/75 ' + (canEdit ? 'hover:border-rose-400/80 cursor-pointer' : 'opacity-85 cursor-not-allowed')) : 'bg-slate-950/75 border-dashed border-slate-700/80 cursor-default'}">
               ${rl && rl.img
                 ? `<img src="${rl.img}" alt="${rl.name}" class="w-11 h-11 rounded-lg object-cover border border-amber-300/70 bg-[#0b1120] shrink-0" />`
                 : `<div class="w-11 h-11 rounded-lg bg-slate-900/80 border border-slate-700 flex items-center justify-center text-slate-600 text-sm shrink-0">💎</div>`}
               <div class="min-w-0 flex-1">
-                <div class="text-[8.5px] font-bold text-amber-300/90">裝飾槽 #${idx + 1}${rl ? '（點擊卸下）' : ''}</div>
+                <div class="text-[8.5px] font-bold text-amber-300/90">裝飾槽 #${idx + 1}${rl ? (canEdit ? '（點擊卸下）' : '（長椅可卸下）') : ''}</div>
                 <div class="text-[11px] font-black ${rl ? 'text-amber-50' : 'text-slate-500'} truncate">${rl ? rl.name : '空槽位'}</div>
                 ${rl ? `<div class="text-[8.5px] text-sky-200/90 truncate mt-0.5">${rl.effect}</div>` : ''}
               </div>
@@ -8920,7 +9427,7 @@
                 <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-700/45">
                   <span class="text-[9.5px] font-bold ${owned ? 'text-teal-300' : 'text-slate-500'}">${owned ? ('🗺️ 出處：' + (rl.hint || '地圖限定')) : '商店無售・地圖探索限定'}</span>
                   ${owned
-                    ? `<button onclick="equipRelic('${rl.id}')" class="gothic-btn px-3 py-1 rounded-lg text-[10px] font-bold ${equipped ? 'text-amber-100 border-amber-300/80 bg-amber-500/20' : 'text-sky-100 border-sky-400/70'}">${equipped ? '✓ 佩戴中・卸下' : '佩戴裝飾'}</button>`
+                    ? `<button onclick="equipRelic('${rl.id}')" class="gothic-btn px-3 py-1 rounded-lg text-[10px] font-bold ${!canEdit ? 'opacity-55 text-slate-300 border-slate-600' : (equipped ? 'text-amber-100 border-amber-300/80 bg-amber-500/20' : 'text-sky-100 border-sky-400/70')}">${!canEdit ? (equipped ? '🔒 佩戴中' : '🔒 長椅佩戴') : (equipped ? '✓ 佩戴中・卸下' : '佩戴裝飾')}</button>`
                     : `<span class="text-[9.5px] text-slate-500 font-bold">尚未取得</span>`}
                 </div>
               </div>
@@ -8943,6 +9450,7 @@
       player.equipped[it.slot] = id;
       playSFX('coin_buy');
       recalcPlayerStats(false);
+      saveGameProgress('shop');
       if (stEl) stEl.textContent = `✨ 已購買並立即裝備「${it.name}」！`;
       renderShopModal();
     }
@@ -8952,12 +9460,14 @@
       player.equipped[it.slot] = id;
       playSFX('pickup');
       recalcPlayerStats(false);
+      saveGameProgress('shop');
       document.getElementById('shop-status-text').textContent = `✓ 已切換裝備「${it.name}」`;
       renderShopModal();
     }
     function unequipSlot(slotId) {
       player.equipped[slotId] = null;
       recalcPlayerStats(false);
+      saveGameProgress('shop');
       document.getElementById('shop-status-text').textContent = '已卸下裝備';
       renderShopModal();
     }
@@ -8990,13 +9500,16 @@
         gainRewards(140, 0, player.x, player.y + 2.4);
         if (stEl) stEl.textContent = '📖 研習完成！獲得 +140 EXP！';
       }
+      saveGameProgress('shop');
       updateHUD();
       renderShopModal();
     }
     function resetGame() {
+      clearSavedProgress();
       clearDeathVisuals();
       cancelCastWindup();
       lymphAwaken.active = false; lymphAwaken.nodeId = null;
+      game.ultSlowTimer = 0; game.ultActiveTimer = 0;
       game.unlocked = new Set(['cefazolin']); game.selectedDrug = 'cefazolin';
       game.loadout = [['cefazolin', null, null], [null, null, null]];
       game.activeSet = 0; game.comboCount = 0; game.comboTimer = 0; updateComboHUD(false);
@@ -9008,13 +9521,16 @@
       game.pulledLevers = new Set();
       game.discoveredZones = new Set(['z_skin_hub']); game.currentZoneId = 'z_skin_hub';
       game.discoveredSubZones = new Set(['1:0']); game.currentSubZoneKey = '1:0';
+      game.lastBench = { roomId: 1, x: ROOMS[1].benchX || 18.5, y: 0, seatY: 0.54 };
       game.stats = { parries: 0, kills: 0 };
       player.level = 1; player.exp = 0; player.expToNext = 100; player.coins = 60;
       player.bonusPills = 0; player.ownedItems = new Set();
       player.equipped = { coat: null, lantern: null, badge: null };
+      player.sp = 0;
       recalcPlayerStats(true);
       player.pills = player.maxPills; player.renal = 0; player.flora = 0; player.meropenemLeft = 3; player.healTimer = 0;
-      selectDrug('cefazolin'); loadRoom(1, ROOMS[1].benchX || 18.5, true); updateHUD();
+      selectDrug('cefazolin'); loadRoom(1, ROOMS[1].benchX || 18.5, true); syncBenchLockHUD(); updateHUD();
+      showSaveToast('🗑️ 已清除舊存檔，開啟全新旅程');
     }
 
     function checkOrientation() {
@@ -9465,6 +9981,7 @@
       toggleHDVisuals, toggle3DCharMode, loadRoom,
       enterFullscreenLandscape, enableForcedLandscape, toggleForcedLandscape, dismissPortraitPrompt,
       resetGame, respawnAtBench, resetGameFromDeath, exportRenamedSpritesZip, exportAssetPack, importAssetPack,
+      saveGameProgress, clearSavedProgress, fillUltimateSP, triggerUltimate,
       triggerInteract, triggerTakePill, triggerDash, triggerParry, triggerJump, triggerAttack, triggerSlotAttack, selectDrug, dismissLoadingScreen
     });
 
@@ -9477,13 +9994,19 @@
           const savedName = localStorage.getItem('requiem_player_name');
           if (savedName && savedName.trim()) game.playerName = savedName.trim().slice(0, 16);
         } catch (e) {}
+        const restoredSave = loadGameProgress();
         applyPlayerNameUI();
         applyTouchMode();
         initThree();
         initControls();
         window.addEventListener('resize', checkOrientation);
         checkOrientation();
-        loadRoom(1, 16, false, true);
+        const startRoom = restoredSave && game.lastBench ? (game.lastBench.roomId || 1) : 1;
+        const startX = restoredSave && game.lastBench ? (game.lastBench.x || 18.5) : 16;
+        const startY = restoredSave && game.lastBench ? (game.lastBench.y || 0) : 0;
+        loadRoom(startRoom, startX, false, true);
+        if (restoredSave) { player.y = startY; player.safeX = startX; player.safeY = startY; }
+        syncBenchLockHUD();
         updateHUD();
         renderSkillBar();
         requestAnimationFrame(animate);
@@ -9519,7 +10042,10 @@
 
         // Rebuild starting sanctuary with painterly cathedral backdrop, cobble bridge, grand bench/shop/lymph & loaded sprites
         loadRoom(currentRoomId, player.x, player.isResting, false);
-        applyPlayerPoseTexture('player');
+        if (restoredSave && !player.isResting) player.y = startY;
+        applyPlayerPoseTexture(player.isResting ? 'player_sit' : 'player');
+        syncBenchLockHUD();
+        updateHUD();
         renderSkillBar();
 
         await audioDB.open();
@@ -9530,8 +10056,13 @@
           }
         });
 
-        setLoadingProgress(100, '✨ 繪本聖殿載入完成，歡迎歸來，白袍藥師...');
-        setTimeout(() => dismissLoadingScreen(), 220);
+        setLoadingProgress(100, restoredSave ? '📖 已載入上次的白袍進度，歡迎歸來...' : '✨ 繪本聖殿載入完成，歡迎歸來，白袍藥師...');
+        setTimeout(() => {
+          dismissLoadingScreen();
+          if (restoredSave) {
+            showSaveToast(`📖 已自動讀取存檔・Lv.${player.level}・藥典 ${game.unlocked.size}/15・聖物 ${game.ownedRelics.size}/10`);
+          }
+        }, 220);
       } catch (err) {
         console.error(err);
         if (window.__showRequiemError) window.__showRequiemError('Boot: ' + (err.message || err));

@@ -2016,6 +2016,476 @@
     return false;
   }
 
+  // ---------------------------------------------------------------------------
+  // 7. EPIC LAST RITES ULTIMATE VFX ENGINE (15 Unique Full-Screen GLSL Spectacles!)
+  // ---------------------------------------------------------------------------
+  function executeUltimateVFX(ctx) {
+    const {
+      drug, player, fxGroup, activeParticles, spriteTextures,
+      spawnBurst, playSFX, addShake, onUltWaveHit, isValidRoom
+    } = ctx;
+    const style = drug.ultStyle || 'sky_swords';
+    const dir = player.facing || 1;
+    const px = player.x;
+    const py = player.y;
+    const hex = drug.hex || 0xfef08a;
+    const centerX = px + dir * 4.2;
+
+    // 1. Grand Rotating Gothic Cathedral Mandala behind protagonist!
+    const mandala = createCathedralSeal(7.2, hex, 0xffffff);
+    mandala.position.set(px, py + 2.4, -0.15);
+    mandala.renderOrder = 16;
+    fxGroup.add(mandala);
+    activeParticles.push({
+      mesh: mandala, life: 1.55, maxLife: 1.55, vx: 0, vy: 0, spinZ: -1.4, grow: 0.32,
+      onUpdate: (pt) => {
+        const u = 1 - Math.max(0, pt.life / pt.maxLife);
+        if (mandala.material.uniforms) {
+          mandala.material.uniforms.uProgress.value = u * 2.4;
+          mandala.material.uniforms.uAlpha.value = Math.sin(u * Math.PI) * 0.92;
+        }
+      }
+    });
+
+    // 2. Heroic Giant Summoned Spirit Manifestation hovering above protagonist!
+    const spTex = spriteTextures && spriteTextures[drug.spiritKey];
+    if (spTex) {
+      const spMat = createSpiritAuraMaterial(spTex, hex);
+      const spMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), spMat);
+      spMesh.position.set(px - dir * 1.4, py + 3.4, 0.32);
+      const flip = getSpiritFlipX(drug.spiritKey, dir);
+      spMesh.scale.set(flip * 0.85, 0.85, 1);
+      spMesh.renderOrder = 26;
+      fxGroup.add(spMesh);
+      activeParticles.push({
+        mesh: spMesh, life: 1.35, maxLife: 1.35, vx: dir * 0.6, vy: 0.45,
+        onUpdate: (pt) => {
+          const u = 1 - Math.max(0, pt.life / pt.maxLife);
+          const sc = 0.85 + Math.sin(Math.min(1, u * 3.0) * Math.PI * 0.5) * 0.25;
+          spMesh.scale.set(flip * sc, sc, 1);
+          if (spMat.uniforms) {
+            spMat.uniforms.uTime.value = u * 8.0;
+            spMat.uniforms.uAlpha.value = u < 0.12 ? (u / 0.12) : (u > 0.72 ? Math.max(0, (1 - u) / 0.28) : 0.96);
+          }
+        }
+      });
+    }
+
+    // Helper: Spawn an erupting GLSL pillar/bramble purely as player Ultimate visual spectacle
+    const spawnUltPillar = (x, y, w, h, colorHex, isSpike, lifeSec) => {
+      const built = createBossHazardMesh(w, colorHex, isSpike ? 'spike' : 'pillar');
+      built.grp.position.set(x, y, 0.42);
+      built.body.scale.set(w / Math.max(2.3, w * 1.38), h / (isSpike ? 4.4 : 5.4), 1);
+      fxGroup.add(built.grp);
+      activeParticles.push({
+        mesh: built.grp, life: lifeSec, maxLife: lifeSec, vx: 0, vy: 0,
+        onUpdate: (pt, dt2) => {
+          const u = 1 - Math.max(0, pt.life / pt.maxLife);
+          const er = Math.min(1, u * 4.5);
+          const al = u > 0.65 ? Math.max(0, (1 - u) / 0.35) : 0.96;
+          if (built.body.material.uniforms) {
+            built.body.material.uniforms.uTime.value += (dt2 || 0.016);
+            built.body.material.uniforms.uErupt.value = 0.1 + (1 - Math.pow(1 - er, 3)) * 0.95;
+            built.body.material.uniforms.uAlpha.value = al;
+          }
+          if (built.seal.material.uniforms) {
+            built.seal.material.uniforms.uProgress.value += (dt2 || 0.016) * 3.2;
+            built.seal.material.uniforms.uCharge.value = Math.min(1, u * 3.0);
+            built.seal.material.uniforms.uAlpha.value = al * 0.9;
+          }
+        }
+      });
+    };
+
+    // Helper: Spawn giant calligraphic dimension slash at any angle across screen!
+    const spawnSlash = (x, y, rad, thick, ang, colHex, lifeSec = 0.45) => {
+      const sl = createCalligraphicSlash(rad, thick, Math.PI * 1.35, 0xffffff, colHex, 0x0b0818);
+      sl.position.set(x, y, 0.56);
+      sl.rotation.z = ang;
+      fxGroup.add(sl);
+      activeParticles.push({
+        mesh: sl, life: lifeSec, maxLife: lifeSec, vx: 0, vy: 0, grow: 0.42, spinZ: (Math.random() > 0.5 ? 1 : -1) * 1.8,
+        onUpdate: (pt) => {
+          if (sl.material.uniforms) sl.material.uniforms.uProgress.value = 1 - Math.max(0, pt.life / pt.maxLife);
+        }
+      });
+    };
+
+    // Helper: Spawn vertical jagged lightning bolt
+    const spawnSkyBolt = (tx, baseY, colHex, lifeSec = 0.42) => {
+      const grp = new THREE.Group();
+      let cx = tx + (Math.random() - 0.5) * 1.6, cy = baseY + 13.5;
+      for (let s = 1; s <= 10; s++) {
+        const u = s / 10;
+        const nx = tx + (s < 10 ? (Math.random() - 0.5) * 1.45 : 0);
+        const ny = baseY + 13.5 * (1 - u);
+        const dx = nx - cx, dy = ny - cy;
+        const len = Math.hypot(dx, dy);
+        const seg = new THREE.Mesh(
+          new THREE.PlaneGeometry(len + 0.15, s % 2 ? 0.34 : 0.22),
+          new THREE.MeshBasicMaterial({ color: s % 2 ? 0xffffff : colHex, transparent: true, opacity: 0.98, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        seg.position.set((cx + nx) * 0.5, (cy + ny) * 0.5, 0.58);
+        seg.rotation.z = Math.atan2(dy, dx);
+        grp.add(seg);
+        cx = nx; cy = ny;
+      }
+      fxGroup.add(grp);
+      activeParticles.push({
+        mesh: grp, life: lifeSec, maxLife: lifeSec, vx: 0, vy: 0,
+        onUpdate: (pt) => {
+          const al = Math.max(0, pt.life / pt.maxLife);
+          grp.children.forEach(c => { if (c.material) c.material.opacity = al; });
+        }
+      });
+    };
+
+    // -------------------------------------------------------------------------
+    // DISPATCH TO EACH SPIRIT'S UNIQUE FULL-SCREEN EPIC SPECTACLE!
+    // -------------------------------------------------------------------------
+    if (style === 'sky_swords') {
+      // 1. Cefazolin: 10 Colossal Silver Greatswords rain down across the battlefield!
+      for (let i = 0; i < 10; i++) {
+        const tx = px + dir * (-2.0 + i * 2.1);
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          const sw = createWeaponPivot('greatsword', i === 9 ? 7.6 : 4.8, hex, 1);
+          sw.position.set(tx - dir * 2.6, py + 10.5, 0.52);
+          sw.rotation.z = dir > 0 ? -Math.PI * 0.34 : -Math.PI * 0.66;
+          fxGroup.add(sw);
+          playSFX(i === 9 ? 'hammer_slam' : 'slash_light');
+          activeParticles.push({
+            mesh: sw, life: 0.56, maxLife: 0.56, vx: dir * 13.5, vy: -26.5,
+            onUpdate: (pt) => {
+              if (sw.position.y <= py + 1.1) { sw.position.y = py + 1.1; pt.vx = 0; pt.vy = 0; }
+            }
+          });
+          setTimeout(() => {
+            if (!isValidRoom()) return;
+            addShake(i === 9 ? 0.55 : 0.20);
+            spawnSlash(tx, py + 1.5, i === 9 ? 5.6 : 2.8, 0.9, dir * -0.5, hex, 0.40);
+            spawnBurst(tx, py + 0.8, hex, i === 9 ? 26 : 9);
+            if (i === 9) spawnUltPillar(tx, py, 4.6, 8.5, hex, false, 0.85);
+            if (i === 2 || i === 5 || i === 9) onUltWaveHit(centerX + dir * 2.5, 13.5, i === 9 ? 1.85 : 0.85);
+          }, 260);
+        }, i * 85);
+      }
+    } else if (style === 'aegis_fortress') {
+      // 2. Augmentin: Giant Emerald Cathedral Fortress Shield + Screen-Wide Shockwave Clearing ALL Projectiles!
+      const sh = createWeaponPivot('tower_shield', 6.8, hex, dir);
+      sh.position.set(px + dir * 1.8, py + 2.2, 0.54);
+      fxGroup.add(sh);
+      activeParticles.push({ mesh: sh, life: 1.15, maxLife: 1.15, vx: dir * 1.4, vy: 0, grow: 0.35 });
+      [0, 240, 480].forEach((ms, idx) => {
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          playSFX(idx === 2 ? 'hammer_slam' : 'parry_clang');
+          addShake(0.45);
+          const seal = createCathedralSeal(3.5 + idx * 3.0, hex, 0xffffff);
+          seal.position.set(px + dir * (2 + idx * 3.5), py + 1.8, 0.48);
+          fxGroup.add(seal);
+          activeParticles.push({ mesh: seal, life: 0.72, maxLife: 0.72, vx: dir * 14, vy: 0, grow: 1.6, spinZ: 2.2 });
+          spawnSlash(px + dir * (3 + idx * 4.0), py + 2.0, 5.2 + idx * 1.0, 1.35, 0, hex, 0.52);
+          onUltWaveHit(px + dir * 4.5, 14.5, idx === 2 ? 1.55 : 0.95, { clearProjectiles: true });
+        }, ms);
+      });
+    } else if (style === 'frost_arrow_rain') {
+      // 3. Azithromycin: Giant Frost Bow in Sky + 24 Cryogenic Starfall Arrows Blanketing Arena!
+      const bow = createWeaponPivot('frost_bow', 6.2, hex, dir);
+      bow.position.set(px, py + 6.5, 0.52);
+      bow.rotation.z = dir > 0 ? -0.45 : 0.45;
+      fxGroup.add(bow);
+      activeParticles.push({ mesh: bow, life: 1.25, maxLife: 1.25, vx: 0, vy: 0.3 });
+      for (let i = 0; i < 24; i++) {
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          const tx = px + dir * (-3 + (i % 12) * 1.9 + (Math.random() - 0.5) * 0.8);
+          const beam = createAstralBeam(5.2, 0.55, 0xffffff, hex);
+          beam.position.set(tx - dir * 1.8, py + 11.2, 0.54);
+          beam.rotation.z = dir > 0 ? -1.18 : -1.96;
+          fxGroup.add(beam);
+          if (i % 3 === 0) playSFX('bow_release');
+          activeParticles.push({ mesh: beam, life: 0.42, maxLife: 0.42, vx: dir * 11, vy: -29 });
+          setTimeout(() => {
+            if (!isValidRoom()) return;
+            const fl = createAnimeStarFlash(2.4, 0xffffff, hex);
+            fl.position.set(tx, py + 0.5, 0.52);
+            fxGroup.add(fl);
+            activeParticles.push({ mesh: fl, life: 0.28, maxLife: 0.28, vx: 0, vy: 0, grow: 1.5, spinZ: 4.0 });
+            spawnBurst(tx, py + 0.5, hex, 4);
+          }, 260);
+        }, i * 42);
+      }
+      [280, 620, 960].forEach((ms, k) => setTimeout(() => {
+        if (!isValidRoom()) return;
+        addShake(0.32);
+        onUltWaveHit(centerX + dir * 2.5, 14.5, k === 2 ? 1.5 : 1.0);
+      }, ms));
+    } else if (style === 'amber_railgun') {
+      // 4. Doxycycline: Giant Crossbow + 3 Concentric Lock-on Rings + Screen-Spanning 26m Hyper-Railbeam!
+      const cb = createWeaponPivot('crossbow', 6.0, hex, dir);
+      cb.position.set(px + dir * 0.8, py + 2.0, 0.55);
+      fxGroup.add(cb);
+      activeParticles.push({ mesh: cb, life: 1.25, maxLife: 1.25, vx: -dir * 0.8, vy: 0 });
+      [1.8, 5.2, 9.4].forEach((off, idx) => {
+        const ring = createCathedralSeal(2.4 - idx * 0.35, hex, 0xffffff);
+        ring.position.set(px + dir * off, py + 2.0, 0.50);
+        fxGroup.add(ring);
+        activeParticles.push({ mesh: ring, life: 0.95, maxLife: 0.95, vx: 0, vy: 0, spinZ: (idx % 2 ? 4 : -4), grow: 0.5 });
+      });
+      setTimeout(() => {
+        if (!isValidRoom()) return;
+        playSFX('crossbow_shot');
+        addShake(0.65);
+        const rail = createAstralBeam(26.0, 3.9, 0xffffff, hex);
+        rail.position.set(px + dir * 13.5, py + 2.0, 0.58);
+        if (dir < 0) rail.scale.x = -1;
+        fxGroup.add(rail);
+        activeParticles.push({
+          mesh: rail, life: 0.95, maxLife: 0.95, vx: 0, vy: 0,
+          onUpdate: (pt) => {
+            const al = Math.min(1, pt.life * 2.2);
+            if (rail.material.uniforms) {
+              rail.material.uniforms.uProgress.value = 1 - pt.life / pt.maxLife;
+              rail.material.uniforms.uAlpha.value = al;
+            }
+          }
+        });
+        [0, 220, 440].forEach((m2, k) => setTimeout(() => {
+          if (!isValidRoom()) return;
+          onUltWaveHit(px + dir * 9.0, 15.5, k === 0 ? 1.65 : 1.0);
+          spawnBurst(px + dir * (4 + k * 5), py + 2.0, hex, 18);
+        }, m2));
+      }, 180);
+    } else if (style === 'starlight_seven_pierce') {
+      // 5. Ceftriaxone: 7-Pointed Indigo Astral Constellation Carving Across the Arena (Ignores BBB!)
+      for (let i = 0; i < 7; i++) {
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          playSFX('rapier_thrust');
+          addShake(0.26);
+          const ang = (i / 7) * Math.PI - Math.PI * 0.5 + (Math.random() - 0.5) * 0.25;
+          const bx = centerX + (Math.random() - 0.5) * 8.0;
+          const by = py + 2.5 + (Math.random() - 0.5) * 2.5;
+          const beam = createAstralBeam(20.0, 1.35, 0xffffff, hex);
+          beam.position.set(bx, by, 0.56);
+          beam.rotation.z = ang;
+          fxGroup.add(beam);
+          activeParticles.push({ mesh: beam, life: 0.65, maxLife: 0.65, vx: 0, vy: 0 });
+          const star = createAnimeStarFlash(4.2, 0xffffff, hex);
+          star.position.set(bx, by, 0.58);
+          fxGroup.add(star);
+          activeParticles.push({ mesh: star, life: 0.42, maxLife: 0.42, vx: 0, vy: 0, grow: 1.4, spinZ: 4.2 });
+          if (i === 1 || i === 4 || i === 6) onUltWaveHit(centerX, 15.0, i === 6 ? 1.8 : 0.95, { ignoreBBB: true });
+        }, i * 115);
+      }
+    } else if (style === 'gale_dimension_slash') {
+      // 6. Levofloxacin: 16 Criss-Crossing Emerald Calligraphic Dimension Slashes!
+      for (let i = 0; i < 16; i++) {
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          if (i % 2 === 0) playSFX('slash_twin');
+          addShake(0.22);
+          const sx = centerX + (Math.random() - 0.5) * 14.0;
+          const sy = py + 1.4 + Math.random() * 4.2;
+          spawnSlash(sx, sy, 3.6 + Math.random() * 2.2, 0.95, (Math.random() - 0.5) * Math.PI * 1.8, hex, 0.52);
+          spawnBurst(sx, sy, hex, 6);
+          if (i === 4 || i === 10 || i === 15) {
+            onUltWaveHit(centerX, 14.5, i === 15 ? 1.75 : 0.95);
+            if (i === 15) {
+              addShake(0.60);
+              const fin = createCathedralSeal(8.0, hex, 0xffffff);
+              fin.position.set(centerX, py + 2.4, 0.58);
+              fxGroup.add(fin);
+              activeParticles.push({ mesh: fin, life: 0.55, maxLife: 0.55, vx: 0, vy: 0, grow: 2.2, spinZ: 3.5 });
+            }
+          }
+        }, i * 58);
+      }
+    } else if (style === 'soul_purgatory') {
+      // 7. Metronidazole: 3 Towering 7m Violet Soul-Flame Purgatory Geysers Across Arena!
+      const xs = [centerX - 5.5, centerX, centerX + 5.5];
+      xs.forEach((tx, i) => {
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          playSFX('censer_cast');
+          addShake(0.42);
+          spawnUltPillar(tx, py, 4.8, 9.2, hex, false, 1.35);
+          spawnBurst(tx, py + 2.5, hex, 24);
+          onUltWaveHit(tx, 7.5, 1.35, { revealStealth: true });
+        }, i * 210);
+      });
+    } else if (style === 'titan_hammer_drop') {
+      // 8. Vancomycin: Colossal 8m Golden Cathedral Warhammer Crashes Down from Sky!
+      const hm = createWeaponPivot('warhammer', 8.2, hex, dir);
+      hm.position.set(centerX, py + 12.0, 0.58);
+      hm.rotation.z = dir > 0 ? -Math.PI * 0.46 : -Math.PI * 0.54;
+      fxGroup.add(hm);
+      activeParticles.push({
+        mesh: hm, life: 1.05, maxLife: 1.05, vx: 0, vy: -34,
+        onUpdate: (pt) => { if (hm.position.y <= py + 2.2) { hm.position.y = py + 2.2; pt.vy = 0; } }
+      });
+      setTimeout(() => {
+        if (!isValidRoom()) return;
+        playSFX('hammer_slam');
+        addShake(0.75);
+        spawnSlash(centerX, py + 1.8, 7.2, 1.8, 0, hex, 0.55);
+        onUltWaveHit(centerX, 15.0, 1.95, { extraShieldBreak: true });
+        [-7.5, -3.8, 0, 3.8, 7.5].forEach((off, idx) => {
+          setTimeout(() => {
+            if (!isValidRoom()) return;
+            spawnUltPillar(centerX + off, py, 3.6, 8.2, hex, idx % 2 === 1, 0.95);
+            spawnBurst(centerX + off, py + 1.0, hex, 14);
+            if (idx === 4) onUltWaveHit(centerX, 15.5, 1.35, { extraShieldBreak: true });
+          }, Math.abs(off) * 38);
+        });
+      }, 280);
+    } else if (style === 'astral_lance_barrage') {
+      // 9. Cefepime: 9 Spiral Astral Lances Tear Across the Entire Arena!
+      for (let i = 0; i < 9; i++) {
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          playSFX('rapier_thrust');
+          addShake(0.24);
+          const ly = py + 0.9 + (i % 5) * 1.15;
+          const lc = createWeaponPivot('lance', 5.8, hex, dir);
+          lc.position.set(px - dir * 3.5, ly, 0.55);
+          fxGroup.add(lc);
+          activeParticles.push({ mesh: lc, life: 0.62, maxLife: 0.62, vx: dir * 34, vy: 0 });
+          const trail = createAstralBeam(18.0, 1.1, 0xffffff, hex);
+          trail.position.set(px + dir * 7.5, ly, 0.52);
+          fxGroup.add(trail);
+          activeParticles.push({ mesh: trail, life: 0.38, maxLife: 0.38, vx: dir * 10, vy: 0 });
+          if (i === 2 || i === 5 || i === 8) onUltWaveHit(px + dir * 8.0, 15.0, i === 8 ? 1.65 : 1.0);
+        }, i * 88);
+      }
+    } else if (style === 'winged_cyclone') {
+      // 10. Tazocin: Twin Colossal Angelic Swords Orbit in a 18m Blade Hurricane!
+      const sA = createWeaponPivot('winged_twin', 6.4, hex, 1);
+      const sB = createWeaponPivot('winged_twin', 6.4, hex, -1);
+      sA.position.set(centerX, py + 2.4, 0.55);
+      sB.position.set(centerX, py + 2.4, 0.55);
+      fxGroup.add(sA); fxGroup.add(sB);
+      activeParticles.push({ mesh: sA, life: 1.25, maxLife: 1.25, vx: dir * 3.2, vy: 0, spinZ: 18, grow: 0.35 });
+      activeParticles.push({ mesh: sB, life: 1.25, maxLife: 1.25, vx: dir * 3.2, vy: 0, spinZ: -18, grow: 0.35 });
+      for (let i = 0; i < 6; i++) {
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          playSFX('slash_twin');
+          addShake(0.32);
+          spawnSlash(centerX + dir * (i * 0.9), py + 2.2, 4.4 + i * 0.55, 1.1, i * 0.65, hex, 0.48);
+          spawnBurst(centerX + (Math.random() - 0.5) * 9, py + 2.0, 0xffffff, 12);
+          if (i % 2 === 1) onUltWaveHit(centerX + dir * 2.0, 14.5, i === 5 ? 1.6 : 1.0);
+        }, i * 165);
+      }
+    } else if (style === 'seraph_judgment') {
+      // 11. Meropenem: 5 Colossal 14m White-Gold Heavenly Judgment Pillars Descending in Triumphant Sequence!
+      [-8.0, -4.0, 0, 4.0, 8.0].forEach((off, idx) => {
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          const tx = centerX + off;
+          playSFX(idx === 2 ? 'sacred_bell' : 'hammer_slam');
+          addShake(idx === 2 ? 0.65 : 0.35);
+          spawnUltPillar(tx, py, idx === 2 ? 5.2 : 3.6, 12.5, hex, false, 1.25);
+          const flash = createAnimeStarFlash(idx === 2 ? 7.5 : 4.6, 0xffffff, hex);
+          flash.position.set(tx, py + 4.0, 0.60);
+          fxGroup.add(flash);
+          activeParticles.push({ mesh: flash, life: 0.45, maxLife: 0.45, vx: 0, vy: 0, grow: 1.5, spinZ: 2.5 });
+          spawnBurst(tx, py + 2.0, 0xffffff, 18);
+          if (idx === 1 || idx === 2 || idx === 4) onUltWaveHit(centerX, 16.0, idx === 2 ? 1.8 : 1.05);
+        }, idx * 155);
+      });
+    } else if (style === 'thunder_chain_storm') {
+      // 12. Daptomycin: 9 Blinding Golden Sky-to-Earth Plasma Thunderbolts Across the Arena!
+      for (let i = 0; i < 9; i++) {
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          const tx = centerX + (-8.5 + i * 2.15);
+          playSFX('whip_crack');
+          addShake(0.36);
+          spawnSkyBolt(tx, py, hex, 0.46);
+          spawnUltPillar(tx, py, 2.8, 6.2, hex, false, 0.55);
+          spawnBurst(tx, py + 1.0, hex, 14);
+          if (i === 2 || i === 5 || i === 8) onUltWaveHit(centerX, 15.5, i === 8 ? 1.65 : 1.05);
+        }, i * 105);
+      }
+    } else if (style === 'crimson_supernova') {
+      // 13. Linezolid: Expanding Crimson Miniature Sun -> Cataclysmic Supernova Ring!
+      const sun = createBossProjectileMesh('orb', 2.4, hex, false, 1);
+      sun.position.set(centerX, py + 4.8, 0.56);
+      sun.scale.set(0.35, 0.35, 1);
+      fxGroup.add(sun);
+      playSFX('staff_flare');
+      activeParticles.push({
+        mesh: sun, life: 1.25, maxLife: 1.25, vx: 0, vy: 0,
+        onUpdate: (pt, dt2) => {
+          const u = 1 - Math.max(0, pt.life / pt.maxLife);
+          const sc = u < 0.55 ? (0.35 + u * 3.8) : (2.45 + (u - 0.55) * 6.5);
+          sun.scale.set(sc, sc, 1);
+          if (sun.userData && sun.userData.shaderMats) {
+            sun.userData.shaderMats.forEach(m => { if (m.uniforms && m.uniforms.uTime) m.uniforms.uTime.value += (dt2 || 0.016) * 2.4; });
+          }
+        }
+      });
+      [350, 680].forEach((ms, idx) => setTimeout(() => {
+        if (!isValidRoom()) return;
+        playSFX(idx === 1 ? 'ultimate_burst' : 'staff_flare');
+        addShake(idx === 1 ? 0.72 : 0.35);
+        const nova = createCathedralSeal(idx === 1 ? 9.5 : 5.5, hex, 0xffffff);
+        nova.position.set(centerX, py + 3.2, 0.58);
+        fxGroup.add(nova);
+        activeParticles.push({ mesh: nova, life: 0.65, maxLife: 0.65, vx: 0, vy: 0, grow: 2.2, spinZ: -2.8 });
+        spawnBurst(centerX, py + 3.2, hex, 34);
+        onUltWaveHit(centerX, 16.0, idx === 1 ? 2.1 : 1.15);
+      }, ms));
+    } else if (style === 'abyssal_bramble_eclipse') {
+      // 14. Colistin: 7 Monstrous GLSL Black-Bramble Thorn Fissures + Colossal 8.5m Phantom Scythe Cleave!
+      for (let i = 0; i < 7; i++) {
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          const tx = centerX + (-7.8 + i * 2.6);
+          if (i % 2 === 0) playSFX('scythe_reap');
+          addShake(0.32);
+          spawnUltPillar(tx, py, 3.8, 7.6, hex, true, 1.2);
+          spawnBurst(tx, py + 1.2, hex, 12);
+          if (i === 2 || i === 5) onUltWaveHit(centerX, 15.5, 1.05, { extraShieldBreak: true });
+        }, i * 95);
+      }
+      setTimeout(() => {
+        if (!isValidRoom()) return;
+        playSFX('scythe_reap');
+        addShake(0.70);
+        const scy = createWeaponPivot('scythe', 8.8, hex, dir);
+        scy.position.set(px + dir * 2.2, py + 2.8, 0.60);
+        fxGroup.add(scy);
+        activeParticles.push({ mesh: scy, life: 0.62, maxLife: 0.62, vx: dir * 6.5, vy: 0, spinZ: -dir * 6.8 });
+        spawnSlash(centerX, py + 2.4, 8.2, 2.0, dir * -0.25, hex, 0.60);
+        onUltWaveHit(centerX, 16.0, 1.95, { extraShieldBreak: true });
+      }, 640);
+    } else if (style === 'lily_sanctuary_bloom') {
+      // 15. Fluconazole: Emerald-White White-Lily Sanctuary Bloom (Massive Heal + Detox + Fungal Annihilation!)
+      const ch = createWeaponPivot('chalice', 5.6, hex, dir);
+      ch.position.set(px, py + 4.8, 0.56);
+      ch.rotation.z = Math.PI * 0.5;
+      fxGroup.add(ch);
+      activeParticles.push({ mesh: ch, life: 1.45, maxLife: 1.45, vx: 0, vy: 0.55 });
+      [-7.0, -3.5, 0, 3.5, 7.0].forEach((off, idx) => {
+        setTimeout(() => {
+          if (!isValidRoom()) return;
+          playSFX(idx === 2 ? 'chalice_chime' : 'rest_chime');
+          const bloom = createCathedralSeal(4.2, hex, 0xffffff);
+          bloom.rotation.x = -Math.PI * 0.5;
+          bloom.position.set(px + off, py + 0.14, 0.45);
+          fxGroup.add(bloom);
+          activeParticles.push({ mesh: bloom, life: 1.3, maxLife: 1.3, vx: 0, vy: 0, grow: 0.85, spinZ: 1.8 });
+          spawnUltPillar(px + off, py, 3.4, 7.5, hex, false, 1.15);
+          spawnBurst(px + off, py + 1.8, 0xffffff, 16);
+          if (idx === 0 || idx === 2 || idx === 4) onUltWaveHit(px, 16.5, 1.45, { sanctuaryHeal: idx === 2 });
+        }, idx * 140);
+      });
+    }
+  }
+
   global.REQUIEM_COMBAT_3D = {
     SPIRIT_NATURAL_FACING,
     getSpiritFlipX,
@@ -2033,6 +2503,7 @@
     createSacredVeil,
     createCathedralSeal,
     createAnimeStarFlash,
-    executeAttack
+    executeAttack,
+    executeUltimateVFX
   };
 })(typeof window !== 'undefined' ? window : globalThis);
