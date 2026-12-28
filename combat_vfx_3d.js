@@ -449,172 +449,419 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 2. Painterly Non-Geometric Dark-Gothic Boss Attack Sprite Factory!
-  //    Replaces ALL primitive Sphere / Cone / Cylinder / Box / Torus Boss VFX!
+  // 2. Real-Time Animated GLSL Dark-Gothic Boss Attack VFX Factory (v5)
+  //    ZERO geometric Spheres/Boxes/Cones/Flat Rectangles — pure FBM ink-flame,
+  //    calligraphic crescent waves, swirling scythe vortices, & ritual geysers!
   // ---------------------------------------------------------------------------
-  const bossTexCache = new Map();
-
-  function getBossSpriteTexture(kind, colorHex) {
-    const key = `boss_${kind}_${colorHex}`;
-    if (bossTexCache.has(key)) return bossTexCache.get(key);
-    const c = document.createElement('canvas');
-    c.width = 256; c.height = 256;
-    const g = c.getContext('2d');
-    const col = '#' + (colorHex & 0xffffff).toString(16).padStart(6, '0');
-    g.clearRect(0, 0, 256, 256);
-    g.lineCap = 'round'; g.lineJoin = 'round';
-
-    if (kind === 'wave') {
-      // Painterly Jagged Crimson/Venom Crescent Shockwave Slash!
-      const gr = g.createRadialGradient(148, 128, 12, 128, 128, 118);
-      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, col); gr.addColorStop(0.75, '#0f0518aa'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = gr;
-      g.beginPath();
-      g.moveTo(105, 16);
-      g.quadraticCurveTo(232, 128, 105, 240);
-      g.quadraticCurveTo(164, 128, 105, 16);
-      g.closePath();
-      g.fill();
-      g.strokeStyle = '#ffffff'; g.lineWidth = 5;
-      g.beginPath(); g.moveTo(118, 30); g.quadraticCurveTo(212, 128, 118, 226); g.stroke();
-      // Dark ink splinters trailing behind wave
-      g.strokeStyle = col; g.lineWidth = 4;
-      for (let i = 0; i < 6; i++) {
-        const yy = 46 + i * 32;
-        g.beginPath(); g.moveTo(132, yy); g.lineTo(54 + (i % 2) * 24, yy + (i - 2.5) * 4); g.stroke();
-      }
-    } else if (kind === 'disc') {
-      // Painterly Spinning Cursed Bone-Scythe / Twin-Blade Chakram!
-      const gl = g.createRadialGradient(128, 128, 14, 128, 128, 116);
-      gl.addColorStop(0, '#ffffff'); gl.addColorStop(0.45, col + 'bb'); gl.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = gl; g.beginPath(); g.arc(128, 128, 116, 0, Math.PI * 2); g.fill();
-      for (let b = 0; b < 3; b++) {
-        g.save();
-        g.translate(128, 128);
-        g.rotate((b * Math.PI * 2) / 3);
-        g.fillStyle = '#0f172a';
-        g.beginPath();
-        g.moveTo(16, -8); g.quadraticCurveTo(88, -68, 114, 18);
-        g.quadraticCurveTo(72, -16, 16, 12); g.closePath(); g.fill();
-        g.strokeStyle = col; g.lineWidth = 5; g.stroke();
-        g.strokeStyle = '#ffffff'; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(26, -6); g.quadraticCurveTo(86, -54, 108, 14); g.stroke();
-        g.restore();
-      }
-      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(128, 128, 16, 0, Math.PI * 2); g.fill();
-    } else if (kind === 'spike') {
-      // Painterly Erupting Necrotic Bio-Tendrils & Jagged Blight Spires!
-      const bg = g.createRadialGradient(128, 220, 12, 128, 150, 120);
-      bg.addColorStop(0, col + 'cc'); bg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
-      const spires = [
-        [128, 252, 92, 252, 128, 14, 164, 252],
-        [82, 252, 54, 252, 66, 62, 108, 252],
-        [176, 252, 148, 252, 192, 58, 206, 252]
-      ];
-      spires.forEach((sp, idx) => {
-        const sg = g.createLinearGradient(sp[4], sp[5], sp[0], 252);
-        sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.28, col); sg.addColorStop(1, '#12081c');
-        g.fillStyle = sg;
-        g.beginPath();
-        g.moveTo(sp[2], sp[3]); g.quadraticCurveTo(sp[4] - 12, (sp[5] + 252) * 0.5, sp[4], sp[5]);
-        g.quadraticCurveTo(sp[4] + 12, (sp[5] + 252) * 0.5, sp[6], sp[7]);
-        g.closePath(); g.fill();
-        g.strokeStyle = idx === 0 ? '#ffffff' : col; g.lineWidth = idx === 0 ? 3.5 : 2.5; g.stroke();
-      });
-    } else if (kind === 'pillar') {
-      // Painterly Swirling Abyssal Plague / Miasma Flame Geyser!
-      const pg = g.createLinearGradient(128, 256, 128, 10);
-      pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.32, col); pg.addColorStop(0.75, col + '88'); pg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = pg;
-      g.beginPath();
-      g.moveTo(54, 256);
-      g.bezierCurveTo(32, 175, 92, 118, 72, 28);
-      g.quadraticCurveTo(128, 0, 184, 28);
-      g.bezierCurveTo(164, 118, 224, 175, 202, 256);
-      g.closePath(); g.fill();
-      g.strokeStyle = '#ffffff'; g.lineWidth = 4;
-      g.beginPath(); g.moveTo(128, 250); g.bezierCurveTo(96, 175, 160, 110, 128, 34); g.stroke();
-    } else {
-      // Painterly Burning Plague-Miasma Flame Orb (with dark core + glowing corona)
-      const og = g.createRadialGradient(128, 128, 8, 128, 128, 108);
-      og.addColorStop(0, '#ffffff'); og.addColorStop(0.28, col); og.addColorStop(0.65, '#1e0b2e99'); og.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = og; g.beginPath(); g.arc(128, 128, 108, 0, Math.PI * 2); g.fill();
-      // Cursed flame wisps licking around the orb
-      g.strokeStyle = col; g.lineWidth = 6;
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        g.beginPath();
-        g.moveTo(128 + Math.cos(a) * 32, 128 + Math.sin(a) * 32);
-        g.quadraticCurveTo(128 + Math.cos(a + 0.5) * 72, 128 + Math.sin(a + 0.5) * 72, 128 + Math.cos(a + 0.9) * 86, 128 + Math.sin(a + 0.9) * 86);
-        g.stroke();
-      }
-      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(128, 128, 26, 0, Math.PI * 2); g.fill();
+  const GLSL_NOISE_LIB = `
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
     }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.encoding = THREE.sRGBEncoding;
-    bossTexCache.set(key, tex);
-    return tex;
-  }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p); vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = hash21(i), b = hash21(i + vec2(1.0, 0.0));
+      float c = hash21(i + vec2(0.0, 1.0)), d = hash21(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+    float fbm(vec2 p) {
+      float v = 0.0, amp = 0.52;
+      mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+      for (int i = 0; i < 4; i++) {
+        v += amp * vnoise(p);
+        p = rot * p * 2.04 + vec2(1.7, 9.2);
+        amp *= 0.5;
+      }
+      return v;
+    }
+  `;
 
   function createBossProjectileMesh(shape, r, colorHex, parryable, vx = 1) {
     const grp = new THREE.Group();
-    const kind = shape === 'wave' ? 'wave' : (shape === 'disc' ? 'disc' : 'orb');
-    const size = kind === 'wave' ? 3.2 : (kind === 'disc' ? Math.max(1.85, (r || 0.78) * 2.5) : Math.max(1.25, (r || 0.38) * 3.1));
-    const mat = new THREE.MeshBasicMaterial({
-      map: getBossSpriteTexture(kind, colorHex),
-      transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false
-    });
-    const sprite = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
-    if (kind === 'wave' && vx < 0) sprite.scale.x = -1;
-    grp.add(sprite);
+    const kind = (shape === 'wave' || shape === 'disc' || shape === 'meteor' || shape === 'wisp') ? shape : 'orb';
+    const edgeCol = new THREE.Color(colorHex || 0xe879f9);
+    const inkCol = new THREE.Color(0x0b0516);
+    const coreCol = new THREE.Color(parryable ? 0xecfeff : 0xfff1f2);
+    const mats = [];
 
-    // Crisp teal-gold anime parry glint star (replaces ugly flat yellow RingGeometry!)
+    if (kind === 'wave') {
+      // GLSL Calligraphic Abyssal Crescent Energy Wave (flowing ink-brush edge + ember wake!)
+      const size = Math.max(3.1, (r || 0.9) * 3.4);
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: Math.random() * 10 },
+          uEdge: { value: edgeCol },
+          uInk:  { value: inkCol },
+          uCore: { value: coreCol }
+        },
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          uniform float uTime; uniform vec3 uEdge; uniform vec3 uInk; uniform vec3 uCore;
+          varying vec2 vUv;
+          ${GLSL_NOISE_LIB}
+          void main() {
+            vec2 p = vUv;
+            // Sweeping crescent arc centered slightly left of origin
+            vec2 c = p - vec2(-0.32, 0.0);
+            float rad = length(c);
+            float ang = atan(c.y, c.x);
+            if (abs(ang) > 1.52) discard;
+            float taper = pow(max(0.0, cos(ang * 1.05)), 0.72);
+            float n = fbm(vec2(ang * 3.6 - uTime * 3.2, rad * 5.2 - uTime * 5.8));
+            float n2 = fbm(vec2(p.x * 4.0 - uTime * 7.5, p.y * 5.0));
+            float arcCenter = 0.84 + (n - 0.5) * 0.14;
+            float thick = (0.28 + 0.18 * n2) * taper;
+            float dist = abs(rad - arcCenter);
+            // Trailing ink wake behind the leading edge (c.x < arcCenter)
+            float behind = smoothstep(arcCenter + 0.06, arcCenter - 0.52, rad) * taper * smoothstep(0.32, 0.82, n2);
+            float body = smoothstep(thick, thick * 0.16, dist);
+            float razor = exp(-pow((rad - (arcCenter + thick * 0.28)) / 0.045, 2.0)) * taper;
+            float alpha = clamp(body * 0.95 + behind * 0.65 + razor * 0.95, 0.0, 1.0);
+            if (alpha < 0.03) discard;
+            vec3 col = mix(uInk, uEdge, clamp(body * 0.85 + n * 0.35, 0.0, 1.0));
+            col = mix(col, uCore, clamp(razor * 1.15 + smoothstep(0.65, 1.0, body) * 0.45, 0.0, 1.0));
+            gl_FragColor = vec4(col, alpha * 0.96);
+          }
+        `
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size * 1.15), mat);
+      if (vx < 0) m.scale.x = -1;
+      grp.add(m);
+      mats.push(mat);
+    } else if (kind === 'disc') {
+      // GLSL Swirling Spectral Bone-Scythe Vortex (3 razor cursed crescents + dark ink cyclone!)
+      const size = Math.max(2.3, (r || 0.8) * 2.8);
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: Math.random() * 10 },
+          uEdge: { value: edgeCol },
+          uInk:  { value: inkCol },
+          uCore: { value: coreCol }
+        },
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          uniform float uTime; uniform vec3 uEdge; uniform vec3 uInk; uniform vec3 uCore;
+          varying vec2 vUv;
+          ${GLSL_NOISE_LIB}
+          void main() {
+            float rad = length(vUv);
+            if (rad > 1.0) discard;
+            float ang = atan(vUv.y, vUv.x) + uTime * 9.5;
+            float swirl = ang - rad * 3.8;
+            float n = fbm(vec2(cos(swirl) * 2.4 + uTime, sin(swirl) * 2.4 - uTime));
+            // 3 curved spectral scythe arms
+            float blades = pow(max(0.0, cos(swirl * 3.0)), 3.2) * smoothstep(0.14, 0.46, rad) * smoothstep(1.0, 0.56, rad);
+            float rim = exp(-pow((rad - (0.74 + (n - 0.5) * 0.12)) / 0.075, 2.0)) * (0.55 + 0.45 * n);
+            float core = exp(-rad * rad * 18.0);
+            float smoke = smoothstep(0.95, 0.25, rad) * smoothstep(0.38, 0.85, n) * 0.55;
+            float alpha = clamp(blades * 1.1 + rim * 0.9 + core + smoke, 0.0, 1.0);
+            if (alpha < 0.03) discard;
+            vec3 col = mix(uInk, uEdge, clamp(blades * 0.9 + rim * 0.85 + n * 0.3, 0.0, 1.0));
+            col = mix(col, uCore, clamp(core * 1.2 + pow(blades, 2.0) * 0.75, 0.0, 1.0));
+            gl_FragColor = vec4(col, alpha * 0.96);
+          }
+        `
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+      grp.add(m);
+      mats.push(mat);
+    } else if (kind === 'meteor') {
+      // GLSL Falling Abyssal Spore Comet (blazing head + billowing dark-flame tail!)
+      const size = Math.max(2.1, (r || 0.65) * 3.3);
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: Math.random() * 10 },
+          uEdge: { value: edgeCol },
+          uInk:  { value: inkCol },
+          uCore: { value: coreCol }
+        },
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          uniform float uTime; uniform vec3 uEdge; uniform vec3 uInk; uniform vec3 uCore;
+          varying vec2 vUv;
+          ${GLSL_NOISE_LIB}
+          void main() {
+            // Comet head near bottom (y = -0.35), flame tail streaming upward (+y)
+            vec2 p = vUv;
+            float n = fbm(vec2(p.x * 4.5, p.y * 3.2 - uTime * 7.5));
+            vec2 hp = p - vec2(0.0, -0.35);
+            float head = exp(-dot(hp, hp) * 11.5);
+            float tailW = mix(0.42, 0.06, clamp((p.y + 0.35) / 1.35, 0.0, 1.0));
+            float tailMask = smoothstep(-0.48, -0.15, p.y) * smoothstep(1.0, 0.15, p.y);
+            float flame = smoothstep(tailW + (n - 0.5) * 0.35, tailW * 0.12, abs(p.x + (n - 0.5) * 0.25)) * tailMask;
+            float alpha = clamp(head * 1.15 + flame * (0.45 + 0.75 * n), 0.0, 1.0);
+            if (alpha < 0.03) discard;
+            vec3 col = mix(uInk, uEdge, clamp(flame * 0.85 + head * 0.6, 0.0, 1.0));
+            col = mix(col, uCore, clamp(head * 1.15 + smoothstep(0.62, 0.95, flame * n) * 0.5, 0.0, 1.0));
+            gl_FragColor = vec4(col, alpha * 0.96);
+          }
+        `
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 0.85, size * 1.35), mat);
+      grp.add(m);
+      mats.push(mat);
+    } else {
+      // 'orb' or 'wisp': GLSL Swirling Cursed Soul-Flame / Venom Vortex Orb (ZERO flat circle!)
+      const size = Math.max(1.55, (r || 0.44) * 3.5);
+      const isWisp = kind === 'wisp';
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: Math.random() * 10 },
+          uEdge: { value: edgeCol },
+          uInk:  { value: inkCol },
+          uCore: { value: coreCol },
+          uWisp: { value: isWisp ? 1.0 : 0.0 }
+        },
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          uniform float uTime; uniform vec3 uEdge; uniform vec3 uInk; uniform vec3 uCore; uniform float uWisp;
+          varying vec2 vUv;
+          ${GLSL_NOISE_LIB}
+          void main() {
+            vec2 p = vUv;
+            if (uWisp > 0.5) p.y *= 0.82;
+            float rad = length(p);
+            if (rad > 1.0) discard;
+            float ang = atan(p.y, p.x);
+            float swirl = ang + rad * 4.2 - uTime * 5.4;
+            float n = fbm(vec2(cos(swirl) * 2.2 + uTime * 1.8, sin(swirl) * 2.2 - uTime * 2.4));
+            float flames = fbm(p * 3.8 - vec2(0.0, uTime * 5.2));
+            float outer = smoothstep(0.95, 0.22, rad + (n - 0.5) * 0.36);
+            float tendrils = smoothstep(0.45, 0.88, flames) * smoothstep(0.96, 0.28, rad);
+            float core = exp(-rad * rad * (14.5 + 4.0 * sin(uTime * 8.0)));
+            float inkRim = smoothstep(0.76, 0.42, rad + (n - 0.5) * 0.28) * (1.0 - core * 0.85);
+            float alpha = clamp(outer * 0.88 + tendrils * 0.65 + core, 0.0, 1.0);
+            if (alpha < 0.03) discard;
+            vec3 col = mix(uInk, uEdge, clamp(flames * 0.85 + outer * 0.55, 0.0, 1.0));
+            col = mix(col, uCore, clamp(core * 1.25 + smoothstep(0.7, 1.0, flames * outer) * 0.4, 0.0, 1.0));
+            col = mix(col, uInk, clamp(inkRim * 0.32 * (1.0 - flames), 0.0, 0.4));
+            gl_FragColor = vec4(col, alpha * 0.96);
+          }
+        `
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size, isWisp ? size * 1.22 : size), mat);
+      grp.add(m);
+      mats.push(mat);
+    }
+
+    // Crisp teal-pearl anime parry star glint for parryable projectiles
     if (parryable) {
-      const glint = createAnimeStarFlash(size * 0.78, 0xffffff, 0x2dd4bf);
-      glint.position.z = 0.05;
+      const glint = createAnimeStarFlash((kind === 'wave' ? 2.1 : 1.35), 0xffffff, 0x2dd4bf);
+      glint.position.z = 0.06;
       grp.add(glint);
     }
+    grp.userData.shaderMats = mats;
     return grp;
   }
 
   function createBossHazardMesh(w, colorHex, style = 'pillar') {
     const grp = new THREE.Group();
-    // Glowing ground warning cathedral seal
-    const seal = createCathedralSeal(Math.max(1.1, w * 0.58), colorHex, 0xfda4af);
+    const edgeCol = new THREE.Color(colorHex || 0xf43f5e);
+    const inkCol = new THREE.Color(0x0b0414);
+    const coreCol = new THREE.Color(0xfff1f2);
+
+    // 1. Animated GLSL Gothic Convergence Ritual Seal (shows exact countdown before eruption!)
+    const sealRad = Math.max(1.25, w * 0.66);
+    const sealMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime:     { value: 0 },
+        uProgress: { value: 0 },
+        uCharge:   { value: 0 },
+        uAlpha:    { value: 0.9 },
+        uEdge:     { value: edgeCol },
+        uCore:     { value: coreCol }
+      },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime; uniform float uProgress; uniform float uCharge; uniform float uAlpha;
+        uniform vec3 uEdge; uniform vec3 uCore;
+        varying vec2 vUv;
+        void main() {
+          float r = length(vUv);
+          if (r > 1.0) discard;
+          float a = atan(vUv.y, vUv.x);
+          float outer = exp(-pow((r - 0.88) / 0.028, 2.0));
+          float runes = exp(-pow((r - 0.72) / 0.045, 2.0)) * (0.4 + 0.6 * step(0.15, sin(a * 12.0 + uProgress * 4.5)));
+          float petals = exp(-pow((r - (0.52 + 0.09 * cos(a * 6.0 - uProgress * 3.0))) / 0.022, 2.0));
+          // Shrinking convergence countdown ring (1.0 -> 0.12 as uCharge approaches 1.0!)
+          float convR = mix(0.86, 0.14, clamp(uCharge, 0.0, 1.0));
+          float convRing = exp(-pow((r - convR) / 0.038, 2.0)) * (0.65 + 0.55 * uCharge);
+          float fill = smoothstep(0.92, 0.0, r) * (0.12 + 0.34 * uCharge);
+          float lum = clamp(outer + runes * 0.85 + petals * 0.85 + convRing * 1.25 + fill, 0.0, 1.4);
+          vec3 col = mix(uEdge, uCore, clamp(convRing * 0.75 + outer * 0.35 + uCharge * 0.3, 0.0, 1.0));
+          gl_FragColor = vec4(col, clamp(lum * uAlpha, 0.0, 0.95));
+        }
+      `
+    });
+    const seal = new THREE.Mesh(new THREE.PlaneGeometry(sealRad * 2.2, sealRad * 2.2), sealMat);
     seal.rotation.x = -Math.PI / 2;
     seal.position.y = 0.08;
+    seal.renderOrder = 21;
     grp.add(seal);
 
-    // Erupting painterly tendrils/spires or plague flame geyser (ZERO Cone/Cylinder!)
-    const kind = style === 'spike' ? 'spike' : 'pillar';
-    const h = style === 'spike' ? 3.9 : 4.6;
-    const bodyMat = new THREE.MeshBasicMaterial({
-      map: getBossSpriteTexture(kind, colorHex),
-      transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false,
-      blending: style === 'pillar' ? THREE.AdditiveBlending : THREE.NormalBlending
+    // 2. Real-Time Animated GLSL Eruption Shader (Roaring Abyssal Flame Geyser OR Jagged Crystal-Bramble Fissure!)
+    const isSpike = style === 'spike';
+    const bw = Math.max(2.3, w * 1.38);
+    const bh = isSpike ? 4.4 : 5.4;
+    const bodyMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      blending: isSpike ? THREE.NormalBlending : THREE.AdditiveBlending,
+      uniforms: {
+        uTime:    { value: Math.random() * 10 },
+        uAlpha:   { value: 0.0 },
+        uErupt:   { value: 0.0 },
+        uIsSpike: { value: isSpike ? 1.0 : 0.0 },
+        uEdge:    { value: edgeCol },
+        uInk:     { value: inkCol },
+        uCore:    { value: coreCol }
+      },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime; uniform float uAlpha; uniform float uErupt; uniform float uIsSpike;
+        uniform vec3 uEdge; uniform vec3 uInk; uniform vec3 uCore;
+        varying vec2 vUv;
+        ${GLSL_NOISE_LIB}
+        void main() {
+          if (uAlpha < 0.01) discard;
+          vec2 uv = vUv;
+          float x = uv.x * 2.0 - 1.0;
+          float y = uv.y;
+          // Eruption height reveal from bottom (y=0) upward!
+          float topCut = smoothstep(uErupt + 0.08, uErupt - 0.14, y);
+          if (topCut < 0.01) discard;
+          if (uIsSpike > 0.5) {
+            // Organic Jagged Necrotic Bramble-Crystal Fissure (3 twisted asymmetrical veined spires + rising ink embers)
+            float n = fbm(vec2(x * 4.5, y * 5.2 - uTime * 2.6));
+            float s1 = smoothstep((1.0 - y * 0.92) * 0.34 + (n - 0.5) * 0.18, 0.04, abs(x + sin(y * 5.5) * 0.08));
+            float s2 = smoothstep((1.0 - y * 1.15) * 0.25 + (n - 0.5) * 0.14, 0.03, abs((x + 0.42) - y * 0.26));
+            float s3 = smoothstep((1.0 - y * 1.18) * 0.25 + (n - 0.5) * 0.14, 0.03, abs((x - 0.42) + y * 0.24));
+            float body = clamp(max(s1, max(s2, s3)), 0.0, 1.0);
+            float veins = smoothstep(0.56, 0.84, fbm(vec2(x * 8.0, y * 10.0 - uTime * 5.0))) * body;
+            float rimGlow = smoothstep(0.05, 0.48, body) * (1.0 - smoothstep(0.48, 0.92, body));
+            float baseFade = smoothstep(0.0, 0.08, y);
+            float alpha = clamp((body * 0.94 + rimGlow * 0.55) * topCut * baseFade * uAlpha, 0.0, 1.0);
+            if (alpha < 0.03) discard;
+            vec3 col = mix(uInk, uEdge, clamp(rimGlow * 1.1 + veins * 1.15 + y * 0.35, 0.0, 1.0));
+            col = mix(col, uCore, clamp(veins * 0.85 + pow(rimGlow, 2.0) * 0.6, 0.0, 1.0));
+            gl_FragColor = vec4(col, alpha);
+          } else {
+            // Roaring Abyssal Flame / Miasma Geyser (turbulent swirling FBM fire column!)
+            float n1 = fbm(vec2(x * 3.4, y * 3.8 - uTime * 6.8));
+            float n2 = fbm(vec2(x * 6.2 + uTime * 1.2, y * 6.4 - uTime * 10.5));
+            float widthEnv = mix(0.68, 0.22, pow(y, 0.78)) + (n1 - 0.5) * 0.34;
+            float sway = (n1 - 0.5) * 0.26 * y;
+            float colMask = smoothstep(widthEnv, widthEnv * 0.15, abs(x + sway));
+            float coreBeam = exp(-pow((x + sway * 0.6) / (0.16 + 0.08 * n2), 2.0)) * (1.0 - y * 0.65);
+            float tongues = smoothstep(0.32, 0.85, n1 * 0.6 + n2 * 0.55);
+            float fadeEnds = smoothstep(0.0, 0.10, y) * smoothstep(1.0, 0.62, y);
+            float lum = clamp((colMask * tongues * 1.15 + coreBeam * 0.95) * fadeEnds * topCut, 0.0, 1.35);
+            if (lum < 0.03) discard;
+            vec3 col = mix(uInk, uEdge, clamp(colMask * 0.85 + tongues * 0.45, 0.0, 1.0));
+            col = mix(col, uCore, clamp(coreBeam * 1.1 + smoothstep(0.72, 1.0, tongues * colMask) * 0.55, 0.0, 1.0));
+            gl_FragColor = vec4(col, clamp(lum * uAlpha, 0.0, 0.96));
+          }
+        }
+      `
     });
-    const body = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(1.9, w * 1.15), h), bodyMat);
-    body.position.y = h * 0.48;
-    body.scale.y = 0.08;
+    const body = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), bodyMat);
+    body.position.y = bh * 0.48;
+    body.renderOrder = 24;
     grp.add(body);
     return { grp, body, seal };
   }
 
   function createBossBeamMesh(colorHex) {
     const grp = new THREE.Group();
-    const beam = createAstralBeam(16.5, 2.35, 0xffffff, colorHex);
-    beam.rotation.z = Math.PI / 2;
-    beam.position.y = 8.2;
+    const edgeCol = new THREE.Color(colorHex || 0xf43f5e);
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uEdge: { value: edgeCol },
+        uCore: { value: new THREE.Color(0xffffff) }
+      },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime; uniform vec3 uEdge; uniform vec3 uCore;
+        varying vec2 vUv;
+        ${GLSL_NOISE_LIB}
+        void main() {
+          float x = vUv.x * 2.0 - 1.0;
+          float y = vUv.y;
+          float n = fbm(vec2(x * 3.5, y * 6.0 - uTime * 11.0));
+          float n2 = fbm(vec2(x * 7.5 - uTime * 2.5, y * 12.0 - uTime * 16.0));
+          float wobble = (n - 0.5) * 0.24;
+          float outer = smoothstep(0.92, 0.14, abs(x + wobble)) * (0.55 + 0.65 * n);
+          float core = exp(-pow((x + wobble * 0.45) / (0.18 + 0.08 * n2), 2.0));
+          float lightning = exp(-pow((x + sin(y * 18.0 - uTime * 24.0) * 0.22) / 0.055, 2.0)) * 0.65;
+          float ends = smoothstep(0.0, 0.05, y) * smoothstep(1.0, 0.85, y);
+          float lum = clamp((outer * 0.85 + core * 1.15 + lightning) * ends, 0.0, 1.4);
+          if (lum < 0.02) discard;
+          vec3 col = mix(uEdge, uCore, clamp(core * 0.9 + lightning * 0.65, 0.0, 1.0));
+          gl_FragColor = vec4(col, clamp(lum, 0.0, 0.96));
+        }
+      `
+    });
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 16.5), mat);
+    beam.position.y = 8.25;
+    beam.renderOrder = 27;
     grp.add(beam);
-    const muzzle = createCathedralSeal(1.65, colorHex, 0xffffff);
+    const muzzle = createCathedralSeal(1.75, colorHex, 0xffffff);
     muzzle.position.z = 0.06;
     grp.add(muzzle);
-    const flare = createAnimeStarFlash(2.8, 0xffffff, colorHex);
+    const flare = createAnimeStarFlash(3.1, 0xffffff, colorHex);
     flare.position.z = 0.08;
     grp.add(flare);
+    grp.userData.beamMat = mat;
     return grp;
+  }
+
+  // Feathered GLSL Painterly Telegraph Mist Ribbon (Replaces raw flat geometric warning rectangles!)
+  function createBossTelegraphRibbon(len, width, colorHex, isParry, mode = 'rush') {
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime:     { value: 0 },
+        uProgress: { value: 0 },
+        uColor:    { value: new THREE.Color(colorHex || (isParry ? 0x2dd4bf : 0xf43f5e)) },
+        uCore:     { value: new THREE.Color(isParry ? 0xecfeff : 0xffe4e6) },
+        uIsAim:    { value: mode === 'aim' ? 1.0 : 0.0 }
+      },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime; uniform float uProgress; uniform vec3 uColor; uniform vec3 uCore; uniform float uIsAim;
+        varying vec2 vUv;
+        ${GLSL_NOISE_LIB}
+        void main() {
+          float x = vUv.x;
+          float y = vUv.y * 2.0 - 1.0;
+          float n = fbm(vec2(x * 5.0 - uTime * 4.5, y * 3.0));
+          // Feathered Gaussian cross-section (ZERO hard rectangle edges!)
+          float softY = exp(-y * y * (uIsAim > 0.5 ? 7.5 : 3.6));
+          float softX = smoothstep(0.0, 0.14, x) * smoothstep(1.0, 0.58, x);
+          // Flowing directional ink-chevrons racing along the attack trajectory
+          float chev = fract(x * (uIsAim > 0.5 ? 7.0 : 5.0) - uTime * 3.4 - abs(y) * 0.55);
+          float chevronLine = smoothstep(0.16, 0.04, abs(chev - 0.5)) * smoothstep(0.82, 0.05, abs(y));
+          float centerStreak = exp(-y * y * 18.0) * (0.45 + 0.55 * n);
+          float pulse = 0.55 + 0.45 * sin(uProgress * 18.0);
+          float grow = smoothstep(0.0, 0.25, uProgress) * (0.62 + 0.55 * uProgress);
+          float alpha = clamp((softY * (0.28 + 0.36 * n) + chevronLine * 0.72 + centerStreak * 0.65) * softX * grow * pulse, 0.0, 0.92);
+          if (alpha < 0.02) discard;
+          vec3 col = mix(uColor, uCore, clamp(centerStreak * 0.65 + chevronLine * 0.55, 0.0, 1.0));
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(len, width), mat);
+    mesh.renderOrder = 23;
+    return mesh;
   }
 
   // ---------------------------------------------------------------------------
@@ -1777,6 +2024,7 @@
     createBossProjectileMesh,
     createBossHazardMesh,
     createBossBeamMesh,
+    createBossTelegraphRibbon,
     createSacredParryWard,
     createSpiritAuraMaterial,
     spawnPerfectParryVFX,

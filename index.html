@@ -1117,11 +1117,11 @@
   </script>
 
   <!-- MODULAR DATA, PAINTERLY HD-2D VISUALS & STUDIO SFX FILES (External-first with Cache Busting + Built-in Full Fallback) -->
-  <script src="./data_entities.js?v=20261227m" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
-  <script src="./data_world.js?v=20261227m" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
-  <script src="./visuals_3d.js?v=20261227m" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
-  <script src="./combat_vfx_3d.js?v=20261227m" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
-  <script src="./audio_sfx.js?v=20261227m" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
+  <script src="./data_entities.js?v=20261228a" onerror="console.warn('[Requiem] data_entities.js 未載入，切換內建資料')"></script>
+  <script src="./data_world.js?v=20261228a" onerror="console.warn('[Requiem] data_world.js 未載入，切換內建資料')"></script>
+  <script src="./visuals_3d.js?v=20261228a" onerror="console.warn('[Requiem] visuals_3d.js 未載入')"></script>
+  <script src="./combat_vfx_3d.js?v=20261228a" onerror="console.warn('[Requiem] combat_vfx_3d.js 未載入')"></script>
+  <script src="./audio_sfx.js?v=20261228a" onerror="console.warn('[Requiem] audio_sfx.js 未載入')"></script>
   <script>
     if (!window.REQUIEM_ENTITIES) {
       console.info('[Requiem] 啟用內建 data_entities 完整備援資料');
@@ -2315,13 +2315,29 @@
     }
 
     const STUDIO_SFX_ALIAS = {
-      hit_enemy: 'hit_eff',
-      shield_break: 'parry_success',
+      hit_enemy: 'hit_slash',
+      shield_break: 'shield_break',
       pill_toss: 'heal_pill',
       pill_gulp: 'heal_pill',
       death_bell: 'player_death',
       coin_buy: 'pickup'
     };
+
+    let __fallbackNoiseBuf = null;
+    function getFallbackNoiseBuf(ctx) {
+      if (__fallbackNoiseBuf) return __fallbackNoiseBuf;
+      const len = Math.floor(ctx.sampleRate * 0.45);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        last = last * 0.72 + w * 0.28; // warm pink-ish filtered air
+        ch[i] = last;
+      }
+      __fallbackNoiseBuf = buf;
+      return buf;
+    }
 
     function playSFX(key) {
       if (!audioState.sfxOn) return;
@@ -2336,55 +2352,22 @@
         if (window.REQUIEM_SFX && window.REQUIEM_SFX.playStudioSFX && window.REQUIEM_SFX.playStudioSFX(ctx, audioState.sfxGain, mapped)) {
           return;
         }
+        // Ultra-brief organic filtered-air fallback ONLY if stereo WAV decode is still in-flight (zero canned square/sawtooth!)
         const now = ctx.currentTime;
-        const mul = audioState.theme === 'cute' ? 1.28 : (audioState.theme === 'retro' ? 1.0 : 0.95);
-        const tone = (w, f1, f2, dur, vol, del = 0) => {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = audioState.theme === 'retro' ? (w === 'sine' ? 'triangle' : 'square') : w;
-          o.frequency.setValueAtTime(Math.max(30, f1 * mul), now + del);
-          if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(30, f2 * mul), now + del + dur);
-          g.gain.setValueAtTime(0.001, now + del);
-          g.gain.linearRampToValueAtTime(vol, now + del + 0.012);
-          g.gain.exponentialRampToValueAtTime(0.001, now + del + dur);
-          o.connect(g); g.connect(audioState.sfxGain);
-          o.start(now + del); o.stop(now + del + dur + 0.03);
-        };
-        if (key === 'atk_cefazolin') tone('triangle', 840, 290, 0.13, 0.18);
-        else if (key === 'atk_augmentin') { tone('triangle', 620, 920, 0.14, 0.16); tone('sine', 1040, 1480, 0.12, 0.12, 0.04); }
-        else if (key === 'atk_azithromycin') { tone('sine', 1500, 2400, 0.15, 0.14); tone('sine', 2100, 3000, 0.14, 0.1, 0.04); }
-        else if (key === 'atk_doxycycline') { tone('triangle', 1100, 1850, 0.16, 0.15); tone('sine', 740, 420, 0.14, 0.11, 0.03); }
-        else if (key === 'atk_ceftriaxone') { tone('sine', 1200, 2600, 0.22, 0.16); tone('triangle', 640, 1480, 0.2, 0.12, 0.03); }
-        else if (key === 'atk_levofloxacin') { tone('sawtooth', 1320, 520, 0.12, 0.14); tone('triangle', 1680, 740, 0.12, 0.12, 0.05); }
-        else if (key === 'atk_metronidazole') { tone('sine', 960, 960, 0.34, 0.15); tone('triangle', 150, 70, 0.28, 0.16); }
-        else if (key === 'atk_vancomycin') { tone('sawtooth', 125, 36, 0.3, 0.26); tone('sine', 85, 30, 0.32, 0.25); }
-        else if (key === 'atk_cefepime') tone('sawtooth', 1550, 420, 0.16, 0.16);
-        else if (key === 'atk_tazocin') { tone('sine', 880, 1760, 0.18, 0.14); tone('triangle', 1174, 587, 0.18, 0.12, 0.04); }
-        else if (key === 'atk_meropenem') [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, f, 0.45, 0.12, i * 0.03));
-        else if (key === 'atk_daptomycin') { tone('sawtooth', 1900, 240, 0.18, 0.18); tone('square', 1400, 320, 0.14, 0.11, 0.03); }
-        else if (key === 'atk_linezolid') { tone('sawtooth', 420, 980, 0.22, 0.16); tone('sine', 880, 1760, 0.18, 0.12, 0.04); }
-        else if (key === 'atk_colistin') { tone('sawtooth', 260, 62, 0.28, 0.22); tone('triangle', 540, 140, 0.24, 0.15, 0.03); }
-        else if (key === 'atk_fluconazole') [659.25, 880, 1174.66, 1567.98].forEach((f, i) => tone('sine', f, f * 1.02, 0.34, 0.11, i * 0.04));
-        else if (key === 'parry_start') tone('sine', 640, 1180, 0.1, 0.14);
-        else if (key === 'parry_success') { tone('triangle', 1396, 1318, 0.38, 0.26); tone('sine', 2793, 2637, 0.28, 0.2); tone('sine', 120, 42, 0.2, 0.24); }
-        else if (key === 'shield_break') [1800, 2500, 1400].forEach((f, i) => tone('triangle', f, f * 0.6, 0.14, 0.16, i * 0.03));
-        else if (key === 'clang_immune') { tone('square', 900, 560, 0.1, 0.12); tone('square', 450, 300, 0.12, 0.1, 0.05); }
-        else if (key === 'hit_enemy') tone('sawtooth', 190, 60, 0.12, 0.2);
-        else if (key === 'jump_dash') tone('sine', 300, 580, 0.1, 0.11);
-        else if (key === 'pill_toss') tone('sine', 520, 1080, 0.14, 0.14);
-        else if (key === 'pill_gulp') { tone('sine', 340, 680, 0.08, 0.16); [587, 880, 1174].forEach((f, i) => tone('sine', f, f, 0.24, 0.12, 0.06 + i * 0.05)); }
-        else if (key === 'rest_chime') {
-          [392.00, 493.88, 587.33, 783.99, 987.77, 1174.66].forEach((f, i) => tone('sine', f, f, 0.72, 0.11, i * 0.075));
-        } else if (key === 'lymph_warp') {
-          tone('sine', 320, 1280, 0.52, 0.16, 0);
-          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone('sine', f, f * 1.03, 0.45, 0.11, i * 0.06));
-        } else if (key === 'death_bell') {
-          tone('sine', 110, 106, 2.2, 0.32, 0);
-          tone('triangle', 220, 214, 1.8, 0.18, 0);
-          tone('sine', 329.63, 322, 1.4, 0.10, 0.02);
-        } else if (key === 'pickup') [523, 659, 784, 1046].forEach((f, i) => tone('sine', f, f, 0.22, 0.12, i * 0.06));
-        else if (key === 'level_up') [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone('triangle', f, f, 0.36, 0.16, i * 0.065));
-        else if (key === 'coin_buy') { tone('sine', 987.77, 1318.5, 0.12, 0.14, 0); tone('sine', 1318.5, 1760, 0.16, 0.14, 0.07); }
-        else if (key === 'boss_roar') tone('sawtooth', 150, 42, 0.55, 0.25);
+        const air = ctx.createBufferSource();
+        air.buffer = getFallbackNoiseBuf(ctx);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        const isHeavy = key.includes('vanco') || key.includes('colistin') || key.includes('boss') || key.includes('hurt') || key.includes('slam');
+        bp.frequency.setValueAtTime(isHeavy ? 420 : 1200, now);
+        bp.frequency.exponentialRampToValueAtTime(isHeavy ? 180 : 2400, now + 0.16);
+        bp.Q.value = 1.6;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(isHeavy ? 0.24 : 0.16, now + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        air.connect(bp); bp.connect(g); g.connect(audioState.sfxGain);
+        air.start(now); air.stop(now + 0.24);
       } catch (e) {}
     }
 
@@ -3190,6 +3173,7 @@
       grounded: true, jumpsLeft: 2, dropTimer: 0,
       airHoverTimer: 0, airHoverCount: 0,
       dashTimer: 0, dashCd: 0, dashGhostTimer: 0, dashRecoverTimer: 0, dashAttackWindow: 0, invuln: 0,
+      hurtTimer: 0, knockbackVx: 0,
       parryTimer: 0, parryGrace: 0, parryCd: 0,
       healTimer: 0, healSwallowed: false,
       isResting: false, restHopTimer: 0, restStartX: 0, restStartY: 0, restBubbleTimer: 0, restFireflyTimer: 0,
@@ -5685,16 +5669,16 @@
       updateHUD();
     }
 
-    function damagePlayer(amount, parryable = false, sourceEnemy = null) {
+    function damagePlayer(amount, parryable = false, sourceEnemy = null, opts = {}) {
       if (player.isDead || lymphWarp.active || lymphAwaken.active) return;
-      if (player.parryTimer > 0) {
+      if (player.parryTimer > 0 && !opts.contact) {
         if (parryable) { onPerfectParry(sourceEnemy, false); return; }
         else {
           amount = Math.max(1, Math.round(amount * 0.55));
           if (navigator.vibrate) try { navigator.vibrate(28); } catch (err) {}
           spawnFloat(player.x, player.y + 2.5, '🛡️ 紅光重擊・聖盾減傷 45%（建議閃避）', '#fda4af');
         }
-      } else if (player.parryGrace > 0) {
+      } else if (player.parryGrace > 0 && !opts.contact) {
         player.parryGrace = 0;
         amount = Math.max(1, Math.round(amount * 0.35));
         game.hitstop = 0.04; game.shake = 0.18;
@@ -5713,10 +5697,27 @@
       const st = getPlayerStats();
       const finalDmg = Math.max(1, Math.round(amount - st.def * 0.65));
       player.hp = Math.max(0, player.hp - finalDmg);
-      player.invuln = 0.9 + (st.invulnBonus || 0); game.shake = Math.max(game.shake, 0.28);
-      if (navigator.vibrate) try { navigator.vibrate(32); } catch (err) {}
-      playSFX('hit_enemy');
-      spawnFloat(player.x, player.y + 2.1, `-${finalDmg}`, '#fb7185');
+      // Crisp brief invulnerability window (i-frames) + knockback recoil!
+      player.invuln = 1.15 + (st.invulnBonus || 0);
+      player.hurtTimer = 0.24;
+      const kbDir = sourceEnemy ? (Math.sign(player.x - sourceEnemy.x) || -player.facing || -1) : -(player.facing || 1);
+      player.knockbackVx = kbDir * (opts.contact ? 9.8 : 8.2);
+      if (!player.inWater) {
+        player.vy = Math.max(player.vy, opts.contact ? 6.4 : 5.2);
+        player.grounded = false;
+      }
+      game.hitstop = Math.max(game.hitstop, 0.048);
+      game.shake = Math.max(game.shake, opts.contact ? 0.26 : 0.32);
+      if (navigator.vibrate) try { navigator.vibrate(34); } catch (err) {}
+      playSFX('player_hurt');
+      spawnBurst(player.x, player.y + 1.15, 0xfb7185, 14);
+      if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createAnimeStarFlash) {
+        const hf = window.REQUIEM_COMBAT_3D.createAnimeStarFlash(2.4, 0xffffff, 0xf43f5e);
+        hf.position.set(player.x, player.y + 1.15, 0.56);
+        fxGroup.add(hf);
+        activeParticles.push({ mesh: hf, life: 0.22, maxLife: 0.22, vx: 0, vy: 0, grow: 1.6, spinZ: 4.5 });
+      }
+      spawnFloat(player.x, player.y + 2.2, opts.contact ? `💥 -${finalDmg}` : `-${finalDmg}`, '#fb7185');
       if (player.hp <= 0) {
         const meta = sourceEnemy ? PATHOGENS[sourceEnemy.type] : null;
         triggerDeath(meta ? `Lv.${sourceEnemy.lv || 1} ${meta.name}` : '環境毒霧／地刺', meta ? meta.tip : '注意閃避地面紅光危險區域，並適時吃藥回復或升級裝備。');
@@ -5732,10 +5733,10 @@
       fxGroup.add(m);
       const floorY = owner ? (owner.baseY != null ? owner.baseY : owner.y) : player.y;
       activeProjectiles.push({
-        x, y, vx, vy, dmg, parryable, owner, reflected: false, floorY,
+        x, y, vx, vy, dmg, color, shape: opts.shape || 'orb', parryable, owner, reflected: false, floorY,
         bounce: !!opts.bounce, homing: !!opts.homing, boomerang: !!opts.boomerang,
-        spin: opts.shape === 'disc' || !opts.shape || opts.shape === 'orb',
-        spinRate: opts.shape === 'disc' ? 14 : 4.2,
+        spin: opts.shape === 'disc',
+        spinRate: opts.shape === 'disc' ? 12 : 0,
         life: opts.life || 4.0, maxLife: opts.life || 4.0, mesh: m
       });
     }
@@ -5760,46 +5761,57 @@
       activeHazards.push({ x, baseY: hy, w, delay, maxDelay: delay, timer: delay + duration, dmg, color, active: false, eruptProg: 0, mesh: grp, body, seal });
     }
 
-    // Visual Strike Trajectory Preview Lane (前搖軌道預警：小怪與 Boss 衝鋒／射擊前先在地面／空中浮現預告光帶！)
+    // Visual Strike Trajectory Preview Ribbon (前搖羽化咒紋預警帶：淘汰生硬幾何長方形，改為流動水墨預警光帶！)
     function spawnEnemyTelegraphLane(e, isParry, duration, mode = 'rush') {
       const dir = e.facing || 1;
       const hex = isParry ? 0x2dd4bf : 0xf43f5e;
       const tierY = e.baseY != null ? e.baseY : e.y;
+      const useGLSL = !!(window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createBossTelegraphRibbon);
       if (mode === 'rush') {
-        const len = e.isBoss ? 12.5 : 6.8;
-        const lane = new THREE.Mesh(
-          new THREE.PlaneGeometry(len, e.isBoss ? 0.95 : 0.62),
-          new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.42, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
-        );
+        const len = e.isBoss ? 13.5 : 7.2;
+        const wid = e.isBoss ? 1.55 : 0.95;
+        const lane = useGLSL
+          ? window.REQUIEM_COMBAT_3D.createBossTelegraphRibbon(len, wid, hex, isParry, 'rush')
+          : new THREE.Mesh(new THREE.PlaneGeometry(len, wid), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.35, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
         lane.rotation.x = -Math.PI / 2;
-        lane.position.set(e.x + dir * (len * 0.5), tierY + 0.08, 0.25);
-        lane.renderOrder = 22;
+        if (dir < 0) lane.scale.x = -1;
+        lane.position.set(e.x + dir * (len * 0.5), tierY + 0.09, 0.25);
+        lane.renderOrder = 23;
         fxGroup.add(lane);
         activeParticles.push({
-          mesh: lane, life: duration, maxLife: duration, vx: 0, vy: 0, baseOpacity: 0.45,
-          onUpdate: (pt) => {
+          mesh: lane, life: duration, maxLife: duration, vx: 0, vy: 0, baseOpacity: 0.55,
+          onUpdate: (pt, dt2) => {
             const p = 1 - Math.max(0, pt.life / pt.maxLife);
-            lane.material.opacity = 0.22 + Math.sin(p * Math.PI * 5) * 0.22 + p * 0.35;
+            if (lane.material.uniforms) {
+              lane.material.uniforms.uTime.value += (dt2 || 0.016);
+              lane.material.uniforms.uProgress.value = p;
+            } else {
+              lane.material.opacity = 0.2 + p * 0.35;
+            }
           }
         });
       } else {
-        // Ranged aiming laser sight-line!
-        const len = e.isBoss ? 14.0 : 8.5;
+        const len = e.isBoss ? 14.5 : 8.8;
+        const wid = e.isBoss ? 0.68 : 0.42;
         const dx = player.x - e.x, dy = (player.y + 1.1) - (e.y + e.h * 0.52);
         const ang = Math.atan2(dy, dx);
-        const ray = new THREE.Mesh(
-          new THREE.PlaneGeometry(len, e.isBoss ? 0.16 : 0.10),
-          new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
-        );
+        const ray = useGLSL
+          ? window.REQUIEM_COMBAT_3D.createBossTelegraphRibbon(len, wid, hex, isParry, 'aim')
+          : new THREE.Mesh(new THREE.PlaneGeometry(len, wid), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.45, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
         ray.position.set(e.x + Math.cos(ang) * len * 0.5, e.y + e.h * 0.52 + Math.sin(ang) * len * 0.5, 0.44);
         ray.rotation.z = ang;
         ray.renderOrder = 25;
         fxGroup.add(ray);
         activeParticles.push({
           mesh: ray, life: duration, maxLife: duration, vx: 0, vy: 0, baseOpacity: 0.55,
-          onUpdate: (pt) => {
+          onUpdate: (pt, dt2) => {
             const p = 1 - Math.max(0, pt.life / pt.maxLife);
-            ray.material.opacity = (0.28 + p * 0.55) * (0.7 + 0.3 * Math.sin(p * 26));
+            if (ray.material.uniforms) {
+              ray.material.uniforms.uTime.value += (dt2 || 0.016);
+              ray.material.uniforms.uProgress.value = p;
+            } else {
+              ray.material.opacity = 0.25 + p * 0.45;
+            }
           }
         });
       }
@@ -5899,6 +5911,15 @@
               e.atkCd = e.phase3 ? 0.55 : (e.phase2 ? 0.88 : 1.25);
             }
           }
+          // Continuous Body-Contact Damage (人物碰到怪物身體即扣血＋擊退＋短暫無敵時間！衝刺無敵與格擋硬直期豁免)
+          if (!player.isResting && player.dashTimer <= 0 && player.invuln <= 0 && e.stunTimer <= 0 && e.state !== 'acting') {
+            const cRx = Math.max(0.75, e.w * 0.36 + 0.36);
+            const cRy = Math.max(0.95, e.h * 0.44 + 0.58);
+            if (Math.abs(player.x - e.x) < cRx && Math.abs((player.y + 0.95) - (e.y + e.h * 0.48)) < cRy) {
+              const contactDmg = Math.round((e.isBoss ? 14 : 9) * (e.atkScale || 1));
+              damagePlayer(contactDmg, false, e, { contact: true });
+            }
+          }
         }
         e.x = Math.max(2.5, Math.min(room.width - 2.5, e.x));
         if (e.arena) {
@@ -5993,19 +6014,21 @@
         { type: 'red', pattern: 'meteor_slam', label: '! 絕望天墜砸擊' }
       ];
       // Smart close-range Boss reaction: Backstep Feint + Crescent Volley when hugged!
-      if (Math.abs(player.x - e.x) < 4.8 && Math.random() < (e.phase3 ? 0.44 : (e.phase2 ? 0.36 : 0.26))) {
-        e.telegraph = { type: 'parry', pattern: 'backstep_volley', label: '✦ 後撤斬擊・毒霧齊射' };
+      if (Math.abs(player.x - e.x) < 4.5 && Math.random() < (e.phase3 ? 0.32 : (e.phase2 ? 0.28 : 0.22))) {
+        e.telegraph = { type: 'parry', pattern: 'backstep_volley', label: '✦ 後撤斬擊・怨火齊射' };
       } else {
-        const pool = e.phase2 ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 4];
+        // Phase 1 uses 5 varied patterns [0..4]; Phase 2 unlocks move [5]; Phase 3 unlocks Signature Finale [6]!
+        const maxPool = e.phase3 ? moves.length : (e.phase2 ? Math.min(moves.length, 6) : Math.min(moves.length, 5));
+        const pool = Array.from({ length: maxPool }, (_, idx) => idx);
         let nextIdx = pool[Math.floor(Math.random() * pool.length)];
         if (nextIdx === e.moveIdx && pool.length > 1) nextIdx = pool[(pool.indexOf(nextIdx) + 1) % pool.length];
         e.moveIdx = nextIdx;
         e.telegraph = moves[e.moveIdx] || moves[0];
       }
-      // Crisp Ender Lilies visual telegraph flash + Ground/Sight Trajectory Preview right on the Boss!
+      // Crisp Ender Lilies visual telegraph flash + Feathered GLSL Trajectory Ribbon right on the Boss!
       const isParry = e.telegraph.type === 'parry';
       const pat = e.telegraph.pattern || 'charge';
-      const isRushPat = ['charge', 'triple_dash', 'dive_swoop', 'shockwave'].includes(pat);
+      const isRushPat = ['charge', 'triple_dash', 'dive_swoop', 'shockwave', 'phantom_cross_slash', 'abyssal_geyser_wave'].includes(pat);
       spawnEnemyTelegraphLane(e, isParry, windupSec, isRushPat ? 'rush' : 'aim');
       if (window.REQUIEM_COMBAT_3D) {
         const telMesh = isParry
@@ -6189,11 +6212,125 @@
         [0, 320, 640].forEach(delayMs => {
           setTimeout(() => {
             if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || player.isDead) return;
-            spawnGroundHazard(player.x, 2.8, 0.40, 0.55, d(20), colHex, 'spike', tierY);
+            spawnGroundHazard(player.x, 2.8, 0.42, 0.58, d(20), colHex, 'spike', tierY);
             game.shake = 0.25;
           }, delayMs);
         });
         e.stateTimer = 0.95;
+      } else if (pat === 'phantom_cross_slash') {
+        // 1. 幻影交錯雙連斬：疾風前突斬 -> 殘影停頓 -> 迴身十字斬波（二／三階段再補空中墜斬！）
+        e.vx = dir * 18.8; e.stateTimer = e.phase2 ? 1.05 : 0.82;
+        playSFX('slash_heavy');
+        spawnBossSlash(e.x + dir * 1.2, e.y + 1.5, dir, colHex, 3.2);
+        spawnBurst(e.x, e.y + 1.3, colHex, 14);
+        setTimeout(() => {
+          if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || e.stunTimer > 0 || player.isDead) return;
+          const d2 = Math.sign(player.x - e.x) || -dir;
+          e.facing = d2;
+          e.vx = d2 * 19.6;
+          playSFX('slash_twin');
+          spawnBossSlash(e.x + d2 * 1.1, e.y + 1.45, d2, colHex, 3.4);
+          spawnProjectile(e.x + d2 * 0.7, e.y + 1.4, d2 * 15.6, 0, d(17), colHex, true, e, { shape: 'wave', r: 1.0 });
+          if (e.phase2) {
+            setTimeout(() => {
+              if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || e.stunTimer > 0 || player.isDead) return;
+              spawnGroundHazard(player.x, 2.9, 0.44, 0.65, d(19), colHex, 'spike', tierY);
+            }, 220);
+          }
+        }, 320);
+      } else if (pat === 'abyssal_geyser_wave') {
+        // 2. 地脈連鎖噴湧：從 Boss 腳下向玩家側（二／三階段雙向！）席捲出 6 道滾動式 GLSL 暗焰／晶棘噴泉
+        e.stateTimer = 0.92;
+        playSFX('boss_slam');
+        game.shake = Math.max(game.shake, 0.34);
+        spawnBossSlash(e.x, e.y + 1.2, dir, colHex, 2.9);
+        const count = e.phase3 ? 7 : 6;
+        for (let i = 0; i < count; i++) {
+          const stepDist = 2.8 + i * 2.7;
+          const gx = Math.max(3, Math.min(roomW - 3, e.x + dir * stepDist));
+          spawnGroundHazard(gx, 2.4, 0.36 + i * 0.14, 0.72, d(19), colHex, i % 2 === 0 ? 'pillar' : 'spike', tierY);
+          if (e.phase2 && i < 4) {
+            const gxBack = Math.max(3, Math.min(roomW - 3, e.x - dir * stepDist));
+            spawnGroundHazard(gxBack, 2.2, 0.44 + i * 0.16, 0.68, d(17), colHex, 'pillar', tierY);
+          }
+        }
+      } else if (pat === 'homing_wisp_barrage') {
+        // 3. 怨靈追蹤星群：於 Boss 頭頂弧形召喚 4~6 顆 GLSL 怨火幽靈，逐顆蓄能後依序鎖定射向玩家（皆可按 Q 彈反！）
+        const wispCount = e.phase3 ? 6 : (e.phase2 ? 5 : 4);
+        e.stateTimer = 0.78 + wispCount * 0.12;
+        playSFX('boss_roar');
+        for (let i = 0; i < wispCount; i++) {
+          const frac = wispCount > 1 ? (i / (wispCount - 1)) : 0.5;
+          const arcAng = Math.PI * (0.18 + frac * 0.64);
+          const wx = e.x + Math.cos(arcAng) * 2.8;
+          const wy = e.y + e.h * 0.7 + Math.sin(arcAng) * 2.4;
+          if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createAnimeStarFlash) {
+            const ch = window.REQUIEM_COMBAT_3D.createAnimeStarFlash(1.6, 0xffffff, colHex);
+            ch.position.set(wx, wy, 0.45);
+            fxGroup.add(ch);
+            activeParticles.push({ mesh: ch, life: 0.25 + i * 0.15, maxLife: 0.25 + i * 0.15, vx: 0, vy: 0, spinZ: 4.5, grow: 0.4 });
+          }
+          setTimeout(() => {
+            if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || e.stunTimer > 0 || player.isDead) return;
+            const dxW = player.x - wx, dyW = (player.y + 1.1) - wy;
+            const lenW = Math.hypot(dxW, dyW) || 1;
+            const spdW = e.phase3 ? 13.6 : 11.8;
+            playSFX('bow_release');
+            spawnProjectile(wx, wy, (dxW / lenW) * spdW, (dyW / lenW) * spdW, d(15), colHex, true, e, { shape: 'wisp', r: 0.48, homing: true, life: 3.4 });
+          }, 180 + i * 165);
+        }
+      } else if (pat === 'spore_curtain_rain') {
+        // 4. 穹頂彗星雨幕：天空斜墜交錯 GLSL 暗焰隕星＋地面倒數法陣（留有明確閃避安全縫隙！）
+        e.stateTimer = 1.05;
+        playSFX('boss_roar');
+        game.shake = Math.max(game.shake, 0.26);
+        const dropCount = e.phase3 ? 7 : (e.phase2 ? 6 : 5);
+        const startX = player.x - (dropCount - 1) * 1.9;
+        for (let i = 0; i < dropCount; i++) {
+          const tx = Math.max(3, Math.min(roomW - 3, startX + i * 3.8 + ((i % 2) ? 0.55 : -0.55)));
+          const delaySec = 0.52 + i * 0.11;
+          spawnGroundHazard(tx, 2.3, delaySec, 0.52, d(18), colHex, 'pillar', tierY);
+          setTimeout(() => {
+            if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || player.isDead) return;
+            spawnProjectile(tx - dir * 2.2, tierY + 12.5, dir * 4.4, -22.5, d(17), colHex, false, e, { shape: 'meteor', r: 0.62, life: 0.68 });
+          }, Math.max(60, Math.round((delaySec - 0.46) * 1000)));
+        }
+      } else if (pat === 'cataclysm_finale') {
+        // 5. 絕境終焉連擊（Phase 2/3 招牌大招）：躍至場中蓄勢 -> 雙向暗焰斬波 + 環狀地脈爆發 + 扇形可彈反怨靈刃 -> 長破綻喘息！
+        e.stateTimer = 1.45;
+        playSFX('boss_roar');
+        game.shake = Math.max(game.shake, 0.46);
+        const centerTarget = e.arena ? (e.arena.x1 + e.arena.x2) * 0.5 : (player.x + dir * 4.5);
+        e.vy = 14.5;
+        e.vx = Math.max(-16, Math.min(16, (centerTarget - e.x) * 1.6));
+        if (window.REQUIEM_COMBAT_3D && window.REQUIEM_COMBAT_3D.createCathedralSeal) {
+          const seal = window.REQUIEM_COMBAT_3D.createCathedralSeal(4.2, colHex, 0xffffff);
+          seal.position.set(e.x, e.y + 1.5, 0.48);
+          fxGroup.add(seal);
+          activeParticles.push({ mesh: seal, life: 0.7, maxLife: 0.7, vx: 0, vy: 0, grow: 1.4, spinZ: -2.5 });
+        }
+        setTimeout(() => {
+          if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || player.isDead) return;
+          e.vx = 0;
+          playSFX('boss_slam');
+          game.shake = Math.max(game.shake, 0.52);
+          // Twin sweeping abyssal waves left & right
+          spawnProjectile(e.x, tierY + 1.4, 15.8, 0, d(19), colHex, false, e, { shape: 'wave', r: 1.15 });
+          spawnProjectile(e.x, tierY + 1.4, -15.8, 0, d(19), colHex, false, e, { shape: 'wave', r: 1.15 });
+          // Symmetrical erupting ritual pillars
+          [-8.2, -4.1, 4.1, 8.2].forEach((off, idx) => {
+            const hx = Math.max(3, Math.min(roomW - 3, e.x + off));
+            spawnGroundHazard(hx, 2.5, 0.48 + (idx % 2) * 0.14, 0.72, d(20), colHex, 'pillar', tierY);
+          });
+        }, 420);
+        setTimeout(() => {
+          if (currentRoomId !== castRoomId || !activeEnemies.includes(e) || player.isDead) return;
+          const d3 = Math.sign(player.x - e.x) || dir;
+          playSFX('slash_twin');
+          [-0.35, -0.12, 0.12, 0.35].forEach(a => {
+            spawnProjectile(e.x, e.y + 1.9, d3 * 13.2 * Math.cos(a), Math.sin(a) * 8.5 + 1.0, d(16), colHex, true, e, { shape: 'disc', r: 0.62, life: 2.8 });
+          });
+        }, 880);
       }
     }
 
@@ -6923,8 +7060,10 @@
           // 360-degree Buoyant Underwater Swimming!
           if (player.currentPose !== 'player') applyPlayerPoseTexture('player');
           const swimMul = hasEquippedRelic('alveolar_mask') ? 1.32 : 1.0;
-          player.vx = moveX * 6.8 * swimMul * renalSlow + player.attackImpulseVx * 0.55;
+          player.vx = moveX * 6.8 * swimMul * renalSlow + player.attackImpulseVx * 0.55 + player.knockbackVx * 0.7;
           player.attackImpulseVx *= Math.pow(0.01, dt * 5);
+          player.knockbackVx *= Math.pow(0.01, dt * 4.6);
+          if (Math.abs(player.knockbackVx) < 0.08) player.knockbackVx = 0;
           if (Math.abs(moveX) > 0.08) player.facing = moveX > 0 ? 1 : -1;
           const targetSwimVy = moveY !== 0 ? (moveY * 6.6 * swimMul) : -1.15;
           player.vy += (targetSwimVy - player.vy) * Math.min(1, dt * 6.5);
@@ -6964,10 +7103,13 @@
             player.oxygen = Math.min(player.maxOxygen, player.oxygen + 36 * dt);
           }
           if (player.currentPose !== 'player') applyPlayerPoseTexture('player');
-          player.vx = moveX * 9.8 * renalSlow * getPlayerStats().spd + player.attackImpulseVx;
+          const moveCtrl = player.hurtTimer > 0 ? 0.35 : 1.0;
+          player.vx = moveX * 9.8 * renalSlow * getPlayerStats().spd * moveCtrl + player.attackImpulseVx + player.knockbackVx;
           player.attackImpulseVx *= Math.pow(0.015, dt * 4.5);
           if (Math.abs(player.attackImpulseVx) < 0.08) player.attackImpulseVx = 0;
-          if (Math.abs(moveX) > 0.08) player.facing = moveX > 0 ? 1 : -1;
+          player.knockbackVx *= Math.pow(0.01, dt * 4.8);
+          if (Math.abs(player.knockbackVx) < 0.08) player.knockbackVx = 0;
+          if (Math.abs(moveX) > 0.08 && player.hurtTimer <= 0.05) player.facing = moveX > 0 ? 1 : -1;
           if (player.plungeActive) {
             player.vy = -26.5;
             if (Math.random() < 0.7) spawnBurst(player.x, player.y + 1.0, (player.plungeDrug?.hex || 0x7dd3fc), 1);
@@ -7401,6 +7543,7 @@
       if (player.dashRecoverTimer > 0) player.dashRecoverTimer = Math.max(0, player.dashRecoverTimer - dt);
       if (player.dashAttackWindow > 0) player.dashAttackWindow = Math.max(0, player.dashAttackWindow - dt);
       if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+      if (player.hurtTimer > 0) player.hurtTimer = Math.max(0, player.hurtTimer - dt);
       if (player.parryTimer > 0) player.parryTimer = Math.max(0, player.parryTimer - dt);
       if (player.parryGrace > 0) player.parryGrace = Math.max(0, player.parryGrace - dt);
       if (player.parryCd > 0) player.parryCd = Math.max(0, player.parryCd - dt);
@@ -7546,7 +7689,14 @@
         const seatedX = player.isResting ? (player.x - 0.24) : player.x;
         const seatedY = player.isDead ? (player.y + 0.95) : (player.isResting ? (player.y + 1.18) : (player.y + 1.18 + bob));
         const seatedZ = player.isResting ? 0.18 : 0.22;
-        const invAlpha = (!player.isDead && !lymphWarp.active && !lymphAwaken.active && player.invuln > 0) ? (Math.sin(ts * 0.04) > 0 ? 0.5 : 1) : 1;
+        const isInvBlink = (!player.isDead && !lymphWarp.active && !lymphAwaken.active && player.invuln > 0 && player.dashTimer <= 0);
+        const invAlpha = isInvBlink ? (Math.sin(ts * 0.058) > 0 ? 0.24 : 0.96) : 1;
+        if (player.hurtTimer > 0 && !player.isDead) {
+          const hFrac = player.hurtTimer / 0.24;
+          rotZ += player.facing * 0.24 * hFrac;
+          sxScale = player.facing * (1 - 0.08 * hFrac);
+          syScale = 1 + 0.08 * hFrac;
+        }
         player.mesh.position.set(seatedX, seatedY, seatedZ);
         player.mesh.scale.set(sxScale, syScale, 1);
         player.mesh.rotation.z = rotZ;
@@ -7661,15 +7811,24 @@
       for (let i = activeProjectiles.length - 1; i >= 0; i--) {
         const p = activeProjectiles[i];
         p.life -= dt;
-        if (p.homing && !p.reflected) { p.vx += Math.sign(player.x - p.x) * 7 * dt; p.vy += Math.sign((player.y + 1) - p.y) * 5 * dt; }
+        if (p.homing && !p.reflected) { p.vx += Math.sign(player.x - p.x) * 8.5 * dt; p.vy += Math.sign((player.y + 1) - p.y) * 6.2 * dt; }
         if (p.boomerang && !p.reflected && p.life < p.maxLife * 0.55) { p.vx += Math.sign((p.owner?.x || p.x) - p.x) * 28 * dt; }
-        if (p.spin) p.mesh.rotation.z += dt * (p.spinRate || 14);
+        if (p.spin) p.mesh.rotation.z += dt * (p.spinRate || 12);
+        else if (p.shape === 'meteor') p.mesh.rotation.z = Math.atan2(p.vy, p.vx) + Math.PI * 0.5;
         if (p.bounce) {
           const bFloor = (p.floorY != null ? p.floorY : 0) + 0.35;
           p.vy -= 18 * dt;
-          if (p.y < bFloor) { p.y = bFloor; p.vy = Math.abs(p.vy) * 0.72; }
+          if (p.y < bFloor) { p.y = bFloor; p.vy = Math.abs(p.vy) * 0.72; spawnBurst(p.x, bFloor, p.color || 0xe879f9, 4); }
+        }
+        if (p.mesh && p.mesh.userData && p.mesh.userData.shaderMats) {
+          for (const sm of p.mesh.userData.shaderMats) {
+            if (sm.uniforms && sm.uniforms.uTime) sm.uniforms.uTime.value += dt;
+          }
         }
         p.x += p.vx * dt; p.y += p.vy * dt; p.mesh.position.set(p.x, p.y, 0.28);
+        if (Math.random() < (p.shape === 'meteor' ? 0.65 : 0.28)) {
+          spawnBurst(p.x + (Math.random() - 0.5) * 0.35, p.y + (Math.random() - 0.5) * 0.35, p.color || 0xe879f9, 1);
+        }
 
         if (!p.reflected && !player.isDead && !lymphWarp.active && Math.hypot(player.x - p.x, (player.y + 1.1) - p.y) < 1.15) {
           if (player.parryTimer > 0 && p.parryable) {
@@ -7766,28 +7925,39 @@
     function updateHazards(dt) {
       for (let i = activeHazards.length - 1; i >= 0; i--) {
         const h = activeHazards[i]; h.timer -= dt;
+        const chargeProg = h.active ? 1.0 : Math.max(0, Math.min(1, 1 - h.delay / Math.max(0.05, h.maxDelay || 0.5)));
         if (h.seal && h.seal.material && h.seal.material.uniforms) {
-          h.seal.material.uniforms.uProgress.value += dt * (h.active ? 3.2 : 1.6);
-          h.seal.material.uniforms.uAlpha.value = h.active ? Math.min(0.95, h.timer * 2.2) : (0.55 + Math.sin(performance.now() * 0.025) * 0.35);
+          h.seal.material.uniforms.uProgress.value += dt * (h.active ? 3.2 : 1.8);
+          if (h.seal.material.uniforms.uCharge) h.seal.material.uniforms.uCharge.value = chargeProg;
+          if (h.seal.material.uniforms.uTime) h.seal.material.uniforms.uTime.value += dt;
+          h.seal.material.uniforms.uAlpha.value = h.active ? Math.min(0.95, h.timer * 2.2) : (0.55 + 0.40 * chargeProg);
         }
         if (!h.active && h.delay > 0) {
           h.delay -= dt;
           if (h.delay <= 0) {
             h.active = true;
             h.eruptProg = 0;
-            game.shake = Math.max(game.shake, 0.22);
-            playSFX('atk_vancomycin');
-            spawnBurst(h.x, (h.baseY || 0) + 0.6, h.color || 0xf43f5e, 10);
+            game.shake = Math.max(game.shake, 0.24);
+            playSFX('boss_slam');
+            spawnBurst(h.x, (h.baseY || 0) + 0.65, h.color || 0xf43f5e, 12);
           }
         }
         if (h.active && h.body) {
-          h.eruptProg = Math.min(1, (h.eruptProg || 0) + dt * 9.5);
+          h.eruptProg = Math.min(1, (h.eruptProg || 0) + dt * 7.5);
           const easeOut = 1 - Math.pow(1 - h.eruptProg, 3);
-          h.body.scale.y = 0.08 + easeOut * 1.07;
-          h.body.material.opacity = Math.min(0.96, h.timer * 2.6);
+          const fadeAlpha = Math.min(0.98, Math.max(0, h.timer * 2.4));
+          if (h.body.material && h.body.material.uniforms) {
+            h.body.material.uniforms.uTime.value += dt;
+            h.body.material.uniforms.uErupt.value = 0.08 + easeOut * 0.96;
+            h.body.material.uniforms.uAlpha.value = fadeAlpha;
+          } else if (h.body.material) {
+            h.body.scale.y = 0.08 + easeOut * 1.07;
+            h.body.material.opacity = fadeAlpha;
+          }
+          if (Math.random() < 0.35) spawnBurst(h.x + (Math.random() - 0.5) * h.w * 0.7, (h.baseY || 0) + 0.4 + Math.random() * 2.8, h.color || 0xf43f5e, 1);
         }
         const hy = h.baseY != null ? h.baseY : 0;
-        if (h.active && !player.isDead && !lymphWarp.active && Math.abs(player.x - h.x) < h.w * 0.48 && player.y >= hy - 0.5 && player.y < hy + 2.8) {
+        if (h.active && !player.isDead && !lymphWarp.active && Math.abs(player.x - h.x) < h.w * 0.46 && player.y >= hy - 0.5 && player.y < hy + 3.1) {
           damagePlayer(h.dmg, false, null);
         }
         if (h.timer <= 0) { fxGroup.remove(h.mesh); activeHazards.splice(i, 1); }
@@ -7800,6 +7970,9 @@
         b.life -= dt; b.angle += b.vAngle * dt;
         if (b.owner) b.mesh.position.set(b.owner.x, b.owner.y + 1.4, 0.3);
         b.mesh.rotation.z = b.angle;
+        if (b.mesh && b.mesh.userData && b.mesh.userData.beamMat && b.mesh.userData.beamMat.uniforms) {
+          b.mesh.userData.beamMat.uniforms.uTime.value += dt;
+        }
         if (!player.isDead && !lymphWarp.active && b.owner) {
           const dx = player.x - b.owner.x, dy = (player.y + 1) - (b.owner.y + 1.4);
           const dist = Math.hypot(dx, dy);

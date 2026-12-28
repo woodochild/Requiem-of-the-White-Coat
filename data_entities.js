@@ -273,18 +273,19 @@
       tip: '身披厚重分枝菌酸蠟甲！一般 β-lactam 無效，請使用具備抗結核破甲活性的 Levofloxacin 或 Linezolid！'
     },
 
-    // --- 9 隻區域與終局 Boss（全面強化至 1,550~5,400 HP・三階段 66%/33% 狂暴・純淨平地決戰！）---
+    // --- 9 隻區域與終局 Boss（全面強化至 1,550~5,400 HP・三階段 66%/33% 狂暴・多段連招・純淨平地決戰！）---
     ca_mrsa: {
       name: 'CA-MRSA 膿瘍領主', tag: '區1 Boss・PBP2a', baseLv: 3, hp: 1550, shield: 360, w: 3.1, h: 3.1, speed: 3.2,
       isBoss: true, color: '#f59e0b',
       tip: '具 PBP2a 變異，Cefazolin 與 Augmentin 皆無效！請用「Doxycycline」或「Vancomycin／Daptomycin／Linezolid」擊碎膿瘍重甲！',
       bossMoves: [
-        { type: 'parry', pattern: 'charge',      label: '✦ 膿瘍重槌突進' },
-        { type: 'red',   pattern: 'shockwave',   label: '! 黃膿碎地雙震波' },
-        { type: 'parry', pattern: 'scatter_arc', label: '✦ 膿疱連環拋投' },
-        { type: 'red',   pattern: 'spikes_5',    label: '! 蜂窩組織地刺陣' },
-        { type: 'parry', pattern: 'boomerang',   label: '✦ 抗藥鐵鍊迴旋錘' },
-        { type: 'red',   pattern: 'meteor_slam', label: '! 膿瘍領主天墜砸擊' }
+        { type: 'parry', pattern: 'phantom_cross_slash', label: '✦ 膿瘍十字幻影連斬' },
+        { type: 'red',   pattern: 'abyssal_geyser_wave', label: '! 黃膿地脈連鎖噴湧' },
+        { type: 'parry', pattern: 'homing_wisp_barrage', label: '✦ 化膿怨火追蹤齊射' },
+        { type: 'red',   pattern: 'spore_curtain_rain',  label: '! 腐蝕膿雨天幕墜落' },
+        { type: 'parry', pattern: 'boomerang',           label: '✦ 抗藥骨鐮迴旋斬' },
+        { type: 'red',   pattern: 'meteor_slam',         label: '! 膿瘍領主天墜碎地' },
+        { type: 'red',   pattern: 'cataclysm_finale',    label: '! 絕境・膿瘍崩毀終章' }
       ]
     },
     hib_boss: {
@@ -292,12 +293,13 @@
       isBoss: true, flying: true, color: '#34d399',
       tip: '分泌大量 β-內醯胺酶使 Cefazolin 失效！請用含抑制劑的「Augmentin」或「Ceftriaxone／Levofloxacin」擊落巨蛾！',
       bossMoves: [
-        { type: 'parry', pattern: 'fan_5',       label: '✦ 鱗粉五連扇射' },
-        { type: 'parry', pattern: 'dive_swoop',  label: '✦ 巨蛾疾風俯衝' },
-        { type: 'red',   pattern: 'acid_rain',   label: '! 水解酶酸霧雨' },
-        { type: 'red',   pattern: 'sweep_beam',  label: '! 飛沫毒霧掃射光束' },
-        { type: 'parry', pattern: 'spiral_12',   label: '✦ 鱗粉星環十二彈' },
-        { type: 'red',   pattern: 'blink_nova',  label: '! 支氣管痙攣領域爆發' }
+        { type: 'parry', pattern: 'homing_wisp_barrage', label: '✦ 鱗粉怨靈追蹤星群' },
+        { type: 'parry', pattern: 'dive_swoop',          label: '✦ 巨蛾疾風十字俯衝' },
+        { type: 'red',   pattern: 'spore_curtain_rain',  label: '! 水解酶流星雨幕' },
+        { type: 'red',   pattern: 'sweep_beam',          label: '! 飛沫毒霧審判光洪' },
+        { type: 'parry', pattern: 'spiral_12',           label: '✦ 翠毒星環十二彈' },
+        { type: 'red',   pattern: 'abyssal_geyser_wave', label: '! 支氣管痙攣連鎖爆發' },
+        { type: 'red',   pattern: 'cataclysm_finale',    label: '! 絕境・產酶風暴終章' }
       ]
     },
     pseudo: {
@@ -305,12 +307,13 @@
       isBoss: true, flying: true, color: '#2dd4bf',
       tip: '高機動抗藥 G(-) 菌！請用抗綠膿的「Cefepime、Tazocin、Meropenem 或 Levofloxacin」貫穿；注意 Daptomycin 在肺部會失效！',
       bossMoves: [
-        { type: 'parry', pattern: 'fan_5',       label: '✦ 青綠毒彈五連扇形齊射' },
-        { type: 'parry', pattern: 'dive_swoop',  label: '✦ 鞭毛幽影極速俯衝' },
-        { type: 'red',   pattern: 'acid_rain',   label: '! 腐蝕毒液雨' },
-        { type: 'red',   pattern: 'sweep_beam',  label: '! 綠膿毀滅掃射光束' },
-        { type: 'parry', pattern: 'spiral_12',   label: '✦ 螺旋毒星彈幕風暴' },
-        { type: 'red',   pattern: 'blink_nova',  label: '! 生物膜劇毒領域爆發' }
+        { type: 'parry', pattern: 'phantom_cross_slash', label: '✦ 鞭毛幽影交錯雙斬' },
+        { type: 'parry', pattern: 'homing_wisp_barrage', label: '✦ 碧磷毒火追蹤星群' },
+        { type: 'red',   pattern: 'spore_curtain_rain',  label: '! 腐蝕綠膿彗星雨幕' },
+        { type: 'red',   pattern: 'sweep_beam',          label: '! 綠膿毀滅虛空光洪' },
+        { type: 'parry', pattern: 'spiral_12',           label: '✦ 螺旋毒星彈幕風暴' },
+        { type: 'red',   pattern: 'abyssal_geyser_wave', label: '! 生物膜地脈連鎖噴湧' },
+        { type: 'red',   pattern: 'cataclysm_finale',    label: '! 絕境・綠膿穹頂終章' }
       ]
     },
     meningo_boss: {
@@ -318,12 +321,13 @@
       isBoss: true, color: '#a5b4fc',
       tip: '血腦屏障光膜保護區！請使用能穿透 BBB 的「Ceftriaxone、Meropenem、Cefepime 或 Vancomycin／Linezolid」破盾！',
       bossMoves: [
-        { type: 'parry', pattern: 'charge',      label: '✦ 腦膜光槍突刺' },
-        { type: 'red',   pattern: 'sweep_beam',  label: '! 顱內高壓審判光束' },
-        { type: 'parry', pattern: 'spiral_12',   label: '✦ 血腦星環彈幕' },
-        { type: 'red',   pattern: 'spikes_5',    label: '! 腦脊髓晶刺連環陣' },
-        { type: 'parry', pattern: 'double_wave', label: '✦ 雙重神經震盪波' },
-        { type: 'red',   pattern: 'blink_nova',  label: '! 屏障崩解領域爆發' }
+        { type: 'parry', pattern: 'phantom_cross_slash', label: '✦ 腦膜星槍交錯連突' },
+        { type: 'red',   pattern: 'sweep_beam',          label: '! 顱內高壓虛空光洪' },
+        { type: 'parry', pattern: 'homing_wisp_barrage', label: '✦ 血腦星靈追蹤彈群' },
+        { type: 'red',   pattern: 'abyssal_geyser_wave', label: '! 腦脊髓晶棘連鎖湧' },
+        { type: 'parry', pattern: 'double_wave',         label: '✦ 雙重神經斬擊波' },
+        { type: 'red',   pattern: 'spore_curtain_rain',  label: '! 星界墜落流星天幕' },
+        { type: 'red',   pattern: 'cataclysm_finale',    label: '! 絕境・屏障崩解終章' }
       ]
     },
     mrsa: {
@@ -331,25 +335,27 @@
       isBoss: true, color: '#ef4444',
       tip: '所有頭孢與 Meropenem 皆無效！請用「Vancomycin、Daptomycin 或 Linezolid」擊碎紅晶護盾，善用 Q 鍵完美彈反！',
       bossMoves: [
-        { type: 'parry', pattern: 'charge',      label: '✦ 紅晶巨盾狂暴衝鋒' },
-        { type: 'red',   pattern: 'shockwave',   label: '! 球菌重錘碎地雙重震波' },
-        { type: 'parry', pattern: 'scatter_arc', label: '✦ 金紅球菌散射連投' },
-        { type: 'red',   pattern: 'spikes_5',    label: '! PBP2a 紅晶地刺連環獄' },
-        { type: 'parry', pattern: 'boomerang',   label: '✦ 抗藥重盾迴旋斬' },
-        { type: 'red',   pattern: 'meteor_slam', label: '! 抗藥絕望隕落砸擊' }
+        { type: 'parry', pattern: 'phantom_cross_slash', label: '✦ 紅晶巨斧交錯雙連斬' },
+        { type: 'red',   pattern: 'abyssal_geyser_wave', label: '! PBP2a 血晶地脈連鎖湧' },
+        { type: 'parry', pattern: 'homing_wisp_barrage', label: '✦ 緋紅怨火追蹤齊射' },
+        { type: 'red',   pattern: 'spore_curtain_rain',  label: '! 血晶隕星墜落天幕' },
+        { type: 'parry', pattern: 'boomerang',           label: '✦ 抗藥血鐮迴旋斬' },
+        { type: 'red',   pattern: 'meteor_slam',         label: '! 抗藥絕望隕落碎地' },
+        { type: 'red',   pattern: 'cataclysm_finale',    label: '! 絕境・紅晶崩天終章' }
       ]
     },
     cdiff: {
       name: '困難梭狀桿菌', tag: '區6 Boss・腹腔厭氧', baseLv: 8, hp: 2950, shield: 320, w: 3.2, h: 3.1, speed: 3.7,
       isBoss: true, color: '#e879f9',
-      tip: '厭氧內孢子巨獸！唯有口服途徑「Vancomycin」或「Metronidazole」能有效壓制，小心 (!) 連環破土！',
+      tip: '厭氧內孢子巨獸！唯有口服途徑「Vancomycin」或「Metronidazole」能有效壓制，小心 (!) 連環破土與孢子天幕！',
       bossMoves: [
-        { type: 'red',   pattern: 'burrow_pop',  label: '! 紫冥地底潛行破土突襲' },
-        { type: 'parry', pattern: 'scatter_arc', label: '✦ 休眠內孢子連環爆彈' },
-        { type: 'parry', pattern: 'triple_dash', label: '✦ 毒爪三連突進' },
-        { type: 'red',   pattern: 'acid_rain',   label: '! 紫紅孢子流星雨' },
-        { type: 'parry', pattern: 'double_wave', label: '✦ 毒素衝擊波雙連發' },
-        { type: 'red',   pattern: 'chain_pop3',  label: '! 偽膜狂暴連環破土' }
+        { type: 'parry', pattern: 'phantom_cross_slash', label: '✦ 紫冥毒爪幻影交錯斬' },
+        { type: 'red',   pattern: 'abyssal_geyser_wave', label: '! 偽膜腐蝕地脈連鎖湧' },
+        { type: 'parry', pattern: 'homing_wisp_barrage', label: '✦ 休眠內孢子怨火追蹤' },
+        { type: 'red',   pattern: 'spore_curtain_rain',  label: '! 紫冥孢子彗星雨幕' },
+        { type: 'parry', pattern: 'boomerang',           label: '✦ 厭氧骨鐮迴旋斬' },
+        { type: 'red',   pattern: 'chain_pop3',          label: '! 偽膜狂暴三連破土' },
+        { type: 'red',   pattern: 'cataclysm_finale',    label: '! 絕境・深淵孢子終章' }
       ]
     },
     esbl_boss: {
@@ -357,12 +363,13 @@
       isBoss: true, color: '#f97316',
       tip: '會徹底水解一～三代頭孢與 Tazocin！請果斷召喚「Meropenem 白金熾天使」或「Colistin」終結它！',
       bossMoves: [
-        { type: 'parry', pattern: 'fan_5',       label: '✦ 水解酸彈五連齊射' },
-        { type: 'red',   pattern: 'shockwave',   label: '! 腎盂渦流雙重震波' },
-        { type: 'parry', pattern: 'boomerang',   label: '✦ β-內醯胺酶迴旋環' },
-        { type: 'red',   pattern: 'acid_rain',   label: '! 濾網潰堤毒柱雨' },
-        { type: 'red',   pattern: 'sweep_beam',  label: '! 超廣效水解審判光束' },
-        { type: 'red',   pattern: 'meteor_slam', label: '! 腎盂巨獸天墜壓頂' }
+        { type: 'parry', pattern: 'homing_wisp_barrage', label: '✦ 水解烈焰追蹤星群' },
+        { type: 'red',   pattern: 'abyssal_geyser_wave', label: '! 腎盂渦流地脈連鎖湧' },
+        { type: 'parry', pattern: 'boomerang',           label: '✦ β-內醯胺酶骨鐮環' },
+        { type: 'red',   pattern: 'spore_curtain_rain',  label: '! 濾網潰堤烈焰彗星雨' },
+        { type: 'red',   pattern: 'sweep_beam',          label: '! 超廣效水解虛空光洪' },
+        { type: 'red',   pattern: 'meteor_slam',         label: '! 腎盂巨獸天墜壓頂' },
+        { type: 'red',   pattern: 'cataclysm_finale',    label: '! 絕境・水解審判終章' }
       ]
     },
     vre: {
@@ -370,12 +377,13 @@
       isBoss: true, color: '#64748b',
       tip: '連 Vancomycin 與所有頭孢都無效的超級 G(+) 菌！請用「Linezolid 赤紅星火」或「Daptomycin 雷霆光鞭」擊潰！',
       bossMoves: [
-        { type: 'parry', pattern: 'triple_dash', label: '✦ 鋼鐵鎖鏈三連滾撞' },
-        { type: 'red',   pattern: 'shockwave',   label: '! 萬古抗藥碎地震波' },
-        { type: 'parry', pattern: 'boomerang',   label: '✦ 雙鏈鐵球迴旋擲' },
-        { type: 'red',   pattern: 'spikes_5',    label: '! VanA 鋼刺連環陣' },
-        { type: 'parry', pattern: 'double_wave', label: '✦ 重裝衝擊波雙連發' },
-        { type: 'red',   pattern: 'chain_pop3',  label: '! 深淵鎖鏈連環破土' }
+        { type: 'parry', pattern: 'phantom_cross_slash', label: '✦ 鋼鐵鎖鏈交錯雙斬' },
+        { type: 'red',   pattern: 'abyssal_geyser_wave', label: '! VanA 鋼棘連鎖噴湧' },
+        { type: 'parry', pattern: 'boomerang',           label: '✦ 雙鏈骨鐮迴旋擲' },
+        { type: 'red',   pattern: 'spore_curtain_rain',  label: '! 深淵鐵隕星雨幕' },
+        { type: 'parry', pattern: 'homing_wisp_barrage', label: '✦ 抗藥魂火追蹤齊射' },
+        { type: 'red',   pattern: 'chain_pop3',          label: '! 深淵鎖鏈三連破土' },
+        { type: 'red',   pattern: 'cataclysm_finale',    label: '! 絕境・VanA 鎮壓終章' }
       ]
     },
     crab: {
@@ -383,12 +391,13 @@
       isBoss: true, color: '#fb7185',
       tip: 'ICU 最深處的終局超級細菌！連 Meropenem 都會被碳青黴烯酶水解！唯有最後防線「14. Colistin 禁忌黑荊棘魔女」能撕裂外膜並破盾！',
       bossMoves: [
-        { type: 'parry', pattern: 'charge',      label: '✦ 碳青黴烯水解衝鋒' },
-        { type: 'red',   pattern: 'spikes_5',    label: '! 終焉黑荊棘地刺陣' },
-        { type: 'parry', pattern: 'spiral_12',   label: '✦ 緋紅外膜十二星彈' },
-        { type: 'red',   pattern: 'sweep_beam',  label: '! 深淵毀滅審判光束' },
-        { type: 'parry', pattern: 'boomerang',   label: '✦ 抗藥重裝迴旋刃' },
-        { type: 'red',   pattern: 'meteor_slam', label: '! 終局絕望天墜轟擊' }
+        { type: 'parry', pattern: 'phantom_cross_slash', label: '✦ 碳青黴烯幻影十字斬' },
+        { type: 'red',   pattern: 'abyssal_geyser_wave', label: '! 終焉黑荊棘連鎖噴湧' },
+        { type: 'parry', pattern: 'homing_wisp_barrage', label: '✦ 緋紅外膜怨靈齊射' },
+        { type: 'red',   pattern: 'sweep_beam',          label: '! 深淵毀滅審判光洪' },
+        { type: 'red',   pattern: 'spore_curtain_rain',  label: '! 終局緋紅隕星雨幕' },
+        { type: 'parry', pattern: 'boomerang',           label: '✦ 抗藥黑鐮迴旋斬' },
+        { type: 'red',   pattern: 'cataclysm_finale',    label: '! 終焉・超級抗藥大災變' }
       ]
     }
   };
