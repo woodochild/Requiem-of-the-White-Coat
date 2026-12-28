@@ -201,81 +201,81 @@
   //   double_wave   : 雙連衝擊波 (✦ 可彈反)
   //   chain_pop3    : 三連追蹤破土 (! 紅光不可擋)
   const PATHOGENS = {
-    // --- 14 種小怪 ---
+    // --- 14 種小怪（血量提升至 115~260，具備完整 0.55s 前搖預警與實戰壓迫感）---
     strep: {
-      name: '肺炎鏈球菌', tag: 'G(+)雙球菌', baseLv: 1, hp: 72, w: 1.65, h: 1.65, speed: 3.0,
+      name: '肺炎鏈球菌', tag: 'G(+)雙球菌', baseLv: 1, hp: 115, w: 1.65, h: 1.65, speed: 3.1,
       isBoss: false, color: '#fde047', smallAtk: 'rush', smallLabel: '✦ 短刃突刺',
       tip: '基礎革蘭氏陽性雙球菌：Cefazolin、Augmentin 或 Azithromycin 皆能俐落清除；見金青閃光 (✦) 按 Q 可完美格擋。'
     },
     pyogenes: {
-      name: '化膿性鏈球菌', tag: 'G(+)火焰', baseLv: 2, hp: 80, w: 1.72, h: 1.72, speed: 3.5,
+      name: '化膿性鏈球菌', tag: 'G(+)火焰', baseLv: 2, hp: 130, w: 1.72, h: 1.72, speed: 3.5,
       isBoss: false, color: '#fb923c', smallAtk: 'lob', smallLabel: '✦ 丹毒火球',
       tip: '表皮軟組織常見火焰 G(+) 菌：青黴素／一代頭孢 (Cefazolin、Augmentin) 高度敏感！'
     },
     haemo: {
-      name: '流感嗜血桿菌', tag: 'G(-)飛蟲', baseLv: 3, hp: 74, w: 1.75, h: 1.55, speed: 3.2,
+      name: '流感嗜血桿菌', tag: 'G(-)飛蟲', baseLv: 3, hp: 125, w: 1.75, h: 1.55, speed: 3.3,
       isBoss: false, flying: true, color: '#38bdf8', smallAtk: 'orb', smallLabel: '✦ 飛沫針彈',
       tip: '上呼吸道 G(-) 飛蟲，常分泌 β-內醯胺酶！請用 Augmentin、Ceftriaxone 或 Levofloxacin 擊落。'
     },
     ecoli: {
-      name: '大腸桿菌', tag: 'G(-)鞭毛', baseLv: 3, hp: 76, w: 1.85, h: 1.38, speed: 4.1,
+      name: '大腸桿菌', tag: 'G(-)鞭毛', baseLv: 3, hp: 135, w: 1.85, h: 1.38, speed: 4.1,
       isBoss: false, color: '#f87171', smallAtk: 'fast_rush', smallLabel: '✦ 鞭毛疾衝',
       tip: '典型革蘭氏陰性桿菌：大分子 Vancomycin 無法穿透外膜，改用 Cefazolin、Augmentin 或 Ceftriaxone。'
     },
     myco: {
-      name: '肺炎黴漿菌', tag: '無細胞壁', baseLv: 4, hp: 74, w: 1.78, h: 1.78, speed: 2.6,
+      name: '肺炎黴漿菌', tag: '無細胞壁', baseLv: 4, hp: 130, w: 1.78, h: 1.78, speed: 2.7,
       isBoss: false, flying: true, color: '#7dd3fc', smallAtk: 'orb', smallLabel: '✦ 幽藍光球',
       tip: '無細胞壁病原體：所有 β-lactam 類（頭孢、青黴素、碳青黴烯）皆無效！請改用 Azithromycin、Doxycycline 或 Levofloxacin。'
     },
     legion: {
-      name: '退伍軍人菌', tag: '胞內霧靈', baseLv: 4, hp: 86, w: 1.82, h: 1.82, speed: 2.8,
+      name: '退伍軍人菌', tag: '胞內霧靈', baseLv: 4, hp: 155, w: 1.82, h: 1.82, speed: 2.9,
       isBoss: false, flying: true, color: '#2dd4bf', smallAtk: 'orb', smallLabel: '✦ 霧靈寒彈',
       tip: '藏身巨噬細胞內的非典型霧靈！唯有能穿透細胞的 Levofloxacin、Azithromycin 或 Doxycycline 有效。'
     },
     kleb: {
-      name: '克雷伯氏菌', tag: 'G(-)黏液', baseLv: 5, hp: 92, w: 1.85, h: 1.65, speed: 2.0,
+      name: '克雷伯氏菌', tag: 'G(-)黏液', baseLv: 5, hp: 168, w: 1.85, h: 1.65, speed: 2.2,
       isBoss: false, color: '#fb7185', smallAtk: 'lob', smallLabel: '✦ 黏液拋射彈',
       tip: '厚重黏液莢膜 G(-) 菌：可用 Cefazolin、Ceftriaxone、Cefepime 或 Tazocin；黏液彈帶金環可按 Q 彈反！'
     },
     meningo: {
-      name: '腦膜炎雙球菌', tag: '中樞G(-)', baseLv: 6, hp: 96, w: 1.78, h: 1.68, speed: 3.4,
+      name: '腦膜炎雙球菌', tag: '中樞G(-)', baseLv: 6, hp: 175, w: 1.78, h: 1.68, speed: 3.5,
       isBoss: false, color: '#818cf8', smallAtk: 'orb', smallLabel: '✦ 腦膜衝擊彈',
       tip: '盤踞血腦屏障的中樞雙球菌！請使用能穿透血腦屏障的 Ceftriaxone、Cefepime 或 Meropenem。'
     },
     entero: {
-      name: '腸球菌', tag: '頭孢抗藥', baseLv: 6, hp: 115, w: 2.05, h: 1.52, speed: 2.5,
+      name: '腸球菌', tag: '頭孢抗藥', baseLv: 6, hp: 205, w: 2.05, h: 1.52, speed: 2.6,
       isBoss: false, color: '#94a3b8', smallAtk: 'rush', smallLabel: '✦ 鎖鏈滾撞',
       tip: '對所有頭孢菌素（一代～四代）具天然抗藥性！請用 Augmentin、Tazocin、Vancomycin、Daptomycin 或 Linezolid。'
     },
     bact: {
-      name: '脆弱擬桿菌', tag: '潛行厭氧', baseLv: 7, hp: 98, w: 1.82, h: 1.78, speed: 3.4,
+      name: '脆弱擬桿菌', tag: '潛行厭氧', baseLv: 7, hp: 180, w: 1.82, h: 1.78, speed: 3.5,
       isBoss: false, stealth: true, color: '#a855f7', smallAtk: 'rush', smallLabel: '✦ 暗影伏擊爪',
       tip: '潛伏於腹腔陰影的厭氧菌！使用 Metronidazole 提燈立刻顯形並重創，也可用 Tazocin、Augmentin 或 Meropenem。'
     },
     esbl: {
-      name: 'ESBL 產酶桿菌', tag: 'G(-)超廣效水解', baseLv: 8, hp: 130, w: 2.0, h: 1.75, speed: 2.6,
+      name: 'ESBL 產酶桿菌', tag: 'G(-)超廣效水解', baseLv: 8, hp: 230, w: 2.0, h: 1.75, speed: 2.7,
       isBoss: false, color: '#f97316', smallAtk: 'lob', smallLabel: '✦ 水解光環彈',
       tip: '分泌超廣效 β-內醯胺酶，會直接水解一～三代頭孢！首選 Meropenem（或以 Colistin／Cefepime 壓制）。'
     },
     candida: {
-      name: '白色念珠菌', tag: '真菌!', baseLv: 7, hp: 105, w: 1.85, h: 1.85, speed: 2.5,
+      name: '白色念珠菌', tag: '真菌!', baseLv: 7, hp: 185, w: 1.85, h: 1.85, speed: 2.6,
       isBoss: false, flying: true, color: '#5eead4', smallAtk: 'orb', smallLabel: '✦ 菌絲孢子彈',
       tip: '注意！這是真菌而非細菌，所有抗生素皆無效！唯有「15. Fluconazole 翡翠聖杯修女」能造成傷害！'
     },
     acineto: {
-      name: '鮑氏不動桿菌', tag: '院內G(-)', baseLv: 9, hp: 136, w: 2.0, h: 1.75, speed: 2.8,
+      name: '鮑氏不動桿菌', tag: '院內G(-)', baseLv: 9, hp: 245, w: 2.0, h: 1.75, speed: 2.9,
       isBoss: false, color: '#e879f9', smallAtk: 'fast_rush', smallLabel: '✦ 院內突襲衝',
       tip: '難纏的院內非發酵 G(-) 菌！請使用 Meropenem、Colistin、Cefepime 或 Tazocin 清除。'
     },
     tb: {
-      name: '結核分枝桿菌', tag: '蠟甲', baseLv: 9, hp: 150, w: 1.95, h: 1.9, speed: 2.2,
+      name: '結核分枝桿菌', tag: '蠟甲', baseLv: 9, hp: 265, w: 1.95, h: 1.9, speed: 2.3,
       isBoss: false, color: '#e2e8f0', smallAtk: 'lob', smallLabel: '✦ 乾酪毒素彈',
       tip: '身披厚重分枝菌酸蠟甲！一般 β-lactam 無效，請使用具備抗結核破甲活性的 Levofloxacin 或 Linezolid！'
     },
 
-    // --- 9 隻區域與終局 Boss (皆具備 6 招二階段狂暴模式) ---
+    // --- 9 隻區域與終局 Boss（全面強化至 1,550~5,400 HP・三階段 66%/33% 狂暴・純淨平地決戰！）---
     ca_mrsa: {
-      name: 'CA-MRSA 膿瘍領主', tag: '區1 Boss・PBP2a', baseLv: 3, hp: 290, shield: 95, w: 3.0, h: 3.0, speed: 3.0,
+      name: 'CA-MRSA 膿瘍領主', tag: '區1 Boss・PBP2a', baseLv: 3, hp: 1550, shield: 360, w: 3.1, h: 3.1, speed: 3.2,
       isBoss: true, color: '#f59e0b',
       tip: '具 PBP2a 變異，Cefazolin 與 Augmentin 皆無效！請用「Doxycycline」或「Vancomycin／Daptomycin／Linezolid」擊碎膿瘍重甲！',
       bossMoves: [
@@ -288,7 +288,7 @@
       ]
     },
     hib_boss: {
-      name: '產酶流感巨蛾', tag: '區2 Boss・β-內醯胺酶', baseLv: 4, hp: 320, shield: 80, w: 3.1, h: 3.0, speed: 3.4,
+      name: '產酶流感巨蛾', tag: '區2 Boss・β-內醯胺酶', baseLv: 4, hp: 1850, shield: 380, w: 3.2, h: 3.1, speed: 3.5,
       isBoss: true, flying: true, color: '#34d399',
       tip: '分泌大量 β-內醯胺酶使 Cefazolin 失效！請用含抑制劑的「Augmentin」或「Ceftriaxone／Levofloxacin」擊落巨蛾！',
       bossMoves: [
@@ -301,7 +301,7 @@
       ]
     },
     pseudo: {
-      name: '綠膿桿菌 (肺泡毒霧領主)', tag: '區3 Boss・抗藥G(-)', baseLv: 6, hp: 380, shield: 0, w: 3.0, h: 3.0, speed: 3.8,
+      name: '綠膿桿菌 (肺泡毒霧領主)', tag: '區3 Boss・抗藥G(-)', baseLv: 6, hp: 2300, shield: 260, w: 3.2, h: 3.1, speed: 3.9,
       isBoss: true, flying: true, color: '#2dd4bf',
       tip: '高機動抗藥 G(-) 菌！請用抗綠膿的「Cefepime、Tazocin、Meropenem 或 Levofloxacin」貫穿；注意 Daptomycin 在肺部會失效！',
       bossMoves: [
@@ -314,7 +314,7 @@
       ]
     },
     meningo_boss: {
-      name: '抗藥腦膜炎守衛', tag: '區4 Boss・血腦屏障', baseLv: 7, hp: 400, shield: 120, w: 3.1, h: 3.1, speed: 3.3,
+      name: '抗藥腦膜炎守衛', tag: '區4 Boss・血腦屏障', baseLv: 7, hp: 2650, shield: 520, w: 3.2, h: 3.2, speed: 3.4,
       isBoss: true, color: '#a5b4fc',
       tip: '血腦屏障光膜保護區！請使用能穿透 BBB 的「Ceftriaxone、Meropenem、Cefepime 或 Vancomycin／Linezolid」破盾！',
       bossMoves: [
@@ -327,7 +327,7 @@
       ]
     },
     mrsa: {
-      name: 'MRSA 紅晶巨漢', tag: '區5 Boss・心血PBP2a', baseLv: 8, hp: 440, shield: 150, w: 3.2, h: 3.2, speed: 3.2,
+      name: 'MRSA 紅晶巨漢', tag: '區5 Boss・心血PBP2a', baseLv: 8, hp: 3100, shield: 680, w: 3.4, h: 3.4, speed: 3.3,
       isBoss: true, color: '#ef4444',
       tip: '所有頭孢與 Meropenem 皆無效！請用「Vancomycin、Daptomycin 或 Linezolid」擊碎紅晶護盾，善用 Q 鍵完美彈反！',
       bossMoves: [
@@ -340,7 +340,7 @@
       ]
     },
     cdiff: {
-      name: '困難梭狀桿菌', tag: '區6 Boss・腹腔厭氧', baseLv: 8, hp: 420, shield: 0, w: 3.1, h: 3.0, speed: 3.6,
+      name: '困難梭狀桿菌', tag: '區6 Boss・腹腔厭氧', baseLv: 8, hp: 2950, shield: 320, w: 3.2, h: 3.1, speed: 3.7,
       isBoss: true, color: '#e879f9',
       tip: '厭氧內孢子巨獸！唯有口服途徑「Vancomycin」或「Metronidazole」能有效壓制，小心 (!) 連環破土！',
       bossMoves: [
@@ -353,7 +353,7 @@
       ]
     },
     esbl_boss: {
-      name: 'ESBL 腎盂巨獸', tag: '區7 Boss・超廣效水解', baseLv: 9, hp: 470, shield: 140, w: 3.2, h: 3.1, speed: 3.2,
+      name: 'ESBL 腎盂巨獸', tag: '區7 Boss・超廣效水解', baseLv: 9, hp: 3500, shield: 640, w: 3.3, h: 3.2, speed: 3.3,
       isBoss: true, color: '#f97316',
       tip: '會徹底水解一～三代頭孢與 Tazocin！請果斷召喚「Meropenem 白金熾天使」或「Colistin」終結它！',
       bossMoves: [
@@ -366,7 +366,7 @@
       ]
     },
     vre: {
-      name: 'VRE 萬古抗藥腸球菌', tag: '區8 中繼Boss・VanA變異', baseLv: 10, hp: 500, shield: 160, w: 3.2, h: 3.1, speed: 3.5,
+      name: 'VRE 萬古抗藥腸球菌', tag: '區8 中繼Boss・VanA變異', baseLv: 10, hp: 4000, shield: 760, w: 3.4, h: 3.2, speed: 3.6,
       isBoss: true, color: '#64748b',
       tip: '連 Vancomycin 與所有頭孢都無效的超級 G(+) 菌！請用「Linezolid 赤紅星火」或「Daptomycin 雷霆光鞭」擊潰！',
       bossMoves: [
@@ -379,7 +379,7 @@
       ]
     },
     crab: {
-      name: 'CRAB 超級鮑氏不動桿菌', tag: '區8 終局Boss・碳青黴烯抗藥', baseLv: 12, hp: 620, shield: 220, w: 3.5, h: 3.4, speed: 3.6,
+      name: 'CRAB 超級鮑氏不動桿菌', tag: '區8 終局Boss・碳青黴烯抗藥', baseLv: 12, hp: 5400, shield: 1100, w: 3.7, h: 3.6, speed: 3.8,
       isBoss: true, color: '#fb7185',
       tip: 'ICU 最深處的終局超級細菌！連 Meropenem 都會被碳青黴烯酶水解！唯有最後防線「14. Colistin 禁忌黑荊棘魔女」能撕裂外膜並破盾！',
       bossMoves: [
@@ -547,22 +547,100 @@
   ];
 
   const SHOP_ITEMS = [
-    { id: 'coat_linen',   slot: 'coat',    icon: '🧥', name: '強化亞麻白袍',   price: 60,  desc: '最大HP +30・防禦 +3',                 stats: { hp: 30, def: 3 } },
-    { id: 'coat_silver',  slot: 'coat',    icon: '🥼', name: '銀絲無菌戰袍',   price: 140, desc: '最大HP +65・防禦 +7・移速 +8%',        stats: { hp: 65, def: 7, spd: 0.08 } },
-    { id: 'coat_saint',   slot: 'coat',    icon: '👑', name: '聖殿大藥師禮袍', price: 280, desc: '最大HP +130・防禦 +14・抗毒 +35%',     stats: { hp: 130, def: 14, toxResist: 0.35 } },
-    { id: 'lant_bronze',  slot: 'lantern', icon: '🏮', name: '銅製藥師提燈',   price: 70,  desc: '攻擊力 +5（精靈傷害 +18%）',            stats: { atk: 5 } },
-    { id: 'lant_star',    slot: 'lantern', icon: '🔮', name: '星輝結晶提燈',   price: 165, desc: '攻擊力 +12（傷害 +43%）・經驗 +15%',   stats: { atk: 12, expBonus: 0.15 } },
-    { id: 'lant_soul',    slot: 'lantern', icon: '🔥', name: '鎮魂聖焰提燈',   price: 300, desc: '攻擊力 +24（傷害 +85%）・彈反多回8HP', stats: { atk: 24, parryHeal: 8 } },
-    { id: 'badge_intern', slot: 'badge',   icon: '📜', name: '見習藥師徽章',   price: 55,  desc: '經驗獲得 +25%・藥幣獲得 +20%',          stats: { expBonus: 0.25, coinBonus: 0.20 } },
-    { id: 'badge_renal',  slot: 'badge',   icon: '🛡️', name: '腎護符咒印記',   price: 140, desc: '腎毒/菌失衡 -45%・HP +30・防禦 +4',    stats: { hp: 30, def: 4, toxResist: 0.45 } },
-    { id: 'badge_master', slot: 'badge',   icon: '💍', name: '抗菌譜大師聖印', price: 260, desc: '攻 +12・防 +7・HP +60・移速 +10%',     stats: { atk: 12, def: 7, hp: 60, spd: 0.10 } }
+    {
+      id: 'coat_linen', slot: 'coat', icon: '🧥', img: 'assets/items/coat_linen.png', rarity: 'common',
+      name: '強化亞麻白袍', price: 60,
+      lore: '以厚實抗菌亞麻縫製並加上護革束帶的聖殿實習白袍，能有效阻隔表皮病菌侵襲。',
+      statTags: ['❤️ 最大HP +35', '🛡️ 防禦 +3'],
+      desc: '最大HP +35・防禦 +3', stats: { hp: 35, def: 3 }
+    },
+    {
+      id: 'coat_silver', slot: 'coat', icon: '🥼', img: 'assets/items/coat_silver.png', rarity: 'rare',
+      name: '銀絲無菌戰袍', price: 145,
+      lore: '織入秘銀殺菌纖維並加裝肩甲的藥師長風衣，在高速閃避時依然輕盈靈動。',
+      statTags: ['❤️ 最大HP +75', '🛡️ 防禦 +7', '⚡ 移速 +8%'],
+      desc: '最大HP +75・防禦 +7・移速 +8%', stats: { hp: 75, def: 7, spd: 0.08 }
+    },
+    {
+      id: 'coat_saint', slot: 'coat', icon: '👑', img: 'assets/items/coat_saint.png', rarity: 'epic',
+      name: '聖殿大藥師禮袍', price: 290,
+      lore: '繡有純金白百合聖紋的大藥師最高禮袍，能大幅抵禦毒霧、酸蝕與多重抗藥衝擊。',
+      statTags: ['❤️ 最大HP +150', '🛡️ 防禦 +15', '🧪 抗毒 +35%'],
+      desc: '最大HP +150・防禦 +15・抗毒 +35%', stats: { hp: 150, def: 15, toxResist: 0.35 }
+    },
+    {
+      id: 'lant_bronze', slot: 'lantern', icon: '🏮', img: 'assets/items/lant_bronze.png', rarity: 'common',
+      name: '銅製藥師提燈', price: 70,
+      lore: '古老藥局流傳的青銅油燈，溫潤琥珀火光能穩定引導抗生素精靈顯化。',
+      statTags: ['⚔️ 攻擊力 +6', '✨ 精靈傷 +20%'],
+      desc: '攻擊力 +6（精靈傷害 +20%）', stats: { atk: 6 }
+    },
+    {
+      id: 'lant_star', slot: 'lantern', icon: '🔮', img: 'assets/items/lant_star.png', rarity: 'rare',
+      name: '星輝結晶提燈', price: 165,
+      lore: '以星界冰晶雕琢的秘銀提燈，散發清澈藍芒，能大幅增幅精靈術式並加速臨床領悟。',
+      statTags: ['⚔️ 攻擊力 +13', '📖 經驗 +15%'],
+      desc: '攻擊力 +13・經驗 +15%', stats: { atk: 13, expBonus: 0.15 }
+    },
+    {
+      id: 'lant_soul', slot: 'lantern', icon: '🔥', img: 'assets/items/lant_soul.png', rarity: 'epic',
+      name: '鎮魂聖焰提燈', price: 310,
+      lore: '鑲嵌白金羽翼的聖堂鎮魂燈盞，燃燒不滅白金聖焰，完美格擋時更能汲取治癒微光。',
+      statTags: ['⚔️ 攻擊力 +25', '🛡️ 彈反額外 +10 HP'],
+      desc: '攻擊力 +25・彈反多回 10 HP', stats: { atk: 25, parryHeal: 10 }
+    },
+    {
+      id: 'badge_intern', slot: 'badge', icon: '📜', img: 'assets/items/badge_intern.png', rarity: 'common',
+      name: '見習藥師徽章', price: 55,
+      lore: '蓋有聖殿紅蠟印的見習藥師委任卷軸，佩戴後能從每次戰鬥中汲取更多經驗與藥幣。',
+      statTags: ['📖 經驗 +25%', '🪙 藥幣 +25%'],
+      desc: '經驗獲得 +25%・藥幣獲得 +25%', stats: { expBonus: 0.25, coinBonus: 0.25 }
+    },
+    {
+      id: 'badge_renal', slot: 'badge', icon: '🛡️', img: 'assets/items/badge_renal.png', rarity: 'rare',
+      name: '腎護符咒印記', price: 145,
+      lore: '以翡翠雕成的腎元護符墜飾，能顯著減緩強效抗生素帶來的腎毒性與菌群失衡。',
+      statTags: ['🧪 抗毒 +45%', '❤️ 最大HP +35', '🛡️ 防禦 +5'],
+      desc: '腎毒/菌失衡 -45%・HP +35・防禦 +5', stats: { hp: 35, def: 5, toxResist: 0.45 }
+    },
+    {
+      id: 'badge_master', slot: 'badge', icon: '💍', img: 'assets/items/badge_master.png', rarity: 'epic',
+      name: '抗菌譜大師聖印', price: 270,
+      lore: '鑲有藍寶石的黃金大藥師指環，象徵對全譜抗感染藥理的完全掌握，全面提升戰力。',
+      statTags: ['⚔️ 攻擊 +13', '🛡️ 防禦 +8', '❤️ HP +65', '⚡ 移速 +10%'],
+      desc: '攻 +13・防 +8・HP +65・移速 +10%', stats: { atk: 13, def: 8, hp: 65, spd: 0.10 }
+    }
   ];
 
   const SHOP_SUPPLIES = [
-    { id: 'refill_pills', icon: '💊', name: '補滿隨身藥丸',       price: 35,  desc: '立即補滿所有隨身治療藥丸並回復 40 HP' },
-    { id: 'expand_pills', icon: '🧪', name: '擴充藥丸盒 (+1 上限)', price: 110, desc: '永久增加隨身藥丸攜帶上限 +1（最多 6 顆）' },
-    { id: 'refill_mero',  icon: '✨', name: 'Meropenem 充能瓶',   price: 75,  desc: '立刻將 Meropenem 使用次數補充至 3/3' },
-    { id: 'exp_tome',     icon: '📖', name: '臨床藥學研習手冊',   price: 85,  desc: '立即獲得 +120 EXP，加速角色升級強化' }
+    {
+      id: 'refill_pills', icon: '💊', img: 'assets/items/refill_pills.png', rarity: 'common',
+      name: '補滿隨身藥丸', price: 35,
+      lore: '裝滿紅金急效膠囊的玻璃藥瓶，緊急時刻可立刻補滿所有隨身治療藥丸並回復體力。',
+      statTags: ['💊 藥丸補滿', '❤️ 立刻 +50 HP'],
+      desc: '立即補滿所有隨身治療藥丸並回復 50 HP'
+    },
+    {
+      id: 'expand_pills', icon: '🧪', img: 'assets/items/expand_pills.png', rarity: 'rare',
+      name: '擴充藥丸盒 (+1 上限)', price: 110,
+      lore: '銀雕絲絨隨身藥匣，可永久擴充一格治療膠囊容量（最多額外擴充 +3 顆）。',
+      statTags: ['💊 永久上限 +1', '✨ 立即補滿'],
+      desc: '永久增加隨身藥丸攜帶上限 +1（最多額外 +3 顆）'
+    },
+    {
+      id: 'refill_mero', icon: '✨', img: 'assets/items/refill_mero.png', rarity: 'epic',
+      name: 'Meropenem 充能瓶', price: 75,
+      lore: '封存熾天使聖光的白金羽翼聖瓶，可立刻將碳青黴烯奧義次數充能至滿載。',
+      statTags: ['⚜️ MEM 次數 3/3'],
+      desc: '立刻將 Meropenem 使用次數補充至 3/3'
+    },
+    {
+      id: 'exp_tome', icon: '📖', img: 'assets/items/exp_tome.png', rarity: 'rare',
+      name: '臨床藥學研習手冊', price: 85,
+      lore: '記錄歷代藥師實戰處方的皮革古籍，研讀後可立即獲得大量臨床經驗以提升等級。',
+      statTags: ['📖 立刻 +140 EXP'],
+      desc: '立即獲得 +140 EXP，加速角色升級強化'
+    }
   ];
 
   // ---------------------------------------------------------------------------
